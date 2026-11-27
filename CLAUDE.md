@@ -19,3 +19,9 @@ Alles over de lampen staat in `supabase/functions/govee-lights/index.ts` (de kop
 - **Beperkingen**: Govee API ~10 verzoeken/min per lamp (dus stapsgewijs, geen vloeiende overgangen); effecten werken alleen op lampen die aan staan; één aanroep max ~2 min achtergrondwerk, langere effecten verdelen over meerdere aanroepen (zie Rondo).
 - **Testen**: `select net.http_post(url := 'https://mhvduufxeqyxgkkvwimx.supabase.co/functions/v1/govee-lights', headers := '{"Content-Type":"application/json"}'::jsonb, body := '{}'::jsonb)` en daarna `net._http_response` en `govee_state.last_log` lezen. Dagelijkse markers (`last_*_date`) resetten om een effect opnieuw te laten lopen.
 - **Open**: in maart de Garmin-workflow-crons terugzetten naar zomertijd (UTC-uren 10-11 en 4-5).
+
+## Garmin-workouts (`scripts/create_garmin_workout.py`)
+
+- **Elke stap eindigt op afstand of tijd**, nooit op de lap-knop of "open": het horloge schakelt zelf naar de volgende fase (vastgelegd 27 nov 2026 op verzoek van Nando). `pace_step` en `hr_step` weigeren een andere eindconditie.
+- Een nieuwe workout = nieuwe `build_*`-functie, opnemen in `WORKOUT_BUILDERS` en als keuze in `.github/workflows/create-garmin-workout.yml`; daarna de workflow starten met `workout_type` en `schedule_date`. Inplanning weghalen kan met `unschedule_date`, controleren met `list_date`.
+- Zones (hartslag): Z1 tot 124, Z2 125-141, Z3 142-161, Z4 162-177, Z5 vanaf 178. Normaal Z1-tempo 4:45-5:15/km. Tempo's volgens VDOT 56: marathontempo 4:06, drempel 3:53, interval 3:35.

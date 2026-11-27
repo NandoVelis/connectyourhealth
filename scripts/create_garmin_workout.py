@@ -108,6 +108,10 @@ def pace_step(step_order, step_type_id, step_type_key, display_order,
     """
     from garminconnect.workout import ExecutableStep
 
+    # Elke stap moet op afstand of tijd eindigen zodat het horloge zelf naar de
+    # volgende fase schakelt (nooit een lap-knop of 'open' stap).
+    if condition not in ("distance", "time"):
+        raise ValueError(f"Stap-eindconditie '{condition}' niet toegestaan: kies 'distance' of 'time'")
     cond_id, cond_key = (3, "distance") if condition == "distance" else (2, "time")
     full_description = " · ".join(p for p in [description, f"HS {hr_note}" if hr_note else None] if p)
     extra = {"description": full_description} if full_description else {}
@@ -150,6 +154,8 @@ def hr_step(step_order, step_type_id, step_type_key, display_order,
     (1 = lap.button op Garmin's live server, zie pace_step-docstring)."""
     from garminconnect.workout import ExecutableStep
 
+    if condition not in ("distance", "time"):
+        raise ValueError(f"Stap-eindconditie '{condition}' niet toegestaan: kies 'distance' of 'time'")
     cond_id, cond_key = (3, "distance") if condition == "distance" else (2, "time")
     extra = {"description": description} if description else {}
     return ExecutableStep(
@@ -1111,6 +1117,34 @@ def build_easy_11k_z1():
     )
 
 
+def build_easy_14k_z1():
+    """Rustige 14 km Z1 als test na de kuit-/knieklacht (27 nov 2026): jouw
+    normale Z1-tempo (4:45-5:15/km), hartslag onder 124 als controle. Eén stap
+    op afstand, dus het horloge schakelt zelf (geen lap-knop)."""
+    from garminconnect.workout import RunningWorkout, WorkoutSegment
+
+    INTERVAL_STEP_TYPE = 3
+
+    easy = pace_step(1, INTERVAL_STEP_TYPE, "interval", 1, "distance", 14000,
+                      slow_pace=(5, 15), fast_pace=(4, 45), hr_note="< 124 (Z1)",
+                      description="Rustig, stop bij de eerste last aan de voorkant van de knie")
+
+    total_secs = int(14000 / pace_to_speed(5, 0))
+
+    return RunningWorkout(
+        workoutName="Hardlopen: 14 km Z1 rustig (test na knieklacht)",
+        estimatedDurationInSecs=total_secs,
+        description="14 km op 4:45-5:15/km, hartslag onder 124 (Z1). Vlak, liefst in rondjes dichtbij huis. Stop bij de eerste last aan de voorkant van de knie.",
+        workoutSegments=[
+            WorkoutSegment(
+                segmentOrder=1,
+                sportType={"sportTypeId": 1, "sportTypeKey": "running"},
+                workoutSteps=[easy],
+            )
+        ],
+    )
+
+
 def build_thursday_z2z3_threshold_block():
     """Donderdag in het Almgren-blok, vóór padel 19:00: Z2-Z3 met een
     drempelblok erin -- 3km Z2-Z3 inlopen, 4km op drempeltempo, 3km
@@ -1354,6 +1388,7 @@ WORKOUT_BUILDERS = {
     "easy_10k_mp_finish": build_easy_10k_mp_finish,
     "z2_z3_steady_13k": build_z2_z3_steady_13k,
     "easy_11k_z1": build_easy_11k_z1,
+    "easy_14k_z1": build_easy_14k_z1,
     "thursday_z2z3_threshold_block": build_thursday_z2z3_threshold_block,
     "interval_6x1000": build_interval_6x1000,
     "tempo_10k_355": build_tempo_10k_355,
