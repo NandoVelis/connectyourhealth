@@ -30,6 +30,7 @@ garminconnect-login hierboven de fallback. Zie PersonalApiClient hieronder.
 import os
 import re
 import sys
+import time
 from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
@@ -59,17 +60,32 @@ class GarminPersonalApiError(Exception):
     pass
 
 
-def obtain_personal_api_token(api_key):
-    resp = requests.post(
-        f"{GARMIN_PERSONAL_API_BASE}{GARMIN_PERSONAL_API_TOKEN_PATH}",
-        headers={"Authorization": f"ApiKey {api_key}", "Accept": "*/*"},
-        timeout=20,
-    )
-    resp.raise_for_status()
-    token = resp.text.strip()
-    if not token:
-        raise GarminPersonalApiError("Garmin Personal API gaf een lege bearer-token terug")
-    return token
+def obtain_personal_api_token(api_key, retries=3, backoff_seconds=5):
+    # Garmin's eigen token-endpoint geeft met enige regelmaat een transiente
+    # 5xx (Server Error) terug die bij een directe retry meestal al verdwijnt
+    # -- ontdekt 7 dec 2026 doordat dit elk uur draait en dus meerdere keren
+    # per dag een "Run failed"-mail opleverde voor iets dat bij Garmin zelf
+    # lag, niet in deze code. Alleen 5xx wordt herhaald; een 4xx (bv. een
+    # ongeldige sleutel) is niet transient en faalt meteen zoals voorheen.
+    last_error = None
+    for attempt in range(1, retries + 1):
+        resp = requests.post(
+            f"{GARMIN_PERSONAL_API_BASE}{GARMIN_PERSONAL_API_TOKEN_PATH}",
+            headers={"Authorization": f"ApiKey {api_key}", "Accept": "*/*"},
+            timeout=20,
+        )
+        if resp.status_code >= 500 and attempt < retries:
+            last_error = requests.exceptions.HTTPError(
+                f"{resp.status_code} Server Error (poging {attempt}/{retries})", response=resp
+            )
+            time.sleep(backoff_seconds * attempt)
+            continue
+        resp.raise_for_status()
+        token = resp.text.strip()
+        if not token:
+            raise GarminPersonalApiError("Garmin Personal API gaf een lege bearer-token terug")
+        return token
+    raise last_error
 
 
 class PersonalApiClient:
