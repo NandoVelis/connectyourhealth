@@ -218,6 +218,17 @@ class PersonalApiClient:
         # alle planned_trainings-rijen actief wegstrepen.
         raise NotImplementedError("Geplande trainingen (calendar-service) bestaan niet in de Personal API")
 
+    def get_activity_splits(self, activity_id):
+        # Pad NIET bevestigd tegen de officiele swagger-docs (in tegenstelling
+        # tot de andere endpoints hierboven) -- op verzoek 20 dec 2026
+        # toegevoegd voor cardiac-drift/fueling-analyse (per-lap tempo+HS),
+        # analoog aan de onofficiele garminconnect-library se
+        # get_activity_splits(). Faalt dit endpoint (404/anders), dan geeft
+        # safe() in main() gewoon None terug i.p.v. de hele sync te laten
+        # crashen -- de activiteit zelf blijft dan zonder lap-detail, net als
+        # voorheen.
+        return self._get(f"/activity-service/activity/{activity_id}/splits")
+
 # Zelfde sportnaam-mapping als de (nu grotendeels buiten werking) Tredict-sync
 # (supabase/functions/sync-tredict/index.ts), zodat activity_type-waarden in
 # de "training"-tabel niet plots anders heten afhankelijk van de bron.
@@ -933,6 +944,16 @@ def main():
             activity_type = ((act.get("activityType") or {}).get("typeKey")) or "misc"
             distance_m = act.get("distance") or 0
             duration_s = act.get("duration") or 0
+            # Op verzoek 20 dec 2026: per-lap tempo+hartslag erbij (voor
+            # cardiac-drift/fueling-analyse, bv. gel-momenten elke 30 min) --
+            # alleen voor hardlopen/fietsen/zwemmen (activityId bestaat voor
+            # alle types, maar laps zijn voor krachttraining e.d. niet
+            # zinvol). safe() voorkomt dat een mislukt lap-verzoek de hele
+            # sync laat crashen; de activiteit zelf blijft dan gewoon zonder
+            # "laps" in raw, net als voorheen.
+            activity_id = act.get("activityId")
+            if activity_id and activity_type not in ("strength_training", "fitness_equipment", "indoor_cardio"):
+                act["laps"] = safe(garmin.get_activity_splits, activity_id)
             # Extra Garmin-detail alvast opgeslagen voor later (nog niet
             # getoond in de app) -- fietsen gebruikt een andere cadans-
             # veldnaam dan hardlopen, vandaar de dubbele .get().
