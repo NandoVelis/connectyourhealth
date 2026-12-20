@@ -219,15 +219,17 @@ class PersonalApiClient:
         raise NotImplementedError("Geplande trainingen (calendar-service) bestaan niet in de Personal API")
 
     def get_activity_splits(self, activity_id):
-        # Pad NIET bevestigd tegen de officiele swagger-docs (in tegenstelling
-        # tot de andere endpoints hierboven) -- op verzoek 20 dec 2026
-        # toegevoegd voor cardiac-drift/fueling-analyse (per-lap tempo+HS),
-        # analoog aan de onofficiele garminconnect-library se
-        # get_activity_splits(). Faalt dit endpoint (404/anders), dan geeft
-        # safe() in main() gewoon None terug i.p.v. de hele sync te laten
-        # crashen -- de activiteit zelf blijft dan zonder lap-detail, net als
-        # voorheen.
-        return self._get(f"/activity-service/activity/{activity_id}/splits")
+        # Bevestigd GEEN endpoint op de Personal API (personal.connectapi.
+        # garmin.com) -- 20 dec 2026 geprobeerd op het pad dat de onofficiele
+        # garminconnect-library/Garmin Connect-webapp gebruikt
+        # (activity-service/activity/{id}/splits), maar dat geeft op de
+        # Personal API 404 terug (bevestigd in de GitHub Actions-run-logs).
+        # Zelfde categorie als get_scheduled_workouts/get_max_metrics_range
+        # hierboven: per-lap tempo/hartslag (nodig voor cardiac-drift/
+        # fueling-analyse) is via deze API niet op te halen. NotImplementedError
+        # i.p.v. een kapot verzoek doen, zodat main() dit kan overslaan en de
+        # (misleidende) "laps": null niet meer in raw terechtkomt.
+        raise NotImplementedError("Per-lap splits bestaan niet in de Personal API (bevestigd: 404 op het webapp-pad)")
 
 # Zelfde sportnaam-mapping als de (nu grotendeels buiten werking) Tredict-sync
 # (supabase/functions/sync-tredict/index.ts), zodat activity_type-waarden in
@@ -953,7 +955,9 @@ def main():
             # "laps" in raw, net als voorheen.
             activity_id = act.get("activityId")
             if activity_id and activity_type not in ("strength_training", "fitness_equipment", "indoor_cardio"):
-                act["laps"] = safe(garmin.get_activity_splits, activity_id)
+                laps = safe(garmin.get_activity_splits, activity_id)
+                if laps is not None:
+                    act["laps"] = laps
             # Extra Garmin-detail alvast opgeslagen voor later (nog niet
             # getoond in de app) -- fietsen gebruikt een andere cadans-
             # veldnaam dan hardlopen, vandaar de dubbele .get().
