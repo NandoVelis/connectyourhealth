@@ -3269,6 +3269,9 @@ async function renderTrendChart(forceRefresh){
   });
 }
 
+// Dagdoel ligt iets boven het verbruik (marathonopbouw, niet verder afvallen).
+const KCAL_MARGE = 150;
+
 function macroKcal(meals){
   const totals = meals.reduce((acc,m)=>{
     acc.kcal += Number(m.kcal)||0;
@@ -3717,7 +3720,7 @@ async function renderDashboard(){
     targetProtein = Math.round(weightEntry.kg*1.8);
     targetFat = Math.round(weightEntry.kg*1.0);
   }
-  const targetKcal = burned || null;
+  const targetKcal = burned ? burned + KCAL_MARGE : null;
   if(targetKcal && targetProtein!=null && targetFat!=null){
     targetCarbs = Math.max(0, Math.round((targetKcal - targetProtein*4 - targetFat*9)/4));
   }
@@ -5228,7 +5231,7 @@ async function renderPersonalPeriod(days, labelElId, bodyElId, label){
       const targetFat = Math.round(w.kg*1.0);
       let targetCarbs = null;
       if(burned){
-        targetCarbs = Math.max(0, Math.round((burned - targetProtein*4 - targetFat*9)/4));
+        targetCarbs = Math.max(0, Math.round((burned + KCAL_MARGE - targetProtein*4 - targetFat*9)/4));
       }
       if(macros.kcal && training){
         const pctKcal = Math.round(macros.kcal/burned*100);
