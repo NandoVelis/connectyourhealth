@@ -3457,7 +3457,7 @@ async function renderTrainingAgenda(owner){
         .order('training_date', { ascending: true }),
       supabaseClient
         .from('training_plan_weeks')
-        .select('week_start, week_end, target_km')
+        .select('week_start, week_end, target_km, week_goal')
         .eq('owner', owner)
         .lte('week_start', endStr)
         .gte('week_end', startStr)
@@ -3490,7 +3490,7 @@ async function renderTrainingAgenda(owner){
     // Weekblokken bepalen: liefst uit training_plan_weeks (klopt met de
     // echte week-indeling van het schema), anders simpele 7-dagen-brokken
     // vanaf vandaag als fallback.
-    const blocks = weeks ? weeks.map(w=>({ start: w.week_start, end: w.week_end, target: w.target_km })) : [];
+    const blocks = weeks ? weeks.map(w=>({ start: w.week_start, end: w.week_end, target: w.target_km, goal: w.week_goal })) : [];
     if(!weeks){
       let cursor = new Date(monday);
       while(cursor <= end){
@@ -3505,7 +3505,7 @@ async function renderTrainingAgenda(owner){
     const list = document.getElementById('trainingAgendaList');
     list.innerHTML = blocks.map(block=>{
       const rows = data.filter(r => r.training_date >= block.start && r.training_date <= block.end);
-      if(!rows.length) return '';
+      if(!rows.length && !block.goal) return '';
       const plannedTotal = rows.reduce((s,r)=> s + (Number(r.estimated_distance_km) || 0), 0);
       const actualTotal = rows.reduce((s,r)=> s + ((actualByDate[r.training_date] && actualByDate[r.training_date].km) || 0), 0);
       const startD = new Date(block.start + 'T00:00:00');
@@ -3521,6 +3521,7 @@ async function renderTrainingAgenda(owner){
           <span style="font-weight:700;font-size:13px;">Week ${weekLabel}</span>
           <span style="font-size:12px;color:var(--ink-soft);">gepland ${fmtKm(plannedTotal)} km${block.target ? ' (doel ' + block.target + ' km)' : ''} &middot; gedaan ${fmtKm(actualTotal)} km</span>
         </summary>
+        ${block.goal ? `<div style="font-size:13px;margin-top:6px;"><strong>Weekdoel:</strong> ${escapeHtml(block.goal)}</div>` : ''}
         <table style="width:100%;border-collapse:collapse;font-size:13px;margin-bottom:4px;margin-top:6px;">
           <thead>
             <tr style="font-size:11px;color:var(--ink-soft);">
