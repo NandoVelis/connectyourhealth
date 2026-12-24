@@ -298,8 +298,8 @@
   .eten-ways button{background:var(--card);}
   .eten-ways button[aria-expanded=true]{border-color:var(--accent-ink);color:var(--accent-ink);}
   #tab-invoer > .card{margin-top:0;margin-bottom:var(--gap);}
-  .chiprow{display:flex;gap:6px;margin:12px -16px 4px;padding:0 16px;overflow-x:auto;scrollbar-width:none;}
-  .chiprow::-webkit-scrollbar{display:none;}
+  .chiprow{display:flex;gap:5px;margin:12px 0 4px;}
+  .chiprow .chip{flex:1 1 auto;padding:0 4px;font-size:var(--t-sm);}
   .chip,.diner-filter-pill,.rcp-chip{
     min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:none;
     color:var(--ink-soft);font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap;flex-shrink:0;
@@ -320,7 +320,8 @@
     width:44px;height:44px;border-radius:50%;border:none;flex-shrink:0;cursor:pointer;
     background:var(--amber-soft);color:var(--accent-ink);font-size:24px;font-weight:500;line-height:1;padding:0;
   }
-  .qa-add:hover{background:var(--cta);color:#fff;}
+  @media(hover:hover){.qa-add:hover{background:var(--cta);color:#fff;}}
+  .qa-add:active{background:var(--cta);color:#fff;}
   .qa-add:disabled{opacity:.4;}
   .qa-ctrl{display:none;flex-basis:100%;flex-wrap:wrap;align-items:center;gap:8px 6px;padding:2px 0 14px;font-size:14px;color:var(--ink-soft);}
   .qa-row.open .qa-ctrl{display:flex;}
@@ -408,8 +409,9 @@
 
   .grid-3 .stat-val{white-space:normal;font-size:var(--t-md);}
   @media(max-width:819px){
-    .form-grid4{grid-template-columns:1fr 1fr;}
+    .form-grid4{grid-template-columns:1fr 1fr;row-gap:0;}
   }
+  @media(max-width:400px){.rcp-macros{grid-template-columns:1fr 1fr;}}
   @media(max-width:350px){
     .hero-top{grid-template-columns:1fr;justify-items:center;}
     .hero-top .macro-bars{width:100%;}
@@ -4027,7 +4029,7 @@ async function renderDashboard(){
   const loadHintEl = document.getElementById('vitalTrainingLoadHint');
   if(gToday && gToday.training_load_ratio!=null){
     const ratio = Number(gToday.training_load_ratio);
-    loadEl.textContent = ratio.toFixed(2);
+    loadEl.textContent = ratio.toFixed(2).replace('.',',');
     const feedback = (gToday.training_feedback||'').toUpperCase();
     const hrvStatus = (gToday.hrv_status||'').toUpperCase();
     const bbChange = gToday.body_battery_change;
@@ -4109,13 +4111,13 @@ async function renderDashboard(){
     const expectedChange = Math.round((yesterdayBalans / 7700) * 100) / 100;
     const expectedWeight = Math.round((weightYesterday.kg + expectedChange) * 100) / 100;
     weightCheckRowEl.style.display = '';
-    document.getElementById('vitalWeightCheck').textContent = (actualChange>=0?'+':'') + actualChange + ' kg';
+    document.getElementById('vitalWeightCheck').textContent = (actualChange>=0?'+':'') + String(actualChange).replace('.',',') + ' kg';
     const gap = Math.abs(actualChange - expectedChange);
     const uitleg = gap < 0.15
       ? 'komt overeen met de kcal-balans'
       : 'grotendeels vocht/glycogeen, geen echte vet-verandering';
     document.getElementById('vitalWeightCheckHint').textContent =
-      `verwacht ${expectedWeight} kg (obv gisteren ${yesterdayBalans>=0?'+':''}${Math.round(yesterdayBalans)} kcal), werkelijk ${weightToday.kg} kg \u2192 ${uitleg}`;
+      `Verwacht ${String(expectedWeight).replace('.',',')} kg op basis van je balans van gisteren (${yesterdayBalans>=0?'+':''}${fmtInt(yesterdayBalans)} kcal), gemeten ${String(weightToday.kg).replace('.',',')} kg. ${uitleg.charAt(0).toUpperCase()+uitleg.slice(1)}.`;
   } else {
     weightCheckRowEl.style.display = 'none';
   }
