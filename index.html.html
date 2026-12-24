@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#000725">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
 <style>
   :root{
     --paper:#F4EEE1;
@@ -34,6 +34,9 @@
     --m-koolh:#C77A12;
     --m-vet:#5B53D6;
     --m-klaar:#1B7A43;
+    --st-ok:#1B7A43;
+    --st-let:#9A5B00;
+    --st-rust:#B3264A;
     --radius:14px;
     --gap:12px;
     --nav-h:60px;
@@ -63,6 +66,9 @@
     --m-koolh:#E8A33D;
     --m-vet:#8D85FF;
     --m-klaar:#5CCB8A;
+    --st-ok:#3FCF8E;
+    --st-let:#F2A93B;
+    --st-rust:#F0647F;
     color-scheme:dark;
   }
   *{box-sizing:border-box;}
@@ -176,8 +182,9 @@
   .dash-col{min-width:0;}
   @media(max-width:819px){
     .dash-col{display:contents;}
-    #cardVoeding{order:1;} #cardTraining{order:2;} #cardMaaltijden{order:3;} #cardHerstel{order:4;}
-    #cardAdvies{order:5;} #trainingAgendaCard{order:6;} #raceGoalsCard{order:7;} #trainingPaceZonesCard{order:8;}
+    #cardVoeding,#raceNext{order:1;} #cardMacros{order:2;} #cardTraining{order:3;} #cardMaaltijden{order:4;} #cardHerstel{order:5;}
+    #cardAdvies{order:6;} #trainingAgendaCard{order:7;} #raceGoalsCard{order:8;} #trainingPaceZonesCard{order:9;}
+    .dash > .dash-col > .card:not(#cardVoeding){border-top:1px solid var(--line);}
   }
   .hero-top{display:grid;grid-template-columns:132px 1fr;gap:18px;align-items:center;}
   .ring{position:relative;width:132px;height:132px;}
@@ -325,8 +332,8 @@
   .qa-add:disabled{opacity:.4;}
   .qa-ctrl{display:none;flex-basis:100%;flex-wrap:wrap;align-items:center;gap:8px 6px;padding:2px 0 14px;font-size:14px;color:var(--ink-soft);}
   .qa-row.open .qa-ctrl{display:flex;}
-  .qa-ctrl input[type=number]{width:76px;}
-  .qa-ctrl input + span{margin-right:10px;}
+  .qa-ctrl input[type=number]{width:68px;}
+  .qa-pair{display:inline-flex;align-items:center;gap:6px;margin-right:8px;white-space:nowrap;}
   .qa-ctrl .qa-opts{display:flex;gap:8px;flex-basis:100%;}
   .qa-ctrl .qa-opts select{flex:1;}
   .qa-recipe summary{font-size:var(--t-sm);color:var(--accent-ink);padding:8px 0;}
@@ -439,6 +446,114 @@
     .table-scroll{margin:0 -20px;}
     .table-scroll th:first-child,.table-scroll td:first-child{padding-left:20px;}
   }
+
+  /* ==== Stijl: vlak en groot. Geen kaders om blokken, één lijn ertussen,
+     cijfers in smalle sportletters. Kleur alleen als die iets betekent. ==== */
+  .card h3,h1{word-spacing:.12em;}
+  .cijfer,.card h3,h1,.balans-number{font-stretch:68%;font-weight:800;letter-spacing:-.01em;}
+  .cijfer{line-height:.95;}
+  h1{font-size:28px;}
+  .card{background:none;border:none;border-radius:0;padding:24px 0;}
+  .card + .card,.dash .card + .card{margin-top:0;border-top:1px solid var(--line);}
+  .card h3{font-size:26px;line-height:1.05;margin-bottom:14px;}
+  .card-head h3{margin:0;}
+  .h3-summary h3{margin:0;}
+  .dash,.dash-col{gap:0;}
+  section > .card:first-child{padding-top:12px;}
+  .grid-3{gap:0;}
+  .grid-3 .card{border-top:1px solid var(--line);}
+  .menu{padding:0;border-top:1px solid var(--line);}
+  .menu-label{margin:26px 0 8px;}
+  #tab-invoer > .card{margin:0;border-top:1px solid var(--line);}
+  .week-goal,.rcp-macro{background:var(--card);}
+  .table-scroll th:first-child,.table-scroll td:first-child{background:var(--paper);}
+  .stat-label{font-size:14px;}
+
+  #cardVoeding{
+    margin:0 -16px;padding:18px 20px 48px;color:#F6F1E6;border:none;
+    background:linear-gradient(160deg,#000725 0%,#22104A 42%,#96007A 100%);
+    clip-path:polygon(0 0,100% 0,100% calc(100% - 24px),0 100%);
+  }
+  .hero-lbl{font-size:14px;color:rgba(255,255,255,.82);}
+  .hero-num{display:block;font-size:clamp(92px,31vw,124px);margin:6px 0 18px -3px;}
+  .hero-track{height:6px;border-radius:3px;background:rgba(255,255,255,.24);overflow:hidden;}
+  .hero-track i{display:block;height:100%;border-radius:3px;background:#fff;transition:width .4s;}
+  .hero-stats{border:none;margin-top:18px;padding:0;}
+  .hero-stats > div + div{border:none;padding:0;}
+  .hero-stats span{font-size:var(--t-sm);color:rgba(255,255,255,.8);}
+  .hero-stats b,.hero-stats .balans-number{font-size:28px;font-stretch:68%;font-weight:800;line-height:1.15;color:#F6F1E6;}
+  #cardVoeding .balans-sub{font-size:var(--t-sm);color:rgba(255,255,255,.82);}
+
+  .race-next{display:flex;align-items:center;gap:16px;padding:16px 0 20px;}
+  .race-next .cijfer{font-size:52px;}
+  .race-next div{border-left:3px solid var(--amber);padding-left:14px;font-weight:700;line-height:1.3;}
+  .race-next small{display:block;font-size:var(--t-sm);font-weight:400;color:var(--ink-soft);margin-top:2px;}
+  #raceNext:not([hidden]) + .card{border-top:1px solid var(--line);}
+
+  #macroBars{gap:16px;}
+  .macro-top{font-size:14px;margin-bottom:7px;}
+  .macro-val{font-size:var(--t-md);font-weight:700;}
+  .macro-track{height:5px;}
+  .macro-fill{background:var(--ink);}
+
+  .triple{display:grid;grid-template-columns:1.25fr 1fr 1fr;align-items:end;gap:8px;margin-bottom:18px;}
+  .triple .cijfer{display:block;font-size:40px;}
+  .triple > div:first-child .cijfer{font-size:66px;}
+  .triple span:last-child{display:block;font-size:var(--t-sm);color:var(--ink-soft);margin-top:7px;}
+
+  .vitals-grid{gap:22px 16px;}
+  #vitalsDetail .stat-val{font-size:40px;font-stretch:68%;font-weight:800;line-height:1;margin:6px 0 5px;}
+  #vitalsDetail .stat-val small{font-size:14px;font-weight:600;font-stretch:100%;letter-spacing:0;color:var(--ink-soft);margin-left:5px;}
+  #vitalsDetail .meal-meta{font-size:var(--t-sm);}
+  .st-ok{color:var(--st-ok);} .st-let{color:var(--st-let);} .st-rust{color:var(--st-rust);}
+  .herstel-st{font-size:14px;font-weight:600;display:flex;align-items:center;gap:7px;}
+  .herstel-st:not(:empty)::before{content:'';width:8px;height:8px;border-radius:50%;background:currentColor;}
+  .dagscore{justify-content:flex-start;gap:8px;margin:20px 0 4px;}
+  .dagscore .balans-number{font-size:26px;}
+
+  .meal-group b{color:var(--ink);font-size:14px;}
+  .meal-kcal{font-size:24px;font-stretch:68%;font-weight:800;}
+  .week-name{font-size:16px;font-weight:700;}
+
+  .eten-top{padding:4px 0 18px;}
+  .eten-total{align-items:baseline;margin:0 0 10px;}
+  .eten-total b{font-size:44px;font-stretch:68%;font-weight:800;line-height:1;margin-right:4px;}
+  .eten-track{height:5px;border-radius:3px;background:var(--line);overflow:hidden;}
+  .eten-track i{display:block;height:100%;background:var(--ink);transition:width .4s;}
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
+  .composer{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px;}
+  .composer:focus-within{border-color:var(--accent-ink);}
+  .composer textarea{border:none;background:none;resize:none;padding:10px 12px 4px;min-height:58px;line-height:1.4;display:block;outline:none;field-sizing:content;max-height:180px;}
+  .composer-bar{display:flex;align-items:center;gap:2px;}
+  .composer-hint{flex:1;min-width:0;font-size:var(--t-sm);color:var(--ink-soft);padding:0 6px;}
+  .composer .btn-primary{border-radius:10px;}
+  .composer-photo{display:flex;align-items:center;gap:12px;padding:6px 10px;}
+  .composer-photo img{width:64px;height:64px;object-fit:cover;border-radius:8px;}
+  #micBtn[aria-pressed=true]{background:var(--cta);color:#fff;}
+  @media(prefers-reduced-motion:no-preference){#micBtn[aria-pressed=true]{animation:mic 1.4s infinite;}}
+  @keyframes mic{50%{box-shadow:0 0 0 6px var(--amber-soft);}}
+  .manual-toggle{width:100%;border:none;background:none;padding:0;margin:6px 0;cursor:pointer;font-size:14px;}
+  .manual-toggle[aria-expanded=true]::after{transform:rotate(225deg) translate(-2px,-2px);}
+  .chip:not(.active){border-color:transparent;background:var(--card);}
+
+  .trend-now{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin:2px 0 18px;}
+  .trend-now .cijfer{font-size:64px;}
+  .trend-now .cijfer small{font-size:16px;font-weight:600;font-stretch:100%;letter-spacing:0;color:var(--ink-soft);margin-left:6px;}
+  .trend-now p{margin:0;font-size:14px;color:var(--ink-soft);text-align:right;}
+  .trend-now p b{display:block;color:var(--ink);font-size:16px;}
+
+  .mainnav button.active{color:var(--ink);box-shadow:inset 0 3px var(--amber);}
+  .toast{border-radius:6px;}
+  @media(min-width:820px){
+    .dash{gap:0 48px;}
+    .card{padding:28px 0;}
+    #cardVoeding{margin:0;padding:28px 30px 30px;clip-path:none;border-radius:10px;}
+    .hero-num{font-size:128px;}
+    #cardTraining{padding-top:8px;}
+    .mainnav button.active{box-shadow:none;}
+    .table-scroll{margin:0;}
+    .table-scroll th:first-child,.table-scroll td:first-child{padding-left:0;}
+  }
   @media(prefers-reduced-motion:reduce){*{transition:none!important;}}
 </style>
 </head>
@@ -493,10 +608,7 @@
     <div class="dash">
       <div class="dash-col">
         <div class="card" id="cardVoeding">
-          <div class="hero-top">
-            <div class="ring" id="intakeProgress"></div>
-            <div class="macro-bars" id="macroBars"></div>
-          </div>
+          <div id="intakeProgress"></div>
           <div class="hero-stats">
             <div><span>Gegeten</span><b id="consumedVal">0</b></div>
             <div><span>Verbrand</span><b id="burnedVal">&mdash;</b></div>
@@ -504,6 +616,13 @@
           </div>
           <div class="balans-sub" id="balansSub"></div>
           <div class="balans-sub" id="balansStepsTip" hidden></div>
+        </div>
+
+        <div class="race-next" id="raceNext" hidden></div>
+
+        <div class="card" id="cardMacros">
+          <h3>Macro's</h3>
+          <div class="macro-bars" id="macroBars"></div>
         </div>
 
         <div class="card" id="cardMaaltijden">
@@ -522,7 +641,7 @@
         </div>
 
         <div class="card" style="display:none;" id="raceGoalsCard">
-          <h3>Wedstrijden</h3>
+          <h3>Latere wedstrijden</h3>
           <div id="raceGoalsList"></div>
         </div>
 
@@ -543,7 +662,7 @@
         <div class="card" id="cardHerstel">
           <div class="card-head">
             <h3>Herstel</h3>
-            <div class="dagscore">Dagscore <span class="balans-number" id="dagscoreNum">&mdash;</span></div>
+            <span class="herstel-st" id="herstelStatus"></span>
           </div>
           <div id="vitalsDetail" class="vitals-grid">
             <div class="vital">
@@ -567,6 +686,7 @@
               <span class="meal-meta" id="vitalWeightWeek"></span>
             </div>
           </div>
+          <div class="dagscore"><span class="balans-number" id="dagscoreNum">&mdash;</span> dagscore van 10</div>
           <details class="vitals-more" data-keep="herstel">
             <summary class="more-summary">Belasting en opbouw dagscore</summary>
             <div class="stat-row">
@@ -603,28 +723,35 @@
 
   <!-- ETEN -->
   <section id="tab-invoer" style="display:none;">
-    <div class="eten-total"><span id="etenDag">Vandaag</span><span><b id="etenKcal">0</b> <span id="etenDoel">kcal</span></span></div>
-    <div class="eten-ways">
-      <button type="button" class="btn-secondary" id="openPhoto" aria-expanded="false" aria-controls="cardPhoto"><svg class="ic" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Foto</button>
-      <button type="button" class="btn-secondary" id="openManual" aria-expanded="false" aria-controls="cardManual"><svg class="ic" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Zelf invoeren</button>
+    <div class="eten-top">
+      <div class="eten-total"><span><b id="etenKcal">0</b><span id="etenDoel">kcal</span></span><span id="etenDag">Vandaag</span></div>
+      <div class="eten-track"><i id="etenBar" style="width:0"></i></div>
     </div>
-    <div class="card" id="cardPhoto" hidden>
-      <div class="photo-drop" id="photoDrop">
-        <span id="photoDropText">Kies of maak een foto, dan schat ik de voeding in</span>
-        <input type="file" id="photoInput" accept="image/*" style="display:none;">
+    <form class="composer" id="mealComposer" autocomplete="off">
+      <label for="mealText" class="sr-only">Wat heb je gegeten?</label>
+      <textarea id="mealText" rows="2" maxlength="500" placeholder="Wat heb je gegeten? Bijvoorbeeld: 2 boterhammen met kaas en een appel"></textarea>
+      <div class="composer-photo" id="photoPreviewRow" hidden>
+        <img id="photoPreview" alt="Gekozen foto">
+        <button type="button" class="row-x" id="photoRemove">Foto weghalen</button>
       </div>
-      <img id="photoPreview" class="photo-preview">
-      <div id="photoStatus"></div>
-      <div class="form-row" id="photoAmountRow" style="display:none;margin-top:14px;">
-        <label>Totale hoeveelheid op de foto</label>
-        <div class="inline-field">
-          <input type="number" id="photoAmount" min="1">
-          <span id="photoAmountUnit" class="meal-meta">g</span>
-          <button class="btn-secondary" id="photoAmountApply">Herbereken</button>
-        </div>
-        <div class="meal-meta">Klopt de schatting niet? Pas de hoeveelheid aan, dan reken ik kcal en macro's van deze maaltijd opnieuw uit.</div>
+      <div class="composer-bar">
+        <button type="button" class="icon-btn" id="micBtn" aria-label="Inspreken" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+        <button type="button" class="icon-btn" id="photoDrop" aria-label="Foto toevoegen"><svg class="ic" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+        <input type="file" id="photoInput" accept="image/*" hidden>
+        <span class="composer-hint" id="micHint" role="status"></span>
+        <button type="submit" class="btn-primary" id="mealSubmit" disabled>Toevoegen</button>
+      </div>
+    </form>
+    <div id="photoStatus" role="status"></div>
+    <div class="form-row" id="photoAmountRow" style="display:none;margin-top:14px;">
+      <label for="photoAmount">Geschatte hoeveelheid</label>
+      <div class="inline-field">
+        <input type="number" id="photoAmount" min="1">
+        <span id="photoAmountUnit" class="meal-meta">g</span>
+        <button type="button" class="btn-secondary" id="photoAmountApply">Herbereken</button>
       </div>
     </div>
+    <button type="button" class="more-summary manual-toggle" id="openManual" aria-expanded="false" aria-controls="cardManual">Zelf kcal en macro's invullen</button>
     <div class="card" id="cardManual" hidden>
       <div class="form-row">
         <label for="fDesc">Omschrijving</label>
@@ -697,9 +824,9 @@
           </div>
           <button class="qa-add" id="quickAddCombo1" type="button" aria-label="Havermout+banaan+kwark shake toevoegen">+</button>
           <div class="qa-ctrl">
-            <input type="number" id="combo1OatsGrams" value="40" min="1" aria-label="g"><span>g</span>
-            <input type="number" id="combo1KwarkMl" value="250" min="0" aria-label="ml"><span>ml</span>
-            <input type="number" id="combo1BananaQty" value="1" min="0" aria-label="banaan"><span>banaan</span>
+            <span class="qa-pair"><input type="number" id="combo1OatsGrams" value="40" min="1" aria-label="g"><span>g</span></span>
+            <span class="qa-pair"><input type="number" id="combo1KwarkMl" value="250" min="0" aria-label="ml"><span>ml</span></span>
+            <span class="qa-pair"><input type="number" id="combo1BananaQty" value="1" min="0" aria-label="banaan"><span>banaan</span></span>
             <div class="qa-opts">
               <select class="qaGroupSelect" data-key="combo1" aria-label="Moment">
               <option value="Ontbijt" selected>Ontbijt</option>
@@ -719,8 +846,8 @@
           </div>
           <button class="qa-add" id="quickAddCombo2" type="button" aria-label="Havermout banaan shake toevoegen">+</button>
           <div class="qa-ctrl">
-            <input type="number" id="combo2OatsGrams" value="40" min="1" aria-label="g"><span>g</span>
-            <input type="number" id="combo2BananaQty" value="1" min="0" aria-label="banaan"><span>banaan</span>
+            <span class="qa-pair"><input type="number" id="combo2OatsGrams" value="40" min="1" aria-label="g"><span>g</span></span>
+            <span class="qa-pair"><input type="number" id="combo2BananaQty" value="1" min="0" aria-label="banaan"><span>banaan</span></span>
             <div class="qa-opts">
               <select class="qaGroupSelect" data-key="combo2" aria-label="Moment">
               <option value="Ontbijt" selected>Ontbijt</option>
@@ -740,8 +867,8 @@
           </div>
           <button class="qa-add" id="quickAddOats" type="button" aria-label="Havermout + magere kwark toevoegen">+</button>
           <div class="qa-ctrl">
-            <input type="number" id="oatsGrams" value="40" min="1" aria-label="g"><span>g</span>
-            <input type="number" id="oatsKwarkMl" value="250" min="0" aria-label="ml"><span>ml</span>
+            <span class="qa-pair"><input type="number" id="oatsGrams" value="40" min="1" aria-label="g"><span>g</span></span>
+            <span class="qa-pair"><input type="number" id="oatsKwarkMl" value="250" min="0" aria-label="ml"><span>ml</span></span>
             <div class="qa-opts">
               <select class="qaGroupSelect" data-key="oats" aria-label="Moment">
               <option value="Ontbijt" selected>Ontbijt</option>
@@ -761,7 +888,7 @@
           </div>
           <button class="qa-add" id="quickAddEggs" type="button" aria-label="Gekookte eieren toevoegen">+</button>
           <div class="qa-ctrl">
-            <input type="number" id="eggQty" value="3" min="1" aria-label="stuks"><span>stuks</span>
+            <span class="qa-pair"><input type="number" id="eggQty" value="3" min="1" aria-label="stuks"><span>stuks</span></span>
             <div class="qa-opts">
               <select class="qaGroupSelect" data-key="eggs" aria-label="Moment">
               <option value="Ontbijt" selected>Ontbijt</option>
@@ -781,7 +908,7 @@
           </div>
           <button class="qa-add" id="quickAddBlueberries" type="button" aria-label="Blauwe bessen toevoegen">+</button>
           <div class="qa-ctrl">
-            <input type="number" id="blueberriesGrams" value="50" min="1" aria-label="g"><span>g</span>
+            <span class="qa-pair"><input type="number" id="blueberriesGrams" value="50" min="1" aria-label="g"><span>g</span></span>
             <div class="qa-opts">
               <select class="qaGroupSelect" data-key="blueberries" aria-label="Moment">
               <option value="Ontbijt" selected>Ontbijt</option>
@@ -801,7 +928,7 @@
           </div>
           <button class="qa-add" id="quickAddKwark" type="button" aria-label="Magere kwark toevoegen">+</button>
           <div class="qa-ctrl">
-            <input type="number" id="kwarkMl" value="250" min="0" aria-label="ml"><span>ml</span>
+            <span class="qa-pair"><input type="number" id="kwarkMl" value="250" min="0" aria-label="ml"><span>ml</span></span>
             <div class="qa-opts">
               <select class="qaGroupSelect" data-key="kwark" aria-label="Moment">
               <option value="Ontbijt" selected>Ontbijt</option>
@@ -828,8 +955,8 @@
           </div>
           <button class="qa-add" id="quickAddLunch" type="button" aria-label="Broodje kipfilet toevoegen">+</button>
           <div class="qa-ctrl">
-            <input type="number" id="lunchBreadQty" value="4" min="0" aria-label="broodjes"><span>broodjes</span>
-            <input type="number" id="lunchChickenQty" value="4" min="0" aria-label="plakjes"><span>plakjes</span>
+            <span class="qa-pair"><input type="number" id="lunchBreadQty" value="4" min="0" aria-label="broodjes"><span>broodjes</span></span>
+            <span class="qa-pair"><input type="number" id="lunchChickenQty" value="4" min="0" aria-label="plakjes"><span>plakjes</span></span>
             <div class="qa-opts">
               <select class="qaGroupSelect" data-key="lunch" aria-label="Moment">
               <option value="Ontbijt">Ontbijt</option>
@@ -849,7 +976,7 @@
           </div>
           <button class="qa-add" id="quickAddEggsLunch" type="button" aria-label="Gekookte eieren toevoegen">+</button>
           <div class="qa-ctrl">
-            <input type="number" id="eggQtyLunch" value="3" min="1" aria-label="stuks"><span>stuks</span>
+            <span class="qa-pair"><input type="number" id="eggQtyLunch" value="3" min="1" aria-label="stuks"><span>stuks</span></span>
             <div class="qa-opts">
               <select class="qaGroupSelect" data-key="eggs-lunch" aria-label="Moment">
               <option value="Ontbijt">Ontbijt</option>
@@ -914,7 +1041,7 @@
           </div>
           <button class="qa-add" id="quickAddWinegum" type="button" aria-label="Winegum toevoegen">+</button>
           <div class="qa-ctrl">
-            <input type="number" id="winegumQty" value="5" min="1" aria-label="stuks"><span>stuks</span>
+            <span class="qa-pair"><input type="number" id="winegumQty" value="5" min="1" aria-label="stuks"><span>stuks</span></span>
             <div class="qa-opts">
               <select class="qaGroupSelect" data-key="winegum" aria-label="Moment">
               <option value="Ontbijt">Ontbijt</option>
@@ -934,7 +1061,7 @@
           </div>
           <button class="qa-add" id="quickAddPannenkoek" type="button" aria-label="Pannenkoek (Jumbo pannenkoekenmix, met water) toevoegen">+</button>
           <div class="qa-ctrl">
-            <input type="number" id="pannenkoekQty" value="1" min="1" aria-label="stuks"><span>stuks</span>
+            <span class="qa-pair"><input type="number" id="pannenkoekQty" value="1" min="1" aria-label="stuks"><span>stuks</span></span>
             <div class="qa-opts">
               <select class="qaGroupSelect" data-key="pannenkoek" aria-label="Moment">
               <option value="Ontbijt">Ontbijt</option>
@@ -954,7 +1081,7 @@
           </div>
           <button class="qa-add" id="quickAddChocolade" type="button" aria-label="Pure chocolade (blokje) toevoegen">+</button>
           <div class="qa-ctrl">
-            <input type="number" id="chocoladeQty" value="4" min="1" aria-label="blokjes"><span>blokjes</span>
+            <span class="qa-pair"><input type="number" id="chocoladeQty" value="4" min="1" aria-label="blokjes"><span>blokjes</span></span>
             <div class="qa-opts">
               <select class="qaGroupSelect" data-key="chocolade" aria-label="Moment">
               <option value="Ontbijt">Ontbijt</option>
@@ -974,7 +1101,7 @@
           </div>
           <button class="qa-add" id="quickAddMandarijn" type="button" aria-label="Mandarijn toevoegen">+</button>
           <div class="qa-ctrl">
-            <input type="number" id="mandarijnQty" value="1" min="1" aria-label="stuks"><span>stuks</span>
+            <span class="qa-pair"><input type="number" id="mandarijnQty" value="1" min="1" aria-label="stuks"><span>stuks</span></span>
             <div class="qa-opts">
               <select class="qaGroupSelect" data-key="mandarijn" aria-label="Moment">
               <option value="Ontbijt">Ontbijt</option>
@@ -1001,7 +1128,7 @@
           </div>
           <button class="qa-add" id="quickAddMacaroni" type="button" aria-label="Macaroni met kipfilet en groenten toevoegen">+</button>
           <div class="qa-ctrl">
-            <input type="number" id="macaroniKipGrams" value="226" min="0" aria-label="g kip"><span>g kip</span>
+            <span class="qa-pair"><input type="number" id="macaroniKipGrams" value="226" min="0" aria-label="g kip"><span>g kip</span></span>
             <div class="qa-opts">
               <select class="qaGroupSelect" data-key="macaroni" aria-label="Moment">
               <option value="Ontbijt">Ontbijt</option>
@@ -1021,7 +1148,7 @@
           </div>
           <button class="qa-add" id="quickAddKipfilet" type="button" aria-label="Kipfilet (gebakken) toevoegen">+</button>
           <div class="qa-ctrl">
-            <input type="number" id="kipfiletGrams" value="225" min="1" aria-label="g"><span>g</span>
+            <span class="qa-pair"><input type="number" id="kipfiletGrams" value="225" min="1" aria-label="g"><span>g</span></span>
             <div class="qa-opts">
               <select class="qaGroupSelect" data-key="kipfilet" aria-label="Moment">
               <option value="Ontbijt">Ontbijt</option>
@@ -1041,7 +1168,7 @@
           </div>
           <button class="qa-add" id="quickAddZalmpizza" type="button" aria-label="Havermout-pizza met zalm, ui, tomaat &amp; cottage cheese toevoegen">+</button>
           <div class="qa-ctrl">
-            <input type="number" id="zalmpizzaPortions" value="1" min="0.5" step="0.5" aria-label="x hele pizza"><span>x hele pizza</span>
+            <span class="qa-pair"><input type="number" id="zalmpizzaPortions" value="1" min="0.5" step="0.5" aria-label="x hele pizza"><span>x hele pizza</span></span>
             <div class="qa-opts">
               <select class="qaGroupSelect" data-key="zalmpizza" aria-label="Moment">
               <option value="Ontbijt">Ontbijt</option>
@@ -1062,7 +1189,7 @@
           </div>
           <button class="qa-add" id="quickAddUgali" type="button" aria-label="Ugali (wit maismeel) toevoegen">+</button>
           <div class="qa-ctrl">
-            <input type="number" id="ugaliGrams" value="166" min="1" aria-label="g"><span>g</span>
+            <span class="qa-pair"><input type="number" id="ugaliGrams" value="166" min="1" aria-label="g"><span>g</span></span>
             <details class="qa-recipe" style="flex-basis:100%;">
                 <summary>Bereidingswijze</summary>
                 <ol>
@@ -1131,7 +1258,7 @@
           </div>
           <button class="qa-add" id="quickAddLeffe" type="button" aria-label="Leffe Blond 0.0 toevoegen">+</button>
           <div class="qa-ctrl">
-            <input type="number" id="leffeMl" value="330" min="1" aria-label="ml"><span>ml</span>
+            <span class="qa-pair"><input type="number" id="leffeMl" value="330" min="1" aria-label="ml"><span>ml</span></span>
             <div class="qa-opts">
               <select class="qaGroupSelect" data-key="leffe" aria-label="Moment">
               <option value="Ontbijt">Ontbijt</option>
@@ -1162,10 +1289,13 @@
     <button type="button" data-tab="maand">Maand</button>
     <button type="button" data-tab="geschiedenis">Alles</button>
   </div>
+  <div class="segmented" id="teamTabs" hidden>
+    <button type="button" data-tab="prestaties">Prestaties</button>
+    <button type="button" data-tab="team">Teambord</button>
+  </div>
   <section id="tab-trend" style="display:none;">
     <div class="card">
       <div class="card-head">
-        <h3 id="trendTitle">Trend</h3>
         <div class="card-tools">
           <select id="trendMetricSelect" aria-label="Wat">
             <option value="weight">Gewicht</option>
@@ -1181,6 +1311,7 @@
           <button class="refresh-btn" id="trendRefreshBtn" type="button" title="Trend verversen" aria-label="Trend verversen">&#8635;</button>
         </div>
       </div>
+      <div class="trend-now" id="trendNow"></div>
       <div class="chart-box"><canvas id="trendChart"></canvas></div>
       <div id="trendEmpty" class="empty" style="display:none;">Nog niet genoeg data om een trend te tonen.</div>
     </div>
@@ -1195,8 +1326,7 @@
     <div class="menu-label">Meer onderdelen</div>
     <div class="card menu">
       <button type="button" class="menu-item" data-tab="recepten" id="receptenTabBtn" style="display:none;">Recepten <svg class="ic" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
-      <button type="button" class="menu-item" data-tab="team"><span>Team<small>Teambord en je eigen naam</small></span><svg class="ic" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
-      <button type="button" class="menu-item" data-tab="prestaties">Prestaties <svg class="ic" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+      <button type="button" class="menu-item" data-tab="prestaties"><span>Team<small>Prestaties, teambord en je eigen naam</small></span><svg class="ic" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
       <a href="/overig" class="menu-item" id="overigNavLink" style="display:none;">Overig <svg class="ic" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></a>
     </div>
     <div class="menu-label">Synchroniseren</div>
@@ -1558,6 +1688,21 @@ function fmtDate(d){
 }
 function fmtDateLabel(d){
   return d.toLocaleDateString('nl-NL',{weekday:'short',day:'numeric',month:'short'});
+}
+// Kleurt herstelcijfers t.o.v. je eigen weekgemiddelde: groen is normaal,
+// oranje iets minder, rood betekent rustig aan doen. Zelfde grenzen als de
+// hersteltip (HRV < 85%, rusthartslag > 110%, slaap < 6 uur = rood).
+function zetHerstelKleuren(v, hrGem, hrvGem){
+  const st = {
+    vitalHrRest: v && v.hrRest!=null && hrGem ? (v.hrRest > hrGem*1.1 ? 'rust' : v.hrRest > hrGem*1.05 ? 'let' : 'ok') : '',
+    vitalHrv: v && v.hrv!=null && hrvGem ? (v.hrv < hrvGem*0.85 ? 'rust' : v.hrv < hrvGem*0.95 ? 'let' : 'ok') : '',
+    vitalSleep: v && v.sleepMinutes ? (v.sleepMinutes < 360 ? 'rust' : v.sleepMinutes < 420 ? 'let' : 'ok') : ''
+  };
+  Object.keys(st).forEach(id=>{ document.getElementById(id).className = 'stat-val' + (st[id] ? ' st-'+st[id] : ''); });
+  const alle = Object.values(st).filter(Boolean), el = document.getElementById('herstelStatus');
+  const slechtst = alle.includes('rust') ? 'rust' : alle.includes('let') ? 'let' : alle.length ? 'ok' : '';
+  el.className = 'herstel-st' + (slechtst ? ' st-'+slechtst : '');
+  el.textContent = { ok:'Goed hersteld', let:'Redelijk hersteld', rust:'Doe rustig aan' }[slechtst] || '';
 }
 function fmtInt(n){ return Math.round(Number(n)||0).toLocaleString('nl-NL'); }
 function dayLabel(d){
@@ -3355,12 +3500,19 @@ async function renderTrendChart(forceRefresh){
 
   canvas.style.display = hasData ? 'block' : 'none';
   if(emptyEl) emptyEl.style.display = hasData ? 'none' : 'block';
+  const nowEl = document.getElementById('trendNow');
+  nowEl.innerHTML = '';
   if(!hasData) return;
+  // Groot: de laatste stand, met ernaast het verschil met het begin van de periode.
+  const vals = dataset.filter(v=>v!=null), laatste = vals[vals.length-1], verschil = laatste - vals[0];
+  const fmtT = v => metric==='balans' ? fmtInt(v) : (Math.round(v*10)/10).toFixed(1).replace('.',',');
+  nowEl.innerHTML = `<span class="cijfer">${fmtT(laatste)}${{weight:'<small>kg</small>', balans:'<small>kcal</small>', dagscore:'<small>van 10</small>'}[metric]}</span>
+    <p><b>${verschil>0?'+':''}${fmtT(verschil)}</b>in ${{'7':'7 dagen','30':'30 dagen','week':'12 weken','month':'12 maanden'}[period]}</p>`;
 
   const meta = {
     weight: { label: 'Gewicht (kg)', color: '#C13FA6' },
-    dagscore: { label: 'Dagscore', color: '#8D85FF' },
-    balans: { label: 'Balans (kcal)', color: '#00A878' }
+    dagscore: { label: 'Dagscore', color: '#C13FA6' },
+    balans: { label: 'Balans (kcal)', color: '#C13FA6' }
   }[metric];
 
   const rootStyles = getComputedStyle(document.documentElement);
@@ -3372,7 +3524,7 @@ async function renderTrendChart(forceRefresh){
     _trendChartInstance.data.datasets[0].data = dataset;
     _trendChartInstance.data.datasets[0].label = meta.label;
     _trendChartInstance.data.datasets[0].borderColor = meta.color;
-    _trendChartInstance.data.datasets[0].backgroundColor = meta.color + '33';
+    _trendChartInstance.data.datasets[0].backgroundColor = meta.color + '1F';
     _trendChartInstance.options.scales.x.ticks.color = inkSoftColor;
     _trendChartInstance.options.scales.y.ticks.color = inkSoftColor;
     _trendChartInstance.options.scales.y.grid.color = lineColor;
@@ -3388,10 +3540,12 @@ async function renderTrendChart(forceRefresh){
         label: meta.label,
         data: dataset,
         borderColor: meta.color,
-        backgroundColor: meta.color + '33',
+        backgroundColor: meta.color + '1F',
         spanGaps: true,
         tension: 0.3,
-        pointRadius: 2,
+        pointRadius: 0,
+        pointHitRadius: 16,
+        borderWidth: 3,
         fill: true
       }]
     },
@@ -3400,8 +3554,8 @@ async function renderTrendChart(forceRefresh){
       maintainAspectRatio: false,
       plugins: { legend: { display: false } },
       scales: {
-        x: { ticks: { maxTicksLimit: 8, color: inkSoftColor }, grid: { display: false } },
-        y: { ticks: { color: inkSoftColor }, grid: { color: lineColor } }
+        x: { ticks: { maxTicksLimit: 5, maxRotation: 0, color: inkSoftColor }, grid: { display: false } },
+        y: { ticks: { color: inkSoftColor }, grid: { color: lineColor }, border: { display: false } }
       }
     }
   });
@@ -3492,6 +3646,7 @@ function estimateRunKmToBurn(kcalToBurn, weightKg, kcalPerKm){
 async function renderRaceGoals(owner){
   const card = document.getElementById('raceGoalsCard');
   if(!card) return;
+  if(owner !== 'Nando') document.getElementById('raceNext').hidden = true;
   if(owner !== 'Nando'){ card.style.display = 'none'; return; }
   try{
     const { data, error } = await supabaseClient
@@ -3502,15 +3657,19 @@ async function renderRaceGoals(owner){
     const now = new Date();
     // Afgelopen wedstrijden horen hier niet meer thuis (op verzoek 3 nov
     // 2026), alleen nog komende wedstrijden tonen.
-    const upcoming = (data||[]).filter(r => new Date(r.race_date + 'T00:00:00') - now >= 0);
+    const upcoming = (data||[]).filter(r => r.race_date >= fmtDate(now));
     if(error || !upcoming.length){ card.style.display = 'none'; return; }
     const list = document.getElementById('raceGoalsList');
-    list.innerHTML = upcoming.map(r=>{
+    // Dagen tellen als kalenderdagen, zodat het getal de hele dag gelijk blijft.
+    const dagenTot = r => daysBetweenDateStrs(fmtDate(now), r.race_date);
+    const eerst = upcoming[0], nextEl = document.getElementById('raceNext'), d0 = dagenTot(eerst);
+    const eerstDatum = new Date(eerst.race_date+'T00:00:00').toLocaleDateString('nl-NL', { weekday:'short', day:'numeric', month:'long' });
+    nextEl.innerHTML = `<span class="cijfer">${d0}</span><div>${d0===1?'dag':'dagen'} tot ${escapeHtml(eerst.race_name)}<small>${eerstDatum}${eerst.target_time_seconds ? ', doel '+formatSecondsAsClock(eerst.target_time_seconds) : ''}</small></div>`;
+    nextEl.hidden = false;
+    list.innerHTML = upcoming.slice(1).map(r=>{
       const raceDate = new Date(r.race_date + 'T00:00:00');
-      const diffMs = raceDate - now;
-      const days = Math.floor(diffMs / (1000*60*60*24));
-      const hours = Math.floor((diffMs % (1000*60*60*24)) / (1000*60*60));
-      const countdownLabel = days>0 ? `${days} ${days===1?'dag':'dagen'}` : `${hours} uur`;
+      const days = dagenTot(r);
+      const countdownLabel = `${days} ${days===1?'dag':'dagen'}`;
       const dateLabel = raceDate.toLocaleDateString('nl-NL', { day:'numeric', month:'long', year:'numeric' });
       const goalLine = r.target_time_seconds
         ? `<span class="meal-meta">Doel: ${formatSecondsAsClock(r.target_time_seconds)}${r.target_pace_per_km ? ' ('+r.target_pace_per_km+')' : ''}</span>`
@@ -3520,7 +3679,7 @@ async function renderRaceGoals(owner){
         <span class="stat-val">${countdownLabel}</span>
       </div>`;
     }).join('');
-    card.style.display = '';
+    card.style.display = upcoming.length>1 ? '' : 'none';
   }catch(e){
     console.warn('Wedstrijden laden mislukt', e);
     card.style.display = 'none';
@@ -3841,20 +4000,14 @@ async function renderDashboard(){
 
   const intakeProgressEl = document.getElementById('intakeProgress');
   if(intakeProgressEl){
-    // Ring: hoeveel van het dagdoel al gegeten is, met in het midden wat er
-    // nog over is (of hoeveel je erboven zit).
-    const omtrek = 2*Math.PI*54;
-    const deel = targetKcal ? Math.max(0, Math.min(1, totals.kcal/targetKcal)) : 0;
+    // Groot: wat je vandaag nog kunt eten (of hoeveel je erboven zit).
     const rest = targetKcal ? targetKcal - totals.kcal : null;
-    const ringNum = rest==null ? fmtInt(totals.kcal) : fmtInt(Math.abs(rest));
-    const ringLbl = rest==null ? 'kcal gegeten' : (rest>=0 ? 'kcal over' : 'kcal te veel');
-    intakeProgressEl.classList.toggle('over', rest!=null && rest<0);
-    intakeProgressEl.innerHTML = `
-      <svg viewBox="0 0 120 120" aria-hidden="true">
-        <circle class="ring-bg" cx="60" cy="60" r="54"/>
-        ${deel>0 ? `<circle class="ring-fg" cx="60" cy="60" r="54" stroke-dasharray="${omtrek.toFixed(1)}" stroke-dashoffset="${(omtrek*(1-deel)).toFixed(1)}"/>` : ''}
-      </svg>
-      <div class="ring-text"><span class="ring-num">${ringNum}</span><span class="ring-lbl">${ringLbl}</span></div>`;
+    const deel = targetKcal ? Math.max(0, Math.min(100, totals.kcal/targetKcal*100)) : 0;
+    const lbl = rest==null ? 'Gegeten, in kcal' : (rest>=0 ? 'Nog te eten, in kcal' : 'Te veel gegeten, in kcal');
+    intakeProgressEl.innerHTML = `<div class="hero-lbl">${lbl}</div>
+      <span class="hero-num cijfer">${fmtInt(rest==null ? totals.kcal : Math.abs(rest))}</span>
+      <div class="hero-track"><i style="width:${deel.toFixed(0)}%"></i></div>`;
+    document.getElementById('etenBar').style.width = deel.toFixed(0) + '%';
   }
   document.getElementById('burnedVal').textContent = burned!=null ? (burnedIsEstimate ? '~' : '') + fmtInt(burned) : '\u2014';
   document.getElementById('etenDag').textContent = dayLabel(state.currentDate);
@@ -3935,7 +4088,26 @@ async function renderDashboard(){
     const activityKcalToday = hasRealActivity
       ? training.activities.reduce((s,a)=> s + (Number(a.kcal)||0), 0)
       : 0;
-    detailEl.innerHTML = actRows + plannedRow + verbruikBlok(fmtInt(burned ?? training.totalKcal ?? 0), `
+    // Hardlopen van vandaag samen in drie grote cijfers; bij meer dan één
+    // activiteit staan de losse onderdelen eronder.
+    const runs = hasRealActivity ? training.activities.filter(a=>(a.type||'').toLowerCase()==='hardlopen' && Number(a.km)>0) : [];
+    let triple = '';
+    if(runs.length){
+      const km = runs.reduce((x,a)=>x+Number(a.km),0);
+      const metDuur = runs.filter(a=>Number(a.durationMinutes)>0);
+      const kmD = metDuur.reduce((x,a)=>x+Number(a.km),0), min = metDuur.reduce((x,a)=>x+Number(a.durationMinutes),0);
+      const metHs = metDuur.filter(a=>Number(a.avgHeartrate)>0);
+      const minHs = metHs.reduce((x,a)=>x+Number(a.durationMinutes),0);
+      const hs = minHs ? metHs.reduce((x,a)=>x+Number(a.avgHeartrate)*Number(a.durationMinutes),0)/minHs : null;
+      const tempo = kmD ? String(formatPace(kmD, min)||'').replace(/\s*\/km.*/, '') : '';
+      triple = `<div class="triple">
+        <div><span class="cijfer">${km.toFixed(1).replace('.',',')}</span><span>km${runs.length>1 ? ` in ${runs.length} keer` : ''}</span></div>
+        <div><span class="cijfer">${tempo || '\u2014'}</span><span>per km</span></div>
+        <div><span class="cijfer">${hs ? Math.round(hs) : '\u2014'}</span><span>hartslag</span></div>
+      </div>`;
+    }
+    const losseRijen = (runs.length===1 && training.activities.length===1) ? '' : actRows;
+    detailEl.innerHTML = triple + losseRijen + plannedRow + verbruikBlok(fmtInt(burned ?? training.totalKcal ?? 0), `
       <div class="stat-row">
         <span class="stat-label">Rust en dagelijks verbruik</span>
         <span class="stat-val">${fmtInt(training.restKcal ?? 0)}</span>
@@ -3991,11 +4163,11 @@ async function renderDashboard(){
   }
 
   const vitals = await loadVitalsWithGarminFallback(owner, dateStr);
-  document.getElementById('vitalHrRest').textContent = (vitals && vitals.hrRest!=null) ? vitals.hrRest+' bpm' : '\u2014';
-  document.getElementById('vitalHrv').textContent = (vitals && vitals.hrv!=null) ? vitals.hrv+' ms' : '\u2014';
+  document.getElementById('vitalHrRest').innerHTML = (vitals && vitals.hrRest!=null) ? vitals.hrRest+'<small>bpm</small>' : '\u2014';
+  document.getElementById('vitalHrv').innerHTML = (vitals && vitals.hrv!=null) ? vitals.hrv+'<small>ms</small>' : '\u2014';
   const gToday = vitals && vitals.garmin;
-  document.getElementById('vitalSleep').textContent = (vitals && vitals.sleepMinutes)
-    ? (Math.floor(vitals.sleepMinutes/60)+'u'+String(vitals.sleepMinutes%60).padStart(2,'0')+'m') + (gToday && gToday.sleep_score!=null ? ` (${Math.round(gToday.sleep_score)})` : '')
+  document.getElementById('vitalSleep').innerHTML = (vitals && vitals.sleepMinutes)
+    ? (Math.floor(vitals.sleepMinutes/60)+'u'+String(vitals.sleepMinutes%60).padStart(2,'0')) + (gToday && gToday.sleep_score!=null ? `<small>score ${Math.round(gToday.sleep_score)}</small>` : '')
     : '\u2014';
 
   // Body Battery: sinds de Garmin Personal API-migratie (okt 2026) komt
@@ -4078,12 +4250,13 @@ async function renderDashboard(){
   const hrvDelta = pctDelta(hrvWeekAvg, hrvPrevWeekAvg);
   const sleepDelta = pctDelta(sleepWeekAvg, sleepPrevWeekAvg);
 
-  document.getElementById('vitalHrRestWeek').innerHTML = 'week ' + (hrRestWeekAvg!=null ? hrRestWeekAvg+' bpm' : '\u2014') + deltaBadgeInverted(hrRestDelta);
-  document.getElementById('vitalHrvWeek').innerHTML = 'week ' + (hrvWeekAvg!=null ? hrvWeekAvg+' ms' : '\u2014') + deltaBadge(hrvDelta);
-  document.getElementById('vitalSleepWeek').innerHTML = 'week ' + (sleepWeekAvg!=null ? (Math.floor(sleepWeekAvg/60)+'u'+String(sleepWeekAvg%60).padStart(2,'0')+'m') : '\u2014') + (sleepScoreWeekAvg!=null ? ` (${sleepScoreWeekAvg})` : '') + deltaBadge(sleepDelta);
+  document.getElementById('vitalHrRestWeek').innerHTML = 'week ' + (hrRestWeekAvg!=null ? hrRestWeekAvg+' bpm' : '\u2014');
+  zetHerstelKleuren(vitals, hrRestWeekAvg, hrvWeekAvg);
+  document.getElementById('vitalHrvWeek').innerHTML = 'week ' + (hrvWeekAvg!=null ? hrvWeekAvg+' ms' : '\u2014');
+  document.getElementById('vitalSleepWeek').innerHTML = 'week ' + (sleepWeekAvg!=null ? (Math.floor(sleepWeekAvg/60)+'u'+String(sleepWeekAvg%60).padStart(2,'0')+'m') : '\u2014') + (sleepScoreWeekAvg!=null ? ` (${sleepScoreWeekAvg})` : '');
 
   const weightEntryForInput = await loadWeight(dateStr);
-  document.getElementById('vitalWeight').textContent = weightEntryForInput ? String(weightEntryForInput.kg).replace('.',',')+' kg' : '\u2014';
+  document.getElementById('vitalWeight').innerHTML = weightEntryForInput ? String(weightEntryForInput.kg).replace('.',',')+'<small>kg</small>' : '\u2014';
 
   const weekWeights = await Promise.all(weekDays.map(d=>loadWeight(fmtDate(d))));
   const prevWeekWeights = await Promise.all(prevWeekDaysForVitals.map(d=>loadWeight(fmtDate(d))));
@@ -4092,7 +4265,7 @@ async function renderDashboard(){
   const prevWeekWeightAvg = avgWeightOf(prevWeekWeights);
   const weightDelta = pctDelta(weekWeightAvg, prevWeekWeightAvg);
 
-  document.getElementById('vitalWeightWeek').innerHTML = 'week ' + (weekWeightAvg!=null ? String(weekWeightAvg).replace('.',',')+' kg' : '\u2014') + deltaBadgeInverted(weightDelta);
+  document.getElementById('vitalWeightWeek').innerHTML = 'week ' + (weekWeightAvg!=null ? String(weekWeightAvg).replace('.',',')+' kg' : '\u2014') ;
 
   // Eigen "klopt dit"-check: het gewichtsverschil met gisteren vergeleken
   // met gisterens kcal-balans (vuistregel ~7700 kcal per kg vet). Een groot
@@ -4295,14 +4468,14 @@ async function renderDashboard(){
     return (actual/maxMacro*100);
   };
   const macroEl = document.getElementById('macroBars');
-  const macroLine = (naam, actual, target, kleur) => `
+  const macroLine = (naam, actual, target) => `
     <div class="macro-line">
       <div class="macro-top"><span class="macro-name">${naam}</span><span class="macro-val">${fmtInt(actual)}${target ? ` <span>/ ${fmtInt(target)}g</span>` : 'g'}</span></div>
-      <div class="macro-track"><div class="macro-fill" style="width:${barWidth(actual, target)}%;background:${kleur}"></div></div>
+      <div class="macro-track"><div class="macro-fill" style="width:${barWidth(actual, target)}%"></div></div>
     </div>`;
-  macroEl.innerHTML = macroLine('Eiwit', totals.protein, targetProtein, 'var(--m-eiwit)')
-    + macroLine('Koolhydraten', totals.carbs, targetCarbs, 'var(--m-koolh)')
-    + macroLine('Vet', totals.fat, targetFat, 'var(--m-vet)');
+  macroEl.innerHTML = macroLine('Eiwit', totals.protein, targetProtein)
+    + macroLine('Koolhydraten', totals.carbs, targetCarbs)
+    + macroLine('Vet', totals.fat, targetFat);
 }
 
 async function syncDateToTeamBoard(dateStr, preloadedTraining, preloadedVitals){
@@ -5475,7 +5648,7 @@ const TABS = {
   geschiedenis: { titel:'Voortgang',  groep:'trend', open:()=>renderHistory() },
   meer:         { titel:'Meer',       groep:'meer' },
   team:         { titel:'Team',       groep:'meer', terug:true, open:()=>renderAllTeamViews() },
-  prestaties:   { titel:'Prestaties', groep:'meer', terug:true, open:()=>renderAllTeamViews() },
+  prestaties:   { titel:'Team', groep:'meer', terug:true, open:()=>renderAllTeamViews() },
   recepten:     { titel:'Recepten',   groep:'meer', terug:true, open:()=>renderRecepten() }
 };
 function showTab(tab, fromHistory){
@@ -5489,8 +5662,9 @@ function showTab(tab, fromHistory){
     b.classList.toggle('active', on);
     if(on) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current');
   });
-  document.querySelectorAll('#voortgangTabs button').forEach(b=>b.classList.toggle('active', b.dataset.tab===tab));
+  document.querySelectorAll('.segmented button').forEach(b=>b.classList.toggle('active', b.dataset.tab===tab));
   document.getElementById('voortgangTabs').hidden = def.groep !== 'trend';
+  document.getElementById('teamTabs').hidden = tab!=='team' && tab!=='prestaties';
   document.getElementById('dateNav').hidden = !def.datum;
   document.getElementById('backToMeer').hidden = !def.terug;
   document.getElementById('viewTitle').textContent = def.titel;
@@ -5877,13 +6051,13 @@ async function renderCustomQuickAdds(){
       // hoeveelheid niet te bevatten — die staat al in dit invoerveld en in
       // de "(bij X)"-tekst hieronder.
       const gramInput = m.baseGrams
-        ? `<input type="number" id="${gramInputId}" value="${m.baseGrams}" min="1" data-base="${m.baseGrams}" aria-label="gram"><span>g</span>`
+        ? `<span class="qa-pair"><input type="number" id="${gramInputId}" value="${m.baseGrams}" min="1" data-base="${m.baseGrams}" aria-label="gram"><span>g</span></span>`
         : '';
       const mlInput = m.baseMl
-        ? `<input type="number" id="${mlInputId}" value="${m.baseMl}" min="1" data-base="${m.baseMl}" aria-label="ml"><span>ml</span>`
+        ? `<span class="qa-pair"><input type="number" id="${mlInputId}" value="${m.baseMl}" min="1" data-base="${m.baseMl}" aria-label="ml"><span>ml</span></span>`
         : '';
       const unitInput = m.baseUnits
-        ? `<input type="number" id="${unitInputId}" value="${m.baseUnits}" min="1" data-base="${m.baseUnits}" aria-label="stuks"><span>stuks</span>`
+        ? `<span class="qa-pair"><input type="number" id="${unitInputId}" value="${m.baseUnits}" min="1" data-base="${m.baseUnits}" aria-label="stuks"><span>stuks</span></span>`
         : '';
       // Zelf-opgeslagen items kregen tot nu toe hun onderdeel (Ontbijt/Lunch/
       // Snack/Diner/Drinken) alleen mee via de keuze bij het opslaan, en
@@ -6059,19 +6233,16 @@ qaGroupsEl.addEventListener('keydown', (e)=>{
 qaGroupsEl.addEventListener('input', (e)=>{ const row = e.target.closest('.qa-row'); if(row) updateQaSummary(row); });
 applyQaView();
 
-// Foto en zelf invoeren staan dicht tot je ze nodig hebt.
-function toggleEtenCard(which, open){
-  [['openPhoto','cardPhoto'],['openManual','cardManual']].forEach(([btnId, cardId])=>{
-    const show = btnId===which && (open || document.getElementById(cardId).hidden);
-    document.getElementById(cardId).hidden = !show;
-    document.getElementById(btnId).setAttribute('aria-expanded', show);
-  });
+// Zelf invoeren staat dicht tot je het nodig hebt.
+function toggleManual(open){
+  const card = document.getElementById('cardManual'), show = open || card.hidden;
+  card.hidden = !show;
+  document.getElementById('openManual').setAttribute('aria-expanded', show);
 }
-document.getElementById('openPhoto').addEventListener('click', ()=>toggleEtenCard('openPhoto'));
-document.getElementById('openManual').addEventListener('click', ()=>toggleEtenCard('openManual'));
+document.getElementById('openManual').addEventListener('click', ()=>toggleManual());
 document.getElementById('qaNoneManual').addEventListener('click', ()=>{
   document.getElementById('fDesc').value = document.getElementById('qaSearch').value.trim();
-  toggleEtenCard('openManual', true);
+  toggleManual(true);
   document.getElementById('cardManual').scrollIntoView({ block:'center' });
   document.getElementById('fKcal').focus();
 });
@@ -6465,111 +6636,133 @@ function fileToJpegBase64(file, maxDim=1600, quality=0.85){
   });
 }
 
-photoInput.addEventListener('change', async (e)=>{
-  const file = e.target.files[0];
+// ---- Wat heb je gegeten: typen, inspreken en/of een foto ----
+// Tekst en foto gaan samen in één verzoek; de tekst weegt het zwaarst omdat
+// jij beter weet wat en hoeveel het was dan de foto laat zien.
+let _mealPhoto = null; // data-URL van de gekozen foto
+const mealTextEl = document.getElementById('mealText');
+const mealSubmitEl = document.getElementById('mealSubmit');
+let _mealBusy = false;
+function updateComposer(){
+  mealSubmitEl.disabled = _mealBusy || !(mealTextEl.value.trim() || _mealPhoto);
+  document.getElementById('photoPreviewRow').hidden = !_mealPhoto;
+}
+mealTextEl.addEventListener('input', updateComposer);
+mealTextEl.addEventListener('keydown', e=>{ if(e.key==='Enter' && !e.shiftKey && !e.isComposing){ e.preventDefault(); document.getElementById('mealComposer').requestSubmit(mealSubmitEl.disabled ? undefined : mealSubmitEl); } });
+photoInput.addEventListener('change', async ()=>{
+  const file = photoInput.files[0];
+  photoInput.value = '';
   if(!file) return;
-  const preview = document.getElementById('photoPreview');
   const statusEl = document.getElementById('photoStatus');
-
-  statusEl.innerHTML = '<span class="status-msg">Foto wordt voorbereid...</span>';
-  let base64Full;
+  statusEl.innerHTML = '';
   try{
-    base64Full = await fileToJpegBase64(file);
+    _mealPhoto = await fileToJpegBase64(file);
+    document.getElementById('photoPreview').src = _mealPhoto;
   }catch(err){
     console.error(err);
-    statusEl.innerHTML = '<span class="status-msg status-err">Kon de foto niet verwerken (mogelijk een niet-ondersteund formaat). Probeer een andere foto.</span>';
-    return;
+    _mealPhoto = null;
+    statusEl.innerHTML = '<div class="status-msg status-err">Deze foto kan ik niet lezen. Probeer een andere foto.</div>';
   }
-  const base64Data = base64Full.split(',')[1];
-  preview.src = base64Full;
-  preview.style.display = 'block';
-  statusEl.innerHTML = '<span class="status-msg">Foto wordt geanalyseerd... (kan bij drukte tot ~30 sec. duren)</span>';
+  updateComposer();
+});
+document.getElementById('photoRemove').addEventListener('click', ()=>{ _mealPhoto = null; updateComposer(); });
+
+// Inspreken via de spraakherkenning van de browser (Chrome, Safari). Kan de
+// browser het niet, dan verdwijnt de knop; het toetsenbord heeft er zelf ook een.
+const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+const micBtn = document.getElementById('micBtn');
+const micHint = document.getElementById('micHint');
+let _speech = null;
+function stopSpeech(){ if(_speech){ try{ _speech.stop(); }catch(e){} } }
+if(!SpeechRec){ micBtn.hidden = true; }
+micBtn.addEventListener('click', ()=>{
+  if(_speech){ stopSpeech(); return; }
+  const rec = new SpeechRec();
+  rec.lang = 'nl-NL';
+  rec.interimResults = true;
+  rec.continuous = false;
+  const vooraf = mealTextEl.value.trim();
+  let fout = '';
+  rec.onresult = (e)=>{
+    if(_speech !== rec) return;
+    const gehoord = [...e.results].map(r=>r[0].transcript).join(' ').replace(/\s+/g,' ').trim();
+    mealTextEl.value = (vooraf ? vooraf + ' ' : '') + gehoord;
+    updateComposer();
+  };
+  rec.onerror = (e)=>{
+    fout = { 'not-allowed':'Geef de browser toegang tot je microfoon.', 'service-not-allowed':'Geef de browser toegang tot je microfoon.', 'no-speech':'Ik hoorde niets. Probeer het nog eens.', 'audio-capture':'Geen microfoon gevonden.', 'network':'Inspreken lukt nu niet. Typ het even.', 'aborted':'' }[e.error];
+    if(fout === undefined) fout = 'Inspreken lukt nu niet. Typ het even.';
+  };
+  rec.onend = ()=>{
+    if(_speech === rec) _speech = null;
+    micBtn.setAttribute('aria-pressed','false');
+    micHint.textContent = fout;
+  };
   try{
+    rec.start();
+    _speech = rec;
+    micBtn.setAttribute('aria-pressed','true');
+    micHint.textContent = 'Ik luister\u2026';
+  }catch(e){ micHint.textContent = 'Inspreken lukt nu niet. Typ het even.'; }
+});
+
+document.getElementById('mealComposer').addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  const tekst = mealTextEl.value.trim(), foto = _mealPhoto;
+  if(_mealBusy || !(tekst || foto)) return;
+  // Losmaken voordat we stoppen, anders vult een laat spraakresultaat het
+  // veld opnieuw nadat het geleegd is.
+  const rec = _speech; _speech = null; if(rec){ try{ rec.abort(); }catch(err){} }
+  const statusEl = document.getElementById('photoStatus');
+  if(!currentOwner()){ statusEl.innerHTML = '<div class="status-msg status-err">Vul eerst je naam in bij Meer > Team.</div>'; return; }
+  const dag = new Date(state.currentDate), dateStr = fmtDate(dag);
+  _mealBusy = true; updateComposer();
+  document.getElementById('photoAmountRow').style.display = 'none';
+  statusEl.innerHTML = '<div class="status-msg">Ik reken de voedingswaarden uit\u2026</div>';
+  try{
+    const { data:{ session } } = await supabaseClient.auth.getSession();
     const response = await fetchWithTimeout("/api/analyze-photo", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        imageBase64: base64Data,
-        mediaType: "image/jpeg"
-      })
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + ((session && session.access_token) || '') },
+      body: JSON.stringify({ description: tekst || undefined, imageBase64: foto ? foto.split(',')[1] : undefined, mediaType: foto ? "image/jpeg" : undefined })
     }, 90000);
-      if(!response.ok){
-        let serverMsg = '';
-        try{
-          const errBody = await response.json();
-          serverMsg = typeof errBody.error === 'string' ? errBody.error : JSON.stringify(errBody.error);
-        }catch(e){}
-        throw new Error(serverMsg || ('Server gaf status ' + response.status));
-      }
-      const data = await response.json();
-      const parsed = extractJson(data.text || '');
-
-      // Ook nog invullen in het formulier, zodat de waarden zichtbaar en corrigeerbaar zijn
-      document.getElementById('fDesc').value = parsed.desc||'';
-      document.getElementById('fKcal').value = parsed.kcal||'';
-      document.getElementById('fProtein').value = parsed.protein||'';
-      document.getElementById('fCarbs').value = parsed.carbs||'';
-      document.getElementById('fFat').value = parsed.fat||'';
-      document.getElementById('fTime').value = new Date().toLocaleTimeString('nl-NL', {
-        timeZone: 'Europe/Amsterdam', hour: '2-digit', minute: '2-digit'
-      });
-
-      // Direct opslaan als maaltijd, i.p.v. alleen het formulier vullen
-      if(!currentOwner()){
-        statusEl.innerHTML = '<span class="status-msg status-err">Schatting ingevuld, maar vul eerst je naam in bij Team om op te slaan.</span>';
-        return;
-      }
-      const uploadTime = new Date().toLocaleTimeString('nl-NL', {
-        timeZone: 'Europe/Amsterdam', hour: '2-digit', minute: '2-digit'
-      });
-      const meal = {
-        desc: parsed.desc || 'Foto-analyse',
-        mealType: document.getElementById('fMeal').value,
-        kcal: Number(parsed.kcal)||0,
-        protein: Number(parsed.protein)||0,
-        carbs: Number(parsed.carbs)||0,
-        fat: Number(parsed.fat)||0,
-        time: uploadTime
-      };
-      const dateStr = fmtDate(state.currentDate);
-      const meals = await loadMeals(dateStr, true);
-      const savedIdx = meals.length;
-      meals.push(meal);
-      const ok = await saveMeals(dateStr, meals);
-      if(ok){
-        statusEl.innerHTML = '<span class="status-msg">Toegevoegd bij ' + fmtDateLabel(state.currentDate) + ': ' + escapeHtml(meal.desc) + ' (' + meal.kcal + ' kcal). Klopt het niet? Pas hieronder de hoeveelheid aan, of verwijder de maaltijd bij Vandaag.</span>';
-
-        // Totale hoeveelheid (g/ml) die de AI schatte -- laat dit aanpasbaar
-        // zodat de macro's van deze specifieke opgeslagen maaltijd
-        // verhoudingsgewijs herberekend kunnen worden, zonder alles opnieuw
-        // te hoeven invoeren.
-        const amountRow = document.getElementById('photoAmountRow');
-        const amountInput = document.getElementById('photoAmount');
-        const amountUnitEl = document.getElementById('photoAmountUnit');
-        const parsedAmount = Number(parsed.amount);
-        if(parsedAmount>0){
-          lastPhotoAnalysis = {
-            baseAmount: parsedAmount,
-            unit: (parsed.unit==='ml') ? 'ml' : 'g',
-            kcal: meal.kcal, protein: meal.protein, carbs: meal.carbs, fat: meal.fat,
-            desc: meal.desc, dateStr, mealIdx: savedIdx
-          };
-          amountInput.value = parsedAmount;
-          amountUnitEl.textContent = lastPhotoAnalysis.unit;
-          amountRow.style.display = '';
-        } else {
-          lastPhotoAnalysis = null;
-          amountRow.style.display = 'none';
-        }
-        renderDashboard();
-      } else {
-        statusEl.innerHTML = '<span class="status-msg status-err">Schatting gelukt, maar opslaan is mislukt. Check de velden hieronder en klik zelf op Opslaan.</span>';
-      }
-    }catch(err){
-      console.error(err);
-      const msg = (err && err.message) ? err.message : 'Analyse mislukt.';
-      statusEl.innerHTML = '<span class="status-msg status-err">' + escapeHtml(msg) + ' Vul de velden handmatig in.</span>';
+    if(!response.ok){
+      let msg = '';
+      try{ const b = await response.json(); if(typeof b.error === 'string') msg = b.error; }catch(err){}
+      throw new Error(msg || 'De schatting lukte niet (fout ' + response.status + '). Probeer het nog eens.');
     }
+    const parsed = extractJson((await response.json()).text || '');
+    if(!parsed.desc || !(Number(parsed.kcal) >= 0) || parsed.kcal === null) throw new Error('Hier herken ik geen eten of drinken in. Beschrijf het iets anders.');
+    const momenten = ['Ontbijt','Lunch','Diner','Snack','Drinken'];
+    const meal = {
+      desc: String(parsed.desc),
+      mealType: momenten.includes(parsed.moment) ? parsed.moment : defaultQaGroup(),
+      kcal: Math.round(Number(parsed.kcal)||0),
+      protein: Number(parsed.protein)||0,
+      carbs: Number(parsed.carbs)||0,
+      fat: Number(parsed.fat)||0,
+      time: dateStr===fmtDate(new Date()) ? new Date().toLocaleTimeString('nl-NL', { timeZone:'Europe/Amsterdam', hour:'2-digit', minute:'2-digit' }) : ''
+    };
+    const meals = await loadMeals(dateStr, true);
+    const savedIdx = meals.length;
+    meals.push(meal);
+    if(!(await saveMeals(dateStr, meals))) throw new Error('De schatting is gelukt, maar opslaan niet. Probeer het nog eens.');
+    statusEl.innerHTML = `<div class="status-msg"><b>${escapeHtml(meal.desc)}</b><br>${fmtInt(meal.kcal)} kcal, ${Math.round(meal.protein)}g eiwit, ${Math.round(meal.carbs)}g koolh., ${Math.round(meal.fat)}g vet. Toegevoegd bij ${meal.mealType.toLowerCase()}, ${dayLabel(dag).toLowerCase()}.</div>`;
+    const hoeveel = Number(parsed.amount);
+    if(hoeveel>0){
+      lastPhotoAnalysis = { baseAmount: hoeveel, unit: parsed.unit==='ml' ? 'ml' : 'g', kcal: meal.kcal, protein: meal.protein, carbs: meal.carbs, fat: meal.fat, desc: meal.desc, dateStr, mealIdx: savedIdx };
+      document.getElementById('photoAmount').value = hoeveel;
+      document.getElementById('photoAmountUnit').textContent = lastPhotoAnalysis.unit;
+      document.getElementById('photoAmountRow').style.display = '';
+    } else lastPhotoAnalysis = null;
+    mealTextEl.value = ''; _mealPhoto = null; micHint.textContent = '';
+    renderDashboard();
+  }catch(err){
+    console.warn('Maaltijd schatten mislukt', err);
+    const msg = err instanceof SyntaxError ? 'Hier herken ik geen eten of drinken in. Beschrijf het iets anders.' : (err instanceof TypeError ? 'Geen verbinding. Probeer het nog eens.' : err.message);
+    statusEl.innerHTML = '<div class="status-msg status-err">' + escapeHtml(msg) + '</div>';
+  }
+  _mealBusy = false; updateComposer();
 });
 
 // Onthoudt de laatste foto-analyse (basishoeveelheid + macro's + waar de
@@ -6586,10 +6779,6 @@ document.getElementById('photoAmountApply').addEventListener('click', async ()=>
   const scaledCarbs = Math.round(lastPhotoAnalysis.carbs*scale*10)/10;
   const scaledFat = Math.round(lastPhotoAnalysis.fat*scale*10)/10;
 
-  document.getElementById('fKcal').value = scaledKcal;
-  document.getElementById('fProtein').value = scaledProtein;
-  document.getElementById('fCarbs').value = scaledCarbs;
-  document.getElementById('fFat').value = scaledFat;
 
   const { dateStr, mealIdx } = lastPhotoAnalysis;
   try{
