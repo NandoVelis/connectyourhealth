@@ -3714,12 +3714,7 @@ async function renderDashboard(){
   // verbrandt/hebt verbrand): opeten tot dat getal houdt de balans op 0.
   let targetProtein = null, targetFat = null, targetCarbs = null;
   if(weightEntry && weightEntry.kg){
-    let proteinFactor = 1.8;
-    if(training && training.restKcal && burned){
-      const scaleFactor = Math.min(1.5, Math.max(1, burned/training.restKcal));
-      proteinFactor = 1.8*scaleFactor;
-    }
-    targetProtein = Math.round(weightEntry.kg*proteinFactor);
+    targetProtein = Math.round(weightEntry.kg*1.8);
     targetFat = Math.round(weightEntry.kg*1.0);
   }
   const targetKcal = burned || null;
@@ -5229,12 +5224,7 @@ async function renderPersonalPeriod(days, labelElId, bodyElId, label){
     let carbsCell = macros.carbs ? macros.carbs+'g' : '\u2014';
     let fatCell = macros.fat ? macros.fat+'g' : '\u2014';
     if(w && w.kg){
-      let proteinFactor = 1.8;
-      if(training && training.restKcal && burned){
-        const scaleFactor = Math.min(1.5, Math.max(1, burned/training.restKcal));
-        proteinFactor = 1.8*scaleFactor;
-      }
-      const targetProtein = Math.round(w.kg*proteinFactor);
+      const targetProtein = Math.round(w.kg*1.8);
       const targetFat = Math.round(w.kg*1.0);
       let targetCarbs = null;
       if(burned){
