@@ -511,7 +511,10 @@
   .dagscore{justify-content:flex-start;gap:8px;margin:20px 0 4px;}
   .dagscore .balans-number{font-size:26px;}
 
+  .meal-group{flex-wrap:wrap;row-gap:2px;}
   .meal-group b{color:var(--ink);font-size:14px;}
+  .meal-group-macros{flex-basis:100%;}
+  .meal-group-macros:empty{display:none;}
   .meal-kcal{font-size:24px;font-stretch:68%;font-weight:800;}
   .week-name{font-size:16px;font-weight:700;}
 
@@ -4402,12 +4405,14 @@ async function renderDashboard(){
       byGroup[group].fat += Number(m.fat)||0;
     });
     const groupMacroLabel = (g) => {
-      const parts = [`${fmtInt(g.kcal)} kcal`];
+      const parts = [];
       if(g.protein) parts.push(`${Math.round(g.protein)}g eiwit`);
+      if(g.carbs) parts.push(`${Math.round(g.carbs)}g koolh.`);
+      if(g.fat) parts.push(`${Math.round(g.fat)}g vet`);
       return parts.join(' &middot; ');
     };
     listEl.innerHTML = mealOrder.filter(g=>byGroup[g]).map(group=>`
-      <div class="meal-group"><b>${group}</b><span>${groupMacroLabel(byGroup[group])}</span></div>
+      <div class="meal-group"><b>${group}</b><span>${fmtInt(byGroup[group].kcal)} kcal</span><span class="meal-group-macros">${groupMacroLabel(byGroup[group])}</span></div>
       ${byGroup[group].items.map(m=>`
         <div class="meal-item">
           <button type="button" class="meal-main" aria-expanded="false">
