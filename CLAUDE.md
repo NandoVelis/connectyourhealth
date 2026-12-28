@@ -29,5 +29,5 @@ Alles over de lampen staat in `supabase/functions/govee-lights/index.ts` (de kop
 ## Tab Luisteren (podcasts en YouTube)
 
 - Gevolgde podcasts staan in `podcast_shows` (`active` = ophalen), afleveringen in `podcast_episodes`. De workflow `fetch-podcast.yml` haalt elke nacht nieuwe afleveringen op via openbare RSS-feeds (niet via Spotify: dat verbiedt AI-verwerking) en schrijft de audio zo nodig uit met faster-whisper.
-- De samenvatting komt uit `api/luister-advies.js` (Gemini); de app maakt ontbrekende samenvattingen bij het openen van de tab. YouTube-links plak je in de tab zelf.
+- De samenvatting komt uit `api/luister-advies.js` (Gemini); de app maakt ontbrekende samenvattingen bij het openen van de tab. YouTube-links plak je in de tab zelf. Het onderdeel "Voor jou" gebruikt `podcast_profile` (gaat naar Gemini: geen naam, gewicht of blessures; bijwerken als doelen of weekopbouw veranderen).
 - De repo is openbaar: geen podcastnamen, titels of transcripties in de logs of code.

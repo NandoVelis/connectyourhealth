@@ -4568,13 +4568,14 @@ function lstKaart(r){
     const tijd = escapeHtml(p.start);
     return '<li>' + (r.url && href && sec >= 0 ? '<a href="' + href + '&amp;t=' + Math.floor(sec) + 's" target="_blank" rel="noopener">' + tijd + '</a>' : '<b>' + tijd + '</b>') + ' ' + escapeHtml(p.what) + '</li>';
   }).join('');
+  const voorJou = (r.personal || []).map(t => '<li>' + escapeHtml(t) + '</li>').join('');
   const punten = (r.takeaways || []).map(t => '<li>' + escapeHtml(t) + '</li>').join('');
   return '<article class="lst-item">'
     + '<div class="lst-advies ' + (LST_ADVIES[r.advice] ? r.advice : '') + '">' + (LST_ADVIES[r.advice] || (r.transcript_source ? 'Nog geen samenvatting' : 'Tekst wordt opgehaald')) + '</div>'
     + '<h4>' + escapeHtml(r.title) + '</h4><div class="lst-meta">' + escapeHtml(meta) + '</div>'
     + (r.reason ? '<p>' + escapeHtml(r.reason) + '</p>' : '')
-    + (parts ? '<h5>Deze stukken</h5><ul>' + parts + '</ul>' : '')
-    + (r.summary ? '<details><summary class="more-summary">Samenvatting</summary><p>' + escapeHtml(r.summary) + '</p>' + (punten ? '<h5>Uitkomsten</h5><ul>' + punten + '</ul>' : '') + '</details>' : '')
+    + (voorJou ? '<h5>Voor jou</h5><ul>' + voorJou + '</ul>' : '')
+    + (r.summary ? '<details><summary class="more-summary">Samenvatting en uitkomsten</summary><p>' + escapeHtml(r.summary) + '</p>' + (punten ? '<h5>Belangrijkste uitkomsten</h5><ul>' + punten + '</ul>' : '') + (parts ? '<h5>De moeite waard om te luisteren</h5><ul>' + parts + '</ul>' : '') + '</details>' : '')
     + '<div class="lst-acties">'
     + (r.summary || !r.transcript_source ? '' : '<button type="button" class="btn-primary" data-lst-vat="' + r.id + '">Vat samen</button>')
     + (href ? '<a class="btn-secondary" href="' + href + '" target="_blank" rel="noopener">' + (r.url ? 'Bekijk' : 'Luister') + '</a>' : '')
@@ -4584,7 +4585,7 @@ function lstKaart(r){
 async function renderLuisteren(){
   const el = document.getElementById('lstList');
   const { data, error } = await supabaseClient.from('podcast_episodes')
-    .select('id,show,title,published_at,duration_seconds,url,audio_url,summary,advice,reason,takeaways,parts,done_at,created_at,transcript_source')
+    .select('id,show,title,published_at,duration_seconds,url,audio_url,summary,advice,reason,takeaways,personal,parts,done_at,created_at,transcript_source')
     .order('published_at', { ascending:false, nullsFirst:true }).limit(100);
   if(error){ el.innerHTML = '<div class="empty">Laden lukte niet. Ververs de app en probeer het opnieuw.</div>'; return; }
   const open = (data || []).filter(r => !r.done_at), klaar = (data || []).filter(r => r.done_at);
