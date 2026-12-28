@@ -583,9 +583,12 @@
   .hero-stats b,.hero-stats .balans-number{font-size:28px;font-stretch:68%;font-weight:800;line-height:1.15;color:#F6F1E6;}
   #cardVoeding .balans-sub{font-size:var(--t-sm);color:rgba(255,255,255,.82);}
 
-  .race-next{display:flex;align-items:center;gap:16px;padding:16px 0 20px;}
-  .race-next .cijfer{font-size:52px;}
-  .race-next div{border-left:3px solid var(--amber);padding-left:14px;font-weight:700;line-height:1.3;}
+  .race-next{display:grid;gap:18px;padding:16px 0 20px;}
+  .race-next[hidden]{display:none;}
+  .race-rij{display:flex;align-items:center;gap:16px;}
+  .race-next .cijfer{font-size:52px;min-width:76px;}
+  .race-rij > div{border-left:3px solid var(--amber);padding-left:14px;font-weight:700;line-height:1.3;}
+  .race-next small.beter{color:var(--st-ok);} .race-next small.slechter{color:var(--fout);}
   .race-next small{display:block;font-size:var(--t-sm);font-weight:400;color:var(--ink-soft);margin-top:2px;}
   #raceNext:not([hidden]) + .card{border-top:1px solid var(--line);}
 
@@ -3814,11 +3817,17 @@ async function renderRaceGoals(owner){
     const list = document.getElementById('raceGoalsList');
     // Dagen tellen als kalenderdagen, zodat het getal de hele dag gelijk blijft.
     const dagenTot = r => daysBetweenDateStrs(fmtDate(now), r.race_date);
-    const eerst = upcoming[0], nextEl = document.getElementById('raceNext'), d0 = dagenTot(eerst);
-    const eerstDatum = new Date(eerst.race_date+'T00:00:00').toLocaleDateString('nl-NL', { weekday:'short', day:'numeric', month:'long' });
-    nextEl.innerHTML = `<span class="cijfer">${d0}</span><div>${d0===1?'dag':'dagen'} tot ${escapeHtml(eerst.race_name)}<small>${eerstDatum}${eerst.target_time_seconds ? ', doel '+formatSecondsAsClock(eerst.target_time_seconds) : ''}</small></div>`;
-    nextEl.hidden = false;
-    list.innerHTML = upcoming.slice(1).map(r=>{
+    const nextEl = document.getElementById('raceNext'), top = upcoming.slice(0, 2);
+    const tekenTop = prog => {
+      nextEl.innerHTML = top.map((r, n) => {
+        const d = dagenTot(r), datum = new Date(r.race_date+'T00:00:00').toLocaleDateString('nl-NL', { weekday:'short', day:'numeric', month:'long' });
+        return `<div class="race-rij"><span class="cijfer">${d}</span><div>${d===1?'dag':'dagen'} tot ${escapeHtml(r.race_name)}<small>${datum}${r.target_time_seconds ? ', doel '+formatSecondsAsClock(r.target_time_seconds) : ''}</small>${prog ? raceVerwachting(r, prog.runs) : ''}</div></div>`;
+      }).join('');
+      nextEl.hidden = false;
+    };
+    tekenTop(_progRuns);
+    laadPrognose().then(prog => { if(prog && currentOwner()===owner) tekenTop(prog); }).catch(e => console.warn('Verwachte tijd', e));
+    list.innerHTML = upcoming.slice(2).map(r=>{
       const raceDate = new Date(r.race_date + 'T00:00:00');
       const days = dagenTot(r);
       const countdownLabel = `${days} ${days===1?'dag':'dagen'}`;
@@ -3831,7 +3840,7 @@ async function renderRaceGoals(owner){
         <span class="stat-val">${countdownLabel}</span>
       </div>`;
     }).join('');
-    card.style.display = upcoming.length>1 ? '' : 'none';
+    card.style.display = upcoming.length>2 ? '' : 'none';
   }catch(e){
     console.warn('Wedstrijden laden mislukt', e);
     card.style.display = 'none';
@@ -6674,7 +6683,8 @@ async function renderWeekoverzicht(owner, dateStr){
 // laatste 6 weken; de prognose is het tempo bij marathonhartslag.
 const MARATHON_HARTSLAG = 158; // ongeveer 4% onder de hartslag van de halve in Assen (165)
 let _progRuns = null, _progTijd = 0;
-function marathonPrognose(runs, eind){
+const HALVE_HARTSLAG = 165; // hartslag van de halve in Assen
+function marathonPrognose(runs, eind, hartslag = MARATHON_HARTSLAG, meters = 42195){
   const van = new Date(eind+'T12:00'); van.setDate(van.getDate()-42);
   const l = runs.filter(r=>r.d<=eind && r.d>fmtDate(van)), n = l.length;
   if(n<10 || Math.max(...l.map(r=>r.hr))<145) return null;
@@ -6682,25 +6692,44 @@ function marathonPrognose(runs, eind){
   const sxx = l.reduce((a,r)=>a+(r.hr-mx)**2,0), b = l.reduce((a,r)=>a+(r.hr-mx)*(r.v-my),0)/sxx;
   if(!(b>0)) return null;
   const rest = Math.sqrt(l.reduce((a,r)=>a+(r.v-my-b*(r.hr-mx))**2,0)/(n-2));
-  const v = my+b*(MARATHON_HARTSLAG-mx), fout = 2*rest*Math.sqrt(1/n+(MARATHON_HARTSLAG-mx)**2/sxx);
-  return { sec:42195/v, marge:Math.max(180, 42195/(v-fout)-42195/v), n };
+  const v = my+b*(hartslag-mx), fout = 2*rest*Math.sqrt(1/n+(hartslag-mx)**2/sxx);
+  return { sec:meters/v, marge:Math.max(180, meters/(v-fout)-meters/v), n };
 }
 function uurMin(sec){ const m = Math.round(sec/60); return `${Math.floor(m/60)}:${String(m%60).padStart(2,'0')}`; }
+// Verwachte tijd uit de runs van de laatste 6 weken, met de stand van een week geleden.
+function raceVerwachting(race, runs){
+  if(!/marathon|halve/i.test(race.race_name)) return '';
+  const soort = /halve/i.test(race.race_name) ? [HALVE_HARTSLAG, 21097.5] : [];
+  const op = dagen => { const d = new Date(); d.setDate(d.getDate()-dagen); return marathonPrognose(runs, fmtDate(d), ...soort); };
+  const nu = op(0), week = op(7);
+  if(!nu) return '';
+  const verschil = week ? Math.round((nu.sec-week.sec)/60) : null;
+  const tekst = verschil==null ? '' : verschil===0 ? ', gelijk aan vorige week' : `, ${Math.abs(verschil)} min ${verschil<0?'sneller':'langzamer'} dan vorige week`;
+  return `<small class="${verschil ? (verschil<0 ? 'beter' : 'slechter') : ''}">Verwacht nu ${uurMin(nu.sec)}${tekst}</small>`;
+}
+let _progLaadt = null;
+function laadPrognose(ververs){
+  if(!ververs && _progRuns && Date.now()-_progTijd <= 5*60000) return Promise.resolve(_progRuns);
+  return _progLaadt = _progLaadt || haalPrognose().finally(()=>{ _progLaadt = null; });
+}
+async function haalPrognose(){
+  const owner = 'Nando', nu = fmtDate(new Date());
+  const van = new Date(); van.setDate(van.getDate()-42-77);
+  const [t, r] = await Promise.all([
+    supabaseClient.from('training').select('training_date, activity_type, km, duration_minutes, avg_heartrate, soort:raw->activityType->>typeKey').eq('owner', owner).gte('training_date', fmtDate(van)).gte('km', 8),
+    supabaseClient.from('race_goals').select('race_name, race_date, target_time_seconds').eq('owner', owner).gte('race_date', nu).order('race_date', { ascending:true })
+  ]);
+  if(t.error || r.error) return _progRuns;
+  _progRuns = { runs:(t.data||[]).filter(x=>x.activity_type==='hardlopen' && x.soort!=='treadmill_running' && Number(x.avg_heartrate)>=105 && Number(x.duration_minutes)>0)
+    .map(x=>({ d:x.training_date, hr:Number(x.avg_heartrate), v:Number(x.km)*1000/(Number(x.duration_minutes)*60) })).filter(x=>x.v>2.7 && x.v<5),
+    race:(r.data||[]).find(x=>/marathon/i.test(x.race_name) && !/halve/i.test(x.race_name)) };
+  _progTijd = Date.now();
+  return _progRuns;
+}
 async function renderPrognose(ververs){
   const card = document.getElementById('cardPrognose'), owner = currentOwner(), nu = fmtDate(new Date());
   if(owner!=='Nando'){ card.hidden = true; return; }
-  if(ververs || !_progRuns || Date.now()-_progTijd > 5*60000){
-    const van = new Date(); van.setDate(van.getDate()-42-77);
-    const [t, r] = await Promise.all([
-      supabaseClient.from('training').select('training_date, activity_type, km, duration_minutes, avg_heartrate, soort:raw->activityType->>typeKey').eq('owner', owner).gte('training_date', fmtDate(van)).gte('km', 8),
-      supabaseClient.from('race_goals').select('race_name, race_date, target_time_seconds').eq('owner', owner).gte('race_date', nu).order('race_date', { ascending:true })
-    ]);
-    if(t.error || r.error){ if(!_progRuns) card.hidden = true; return; }
-    _progRuns = { runs:(t.data||[]).filter(x=>x.activity_type==='hardlopen' && x.soort!=='treadmill_running' && Number(x.avg_heartrate)>=105 && Number(x.duration_minutes)>0)
-      .map(x=>({ d:x.training_date, hr:Number(x.avg_heartrate), v:Number(x.km)*1000/(Number(x.duration_minutes)*60) })).filter(x=>x.v>2.7 && x.v<5),
-      race:(r.data||[]).find(x=>/marathon/i.test(x.race_name) && !/halve/i.test(x.race_name)) };
-    _progTijd = Date.now();
-  }
+  if(!await laadPrognose(ververs)){ card.hidden = true; return; }
   const { runs, race } = _progRuns, punten = [];
   for(let i=11;i>=0;i--){
     const d = new Date(); d.setDate(d.getDate()-7*i);
