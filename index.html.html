@@ -329,6 +329,25 @@
   @media(hover:hover){.qa-add:hover{background:var(--cta);color:#fff;}}
   .qa-add:active{background:var(--cta);color:#fff;}
   .qa-add:disabled{opacity:.4;}
+  :root{--zone-rustig:#4F6BB8;--zone-3:#B0329A;--zone-4:#D9482B;}
+  .dark{--zone-rustig:#7F9BE8;--zone-3:#D257B8;--zone-4:#FF7A5C;}
+  .act-week{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;height:150px;margin:14px 0 6px;}
+  .act-week div{display:flex;flex-direction:column;justify-content:flex-end;text-align:center;font-size:12px;color:var(--ink-soft);min-width:0;}
+  .act-week b{color:var(--ink);font-size:13px;margin-bottom:4px;}
+  .act-week i,.act-zones i{display:block;}
+  .act-week i:first-of-type{border-radius:4px 4px 0 0;}
+  .act-week span{margin-top:6px;white-space:nowrap;}
+  .act-legenda{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--ink-soft);margin-bottom:10px;}
+  .act-legenda i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;}
+  .act-item{border-top:1px solid var(--line);}
+  .act-item summary{list-style:none;cursor:pointer;padding:14px 0;display:block;}
+  .act-item summary::-webkit-details-marker{display:none;}
+  .act-kop{display:flex;justify-content:space-between;gap:10px;font-size:14px;}
+  .act-kop span{color:var(--ink-soft);white-space:nowrap;}
+  .act-cijfers{display:grid;grid-template-columns:1.2fr 1fr 1fr;margin:8px 0 10px;font-size:24px;}
+  .act-cijfers small{font-size:12px;font-weight:400;color:var(--ink-soft);letter-spacing:0;font-stretch:100%;margin-left:4px;}
+  .act-zones{display:flex;gap:2px;height:6px;border-radius:3px;overflow:hidden;}
+  .act-item .stat-row:first-child{padding-top:10px;}
   .vs-kop{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:14px 0 2px;font-size:14px;font-weight:700;}
   .vs-kop .row-x{font-weight:400;}
   .vs-dag{display:flex;gap:8px;padding:4px 0 14px;}
@@ -1354,6 +1373,12 @@
       <div class="trend-now" id="trendNow"></div>
       <div class="chart-box"><canvas id="trendChart"></canvas></div>
       <div id="trendEmpty" class="empty" style="display:none;">Nog niet genoeg data om een trend te tonen.</div>
+    </div>
+    <div class="card" id="cardActiviteiten" hidden>
+      <h3>Activiteiten</h3>
+      <div id="actWeken"></div>
+      <div id="actLijst"></div>
+      <button type="button" class="btn-secondary" id="actMeer" style="width:100%;margin-top:14px;">Meer tonen</button>
     </div>
     <div class="card">
       <h3>Hardlopen per afstand</h3>
@@ -3522,6 +3547,68 @@ async function computeTrendDataAggregated(mode){
   };
 }
 
+// ---- Activiteiten: weekomvang en laatste trainingen, uit de Garmin-sync ----
+let _actData = null, _actTijd = 0, _actAantal = 5;
+const ACT_ZONES = [['Z1','rustig'],['Z2','rustig'],['Z3','3'],['Z4','4'],['Z5','4']];
+async function renderActiviteiten(ververs){
+  const card = document.getElementById('cardActiviteiten'), owner = currentOwner();
+  if(ververs || !_actData || Date.now()-_actTijd > 5*60000){
+    const van = getMonday(new Date()); van.setDate(van.getDate()-49);
+    const { data, error } = await supabaseClient.from('training')
+      .select('id, training_date, activity_type, activity_name, km, duration_minutes, avg_heartrate, max_heartrate, elevation_gain_m, avg_cadence, training_effect_aerobic, z1:raw->>hrTimeInZone_1, z2:raw->>hrTimeInZone_2, z3:raw->>hrTimeInZone_3, z4:raw->>hrTimeInZone_4, z5:raw->>hrTimeInZone_5, garmin_id:raw->>activityId, start:raw->>startTimeLocal, plaats:raw->>locationName')
+      .eq('owner', owner).gte('training_date', fmtDate(van)).not('activity_name', 'is', null);
+    if(error){ if(!_actData) card.hidden = true; return; }
+    _actData = (data||[]).map(a=>({ ...a, zones:[a.z1,a.z2,a.z3,a.z4,a.z5].map(z=>Number(z)||0) }))
+      .sort((a,b)=>((b.start||b.training_date)+'').localeCompare((a.start||a.training_date)+''));
+    _actTijd = Date.now();
+  }
+  card.hidden = !_actData.length;
+  if(card.hidden) return;
+  const som = z => z.reduce((x,y)=>x+y,0);
+  // Km per week, verdeeld naar de tijd die in elke zone is gelopen.
+  const weken = [];
+  for(let i=7;i>=0;i--){
+    const ma = getMonday(new Date()); ma.setDate(ma.getDate()-7*i);
+    const zo = new Date(ma); zo.setDate(ma.getDate()+6);
+    const runs = _actData.filter(a=>a.activity_type==='hardlopen' && a.training_date>=fmtDate(ma) && a.training_date<=fmtDate(zo));
+    const w = { ma, km:0, rustig:0, z3:0, z4:0, geen:0 };
+    for(const a of runs){
+      const km = Number(a.km)||0, t = som(a.zones);
+      w.km += km;
+      if(!t){ w.geen += km; continue; }
+      w.rustig += km*(a.zones[0]+a.zones[1])/t; w.z3 += km*a.zones[2]/t; w.z4 += km*(a.zones[3]+a.zones[4])/t;
+    }
+    weken.push(w);
+  }
+  const max = Math.max(...weken.map(w=>w.km), 1), dezeKm = weken[7].km, vorig = weken[6];
+  const deel = (km,kleur) => km>0 ? `<i style="height:${(km/max*96).toFixed(1)}px;background:var(${kleur})"></i>` : '';
+  document.getElementById('actWeken').innerHTML = `
+    <div class="trend-now"><span class="cijfer" style="white-space:nowrap">${fmtMacro(dezeKm,1)}<small>km deze week</small></span>
+      <p><b>${fmtMacro(vorig.km,1)} km</b>vorige week</p></div>
+    <div class="act-week" role="img" aria-label="Kilometers per week: ${weken.map(w=>Math.round(w.km)).join(', ')}">${weken.map(w=>`<div><b>${w.km ? Math.round(w.km) : ''}</b>${deel(w.z4,'--zone-4')}${deel(w.z3,'--zone-3')}${deel(w.rustig,'--zone-rustig')}${deel(w.geen,'--line')}<span>${w.ma.getDate()}/${w.ma.getMonth()+1}</span></div>`).join('')}</div>
+    <div class="act-legenda"><span><i style="background:var(--zone-rustig)"></i>Rustig (Z1 en Z2)</span><span><i style="background:var(--zone-3)"></i>Z3</span><span><i style="background:var(--zone-4)"></i>Z4 en Z5</span></div>`;
+  const lijst = document.getElementById('actLijst');
+  const open = new Set([...lijst.querySelectorAll('details[open]')].map(d=>d.dataset.id));
+  lijst.innerHTML = _actData.slice(0,_actAantal).map(a=>{
+    const t = som(a.zones), km = Number(a.km)||0, min = Number(a.duration_minutes)||0, loopt = a.activity_type==='hardlopen';
+    const soort = (a.activity_type||'activiteit'), titel = !loopt ? soort.charAt(0).toUpperCase()+soort.slice(1)
+      : /loopband/i.test(a.activity_name) ? 'Loopband' : (a.plaats || 'Hardlopen');
+    const tijd = a.start ? ' ' + a.start.slice(11,16) : '';
+    const rij = (n,v) => v ? `<div class="stat-row"><span class="stat-label">${n}</span><span class="stat-val">${v}</span></div>` : '';
+    const cijfers = [km ? `${fmtMacro(km,1)}<small>km</small>` : `${formatMinutes(min)||''}`,
+      loopt && km ? `${(formatPace(km,min)||'').replace('/km','')}<small>/km</small>` : (km ? formatMinutes(min)||'' : ''),
+      a.avg_heartrate ? `${Math.round(a.avg_heartrate)}<small>hartslag</small>` : ''];
+    return `<details class="act-item" data-id="${a.id}"${open.has(String(a.id))?' open':''}><summary>
+      <div class="act-kop"><b>${escapeHtml(titel)}</b><span>${vsDagLabel(a.training_date)}${escapeHtml(tijd)}</span></div>
+      <div class="act-cijfers">${cijfers.map(c=>`<span class="cijfer">${c}</span>`).join('')}</div>
+      ${t ? `<div class="act-zones">${a.zones.map((z,i)=>z/t>0.005 ? `<i style="flex:${z.toFixed(0)};background:var(--zone-${ACT_ZONES[i][1]});${i===0?'opacity:.6;':''}"></i>` : '').join('')}</div>` : ''}</summary>
+      <div style="padding-bottom:14px;">${rij('Tijd', formatMinutes(min))}${rij('Hoogste hartslag', a.max_heartrate ? Math.round(a.max_heartrate) : '')}${a.zones.map((z,i)=>z>=30 ? rij('Tijd in '+ACT_ZONES[i][0], `${Math.round(z/60)} min`) : '').join('')}${rij('Hoogtemeters', a.elevation_gain_m!=null ? Math.round(a.elevation_gain_m)+' m' : '')}${rij('Passen per minuut', a.avg_cadence ? Math.round(a.avg_cadence) : '')}${rij('Trainingseffect', a.training_effect_aerobic ? fmtMacro(a.training_effect_aerobic,1)+' van 5' : '')}
+      ${/^\d+$/.test(a.garmin_id||'') ? `<a class="btn-secondary" style="display:block;text-align:center;margin-top:12px;text-decoration:none;" href="https://connect.garmin.com/modern/activity/${a.garmin_id}" target="_blank" rel="noopener">Open in Garmin</a>` : ''}</div></details>`;
+  }).join('');
+  document.getElementById('actMeer').hidden = _actData.length<=_actAantal;
+}
+document.getElementById('actMeer').addEventListener('click', ()=>{ _actAantal += 10; renderActiviteiten(); });
+
 let _trendChartInstance = null;
 let _trendDataCache = null;
 let _trendCacheKey = null;
@@ -3532,6 +3619,7 @@ async function renderTrendChart(forceRefresh){
   if(!owner || !canvas) return;
   // De grafiek staat op een eigen tab; pas laden als die open is.
   if(state.tab !== 'trend'){ if(forceRefresh) _trendDataCache = null; return; }
+  renderActiviteiten(forceRefresh);
 
   const periodSel = document.getElementById('trendPeriodSelect');
   const period = periodSel ? periodSel.value : '30';
