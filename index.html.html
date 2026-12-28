@@ -33,6 +33,7 @@
     --m-koolh:#C77A12;
     --m-vet:#5B53D6;
     --m-klaar:#1B7A43;
+    --fout:#B3261E;
     --st-ok:#1B7A43;
     --st-let:#9A5B00;
     --st-rust:#B3264A;
@@ -65,6 +66,7 @@
     --m-koolh:#E8A33D;
     --m-vet:#8D85FF;
     --m-klaar:#5CCB8A;
+    --fout:#FF9B8F;
     --st-ok:#3FCF8E;
     --st-let:#F2A93B;
     --st-rust:#F0647F;
@@ -430,6 +432,26 @@
   .day.today .day-name{color:var(--accent-ink);font-weight:700;}
   .day.today .day-body{font-weight:600;}
   .day .soft{color:var(--ink-soft);font-weight:400;white-space:nowrap;}
+  .day-body{flex:1;min-width:0;}
+  .day-stappen,.day-garmin{display:block;font-size:var(--t-xs);font-weight:400;color:var(--ink-soft);margin-top:2px;}
+  .day-garmin.fout,.plan-fout{color:var(--fout);}
+  .day-knop{flex-shrink:0;align-self:flex-start;padding:10px 0;margin:-10px 0;}
+  #trainingAgendaList > .plan-plus{margin-top:14px;}
+  #planEditor{padding:14px 12px;margin:0 0 12px;border-radius:12px;background:var(--paper);}
+  .plan-titel{display:block;font-size:var(--t-md);outline:none;}
+  .plan-titel::first-letter{text-transform:uppercase;}
+  .plan-snel{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 14px;}
+  .plan-snel button,.plan-plus{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--ink);font:inherit;font-size:14px;cursor:pointer;}
+  .plan-loop{margin-bottom:12px;}
+  .plan-kop{display:flex;justify-content:space-between;align-items:center;gap:12px;}
+  .plan-blok{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;align-items:end;padding:10px 0;border-top:1px solid var(--line);}
+  .plan-soort{grid-column:1/-1;}
+  .plan-blok .row-x{justify-self:start;}
+  .plan-som{margin:12px 0;font-size:14px;line-height:1.5;}
+  .plan-fout{font-size:14px;}
+  .plan-fout:not(:empty){margin-bottom:10px;}
+  .plan-knoppen{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .plan-ruil{margin-top:14px;}
   .day-done{display:block;font-size:var(--t-xs);font-weight:600;color:var(--m-klaar);margin-top:2px;}
   .banner{margin-top:14px;padding:14px 16px;border-radius:10px;background:var(--amber-soft);font-size:var(--t-sm);line-height:1.5;}
   .banner-title{font-weight:600;margin-bottom:4px;}
@@ -2232,8 +2254,10 @@ async function loadPlannedTrainingForDate(owner, dateStr){
 async function dismissPlannedTraining(id){
   if(!id) return;
   try{
-    const { error } = await supabaseClient.from('planned_trainings').delete().eq('id', id);
+    // Rustdag i.p.v. de rij wissen: dan gaat de training ook van de Garmin-kalender.
+    const { error } = await supabaseClient.from('planned_trainings').update({ description:'Rustdag', estimated_distance_km:0, workout:[] }).eq('id', id);
     if(error){ console.error('Verwijderen geplande training', error); return; }
+    stuurPlanNaarGarmin();
     renderDashboard();
   }catch(e){ console.error('Verwijderen geplande training', e); }
 }
@@ -3841,6 +3865,169 @@ async function renderTrainingPaceZones(owner){
     card.style.display = 'none';
   }
 }
+// ---- Training aanpassen ----
+// planned_trainings.workout: 0, 1 of 2 loopjes met blokken {soort, km, keer, tempo
+// (sec/km), pauze (km)}. scripts/plan_naar_garmin.py zet dit op de Garmin-kalender;
+// elke stap eindigt op afstand, dus het horloge schakelt vanzelf door.
+/* plan:start */
+const PLAN_SOORT = {
+  rustig:{ naam:'Rustig' }, duur:{ naam:'Duurtempo', tempo:280 }, marathon:{ naam:'Marathontempo', tempo:248 },
+  drempel:{ naam:'Drempel', tempo:233 }, interval:{ naam:'Interval', tempo:215 }, eigen:{ naam:'Eigen tempo', tempo:260 },
+  versnelling:{ naam:'Versnelling' }
+};
+const planKmTekst = n => String(Math.round(n*100)/100).replace('.',',');
+const planTempo = sec => `${Math.floor(sec/60)}:${String(Math.round(sec)%60).padStart(2,'0')}`;
+const blokKm = b => b.km*(b.keer||1) + (b.pauze||0)*((b.keer||1)-1);
+const loopKm = l => Math.round(l.blokken.reduce((s,b)=>s+blokKm(b),0)*10)/10;
+const planKm = w => Math.round(w.reduce((s,l)=>s+loopKm(l),0)*10)/10;
+function blokTekst(b){
+  const wat = b.soort==='versnelling' ? (b.keer>1 ? 'versnellingen' : 'versnelling') : b.soort==='eigen' ? '' : PLAN_SOORT[b.soort].naam.toLowerCase();
+  const maat = b.km<1 ? `${Math.round(b.km*1000)} m` : `${planKmTekst(b.km)} km`;
+  return `${b.keer>1 ? b.keer+' x ' : ''}${maat}${wat ? ' '+wat : ''}${b.tempo ? ` op ${planTempo(b.tempo)}` : ''}`;
+}
+function loopTekst(l){
+  const kern = l.blokken.filter(b=>b.soort!=='rustig'), km = planKmTekst(loopKm(l));
+  const tekst = !kern.length ? `${km} km rustig` : l.blokken.length===1 ? blokTekst(kern[0]) : `${km} km met ${kern.map(blokTekst).join(' en ')}`;
+  return l.naam ? `${l.naam}: ${tekst}` : tekst;
+}
+function planTekst(w){
+  if(!w.length) return 'Rustdag';
+  return w.length>1 ? `Dubbele dag: ${w.map(loopTekst).join(' + ')}` : loopTekst(w[0]);
+}
+/* plan:end */
+const planStappen = l => l.blokken.length<2 && !(l.blokken[0].keer>1) ? '' : l.blokken.map(b=>blokTekst(b)+(b.keer>1 && b.pauze ? ` (${b.pauze<1 ? Math.round(b.pauze*1000)+' m' : planKmTekst(b.pauze)+' km'} rustig ertussen)` : '')).join(', ');
+const _plan = { rijen:{}, datum:null, werk:null, fout:'', heel:false };
+
+function stuurPlanNaarGarmin(){
+  return supabaseClient.functions.invoke('trigger-garmin-sync', { method:'POST', body:{ workflow:'plan' } })
+    .then(r => !(r && (r.error || (r.data && r.data.ok===false))), () => false);
+}
+// Alleen de dagen die het script verstuurt: vandaag t/m 7 dagen vooruit.
+function garminRegel(rij, vandaag){
+  if(!rij.workout || rij.training_date<vandaag || rij.training_date>addDaysToDateStr(vandaag, 7)) return '';
+  const g = rij.garmin || {};
+  if(!rij.workout.length && !(g.ids||[]).length) return '';
+  if(JSON.stringify(g.workout)===JSON.stringify(rij.workout)) return rij.workout.length ? '<span class="day-garmin">Staat in Garmin</span>' : '';
+  return g.fout
+    ? `<span class="day-garmin fout">Niet op Garmin gezet (${g.fout==='inloggen' ? 'inloggen mislukt' : 'versturen mislukt'}). Wordt opnieuw geprobeerd.</span>`
+    : '<span class="day-garmin">Wordt naar Garmin gestuurd</span>';
+}
+const planKopie = w => JSON.parse(JSON.stringify(w));
+function planOpen(datum){
+  const rij = _plan.rijen[datum]; if(!rij) return;
+  const km = Number(rij.estimated_distance_km)||0;
+  _plan.datum = datum; _plan.fout = '';
+  _plan.werk = planKopie(rij.workout || (km ? [{ blokken:[{ soort:'rustig', km }] }] : []));
+  tekenPlanEditor(true);
+}
+function planSluit(){
+  const datum = _plan.datum;
+  document.getElementById('planEditor')?.remove();
+  _plan.datum = _plan.werk = null;
+  document.querySelector(`[data-plan="${datum}"]`)?.focus();
+}
+function tekenPlanEditor(eerste){
+  document.getElementById('planEditor')?.remove();
+  clearTimeout(_plan.wacht);
+  const dag = document.querySelector(`.day[data-dag="${_plan.datum}"]`); if(!dag) return;
+  const w = _plan.werk, vandaag = fmtDate(new Date());
+  const dagNaam = d => new Date(d+'T12:00').toLocaleDateString('nl-NL', { weekday:'long', day:'numeric', month:'long' });
+  const ruil = Object.keys(_plan.rijen).sort().filter(d=>d>=vandaag && d!==_plan.datum && Math.abs(daysBetweenDateStrs(_plan.datum, d))<=7);
+  const blok = (b,i,j) => {
+    const id = `pl_${i}_${j}_`, veld = (k,label,waarde,modus) => `<div><label for="${id}${k}">${label}</label><input type="text" inputmode="${modus}" id="${id}${k}" value="${waarde}" onchange="planVeld(${i},${j},'${k}',this.value)"></div>`;
+    return `<div class="plan-blok">
+      <div class="plan-soort"><label for="${id}soort">Blok ${j+1}</label><select id="${id}soort" onchange="planVeld(${i},${j},'soort',this.value)">${Object.entries(PLAN_SOORT).map(([k,v])=>`<option value="${k}"${k===b.soort?' selected':''}>${v.naam}</option>`).join('')}</select></div>
+      ${b.soort==='rustig' ? '' : veld('keer','Aantal keer',b.keer||1,'numeric')}
+      ${veld('km','Km',planKmTekst(b.km),'decimal')}
+      ${PLAN_SOORT[b.soort].tempo ? veld('tempo','Tempo per km',planTempo(b.tempo),'text') : ''}
+      ${b.keer>1 ? veld('pauze','Rustig ertussen, km',planKmTekst(b.pauze||0),'decimal') : ''}
+      ${w[i].blokken.length>1 ? `<button type="button" class="row-x" onclick="planWeg(${i},${j})" aria-label="Blok ${j+1} weghalen">Weghalen</button>` : ''}
+    </div>`;
+  };
+  dag.insertAdjacentHTML('afterend', `<div id="planEditor" role="group" aria-label="Training aanpassen, ${dagNaam(_plan.datum)}">
+    <b class="plan-titel" tabindex="-1">${dagNaam(_plan.datum)}</b>
+    <div class="plan-snel">
+      ${w.length ? `<button type="button" onclick="planSnel('korter')">Korter</button><button type="button" onclick="planSnel('rustig')">Alles rustig</button><button type="button" onclick="planSnel('rust')">Rustdag</button>` : `<button type="button" onclick="planSnel('loop')">Training toevoegen</button>`}
+    </div>
+    ${w.map((l,i)=>`<div class="plan-loop">
+      ${w.length>1 ? `<div class="plan-kop"><b>Loop ${i+1}${l.naam ? ', '+escapeHtml(l.naam) : ''}</b><button type="button" class="row-x" onclick="planWeg(${i})">Loop weghalen</button></div>` : ''}
+      ${l.blokken.map((b,j)=>blok(b,i,j)).join('')}
+      <button type="button" class="plan-plus" onclick="planBlokErbij(${i})">Blok toevoegen</button>
+    </div>`).join('')}
+    ${w.length===1 ? `<button type="button" class="plan-plus" onclick="planSnel('loop')">Tweede loop toevoegen</button>` : ''}
+    <p class="plan-som">${escapeHtml(planTekst(w))}${w.length ? `. Totaal ${planKmTekst(planKm(w))} km, je horloge schakelt vanzelf door.` : ''}</p>
+    <div class="plan-fout" role="alert">${escapeHtml(_plan.fout)}</div>
+    <div class="plan-knoppen"><button type="button" class="btn-primary" id="planBewaar" onclick="planBewaar()">Opslaan</button><button type="button" class="btn-secondary" onclick="planSluit()">Annuleren</button></div>
+    ${ruil.length ? `<div class="plan-ruil"><label for="planRuil">Of ruil met een andere dag</label><select id="planRuil" onchange="planRuil(this.value)"><option value="">Kies een dag</option>${ruil.map(d=>`<option value="${d}">${dagNaam(d)}: ${escapeHtml(_plan.rijen[d].description)}</option>`).join('')}</select></div>` : ''}
+  </div>`);
+  if(eerste) document.querySelector('#planEditor .plan-titel').focus();
+}
+function planVeld(i, j, k, waarde){
+  const b = _plan.werk[i].blokken[j], t = String(waarde).trim().replace(',', '.');
+  _plan.fout = '';
+  if(k==='soort'){
+    b.soort = waarde;
+    if(PLAN_SOORT[waarde].tempo) b.tempo = PLAN_SOORT[waarde].tempo; else delete b.tempo;
+    if(waarde==='rustig'){ delete b.keer; delete b.pauze; }
+    if(waarde==='versnelling'){ b.km = 0.1; b.keer = 5; b.pauze = 0.1; }
+  } else if(k==='tempo'){
+    const m = t.match(/^(\d)[:.](\d{2})$/), sec = m ? m[1]*60 + Number(m[2]) : 0;
+    if(m && m[2]<60 && sec>=150 && sec<=480) b.tempo = sec; else _plan.fout = 'Vul het tempo in als 4:08, tussen 2:30 en 8:00.';
+  } else if(k==='keer'){
+    if(/^\d+$/.test(t) && t>=1 && t<=20){ b.keer = Number(t); if(b.keer>1 && b.pauze==null) b.pauze = 1; if(b.keer===1){ delete b.keer; delete b.pauze; } } else _plan.fout = 'Kies 1 tot 20 keer.';
+  } else {
+    const n = Math.round(Number(t)*100)/100, min = k==='pauze' ? 0 : 0.1;
+    if(t!=='' && n>=min && n<=50) b[k] = n; else _plan.fout = k==='pauze' ? 'Vul bij rustig ertussen 0 tot 50 km in.' : 'Vul 0,1 tot 50 km in.';
+  }
+  // Foute invoer blijft staan met de melding erbij; pas goed is goed.
+  if(_plan.fout){ _plan.foutVeld = `pl_${i}_${j}_${k}`; document.querySelector('#planEditor .plan-fout').textContent = _plan.fout; return; }
+  const volgende = document.activeElement && document.activeElement.id;
+  // Na de klik die dit veld verliet, anders verdwijnt de knop onder je vinger.
+  clearTimeout(_plan.wacht);
+  _plan.wacht = setTimeout(()=>{ if(!_plan.werk) return; const id = (document.activeElement && document.activeElement.id) || volgende; tekenPlanEditor(); if(id) document.getElementById(id)?.focus(); }, 180);
+}
+function planWeg(i, j){
+  _plan.fout = '';
+  if(j==null) _plan.werk.splice(i,1); else _plan.werk[i].blokken.splice(j,1);
+  tekenPlanEditor();
+}
+function planBlokErbij(i){ _plan.fout = ''; _plan.werk[i].blokken.push({ soort:'rustig', km:3 }); tekenPlanEditor(); }
+function planSnel(wat){
+  const w = _plan.werk;
+  _plan.fout = '';
+  if(wat==='rust') _plan.werk = [];
+  if(wat==='loop') w.push({ blokken:[{ soort:'rustig', km:8 }] });
+  if(wat==='rustig') w.forEach(l=>{ l.blokken = [{ soort:'rustig', km:loopKm(l) }]; });
+  // Korter: 20% eraf. Herhalingen gaan omlaag, losse blokken worden korter.
+  if(wat==='korter') w.forEach(l=>l.blokken.forEach(b=>{
+    if(b.keer>1){ b.keer = Math.max(1, Math.floor(b.keer*0.8)); if(b.keer===1){ delete b.keer; delete b.pauze; } }
+    else b.km = Math.max(b.km<1 ? b.km : 1, Math.round(b.km*0.8*2)/2);
+  }));
+  tekenPlanEditor();
+}
+const planRij = (datum, w) => ({ owner:'Nando', training_date:datum, description:planTekst(w), estimated_distance_km:planKm(w), workout:w });
+async function planSchrijf(rijen){
+  const knop = document.getElementById('planBewaar'); if(knop) knop.disabled = true;
+  const { error } = await supabaseClient.from('planned_trainings').upsert(rijen, { onConflict:'owner,training_date' });
+  if(error){ console.error('Training opslaan', error); _plan.fout = 'Opslaan is niet gelukt. Probeer het opnieuw.'; tekenPlanEditor(); _plan.fout = ''; return; }
+  _plan.datum = _plan.werk = null;
+  stuurPlanNaarGarmin().then(ok => { if(!ok) console.warn('Garmin-verzending niet gestart, vanavond opnieuw'); });
+  renderDashboard();
+}
+function planBewaar(){
+  if(_plan.fout){ document.getElementById(_plan.foutVeld)?.focus(); return; }
+  if(_plan.werk.some(l=>l.blokken.reduce((s,b)=>s+(b.keer||1)+(b.pauze ? (b.keer||1)-1 : 0),0)>50)){ _plan.fout = 'Garmin kan maximaal 50 stappen per training aan.'; tekenPlanEditor(); _plan.fout = ''; return; }
+  return planSchrijf([planRij(_plan.datum, _plan.werk)]);
+}
+// Ruilt de inhoud van twee dagen in een keer. Een dag zonder stappen (oude rij)
+// houdt zijn eigen tekst.
+function planRuil(ander){
+  if(!ander) return;
+  const a = _plan.rijen[_plan.datum], b = _plan.rijen[ander];
+  const inhoud = (r, datum) => ({ owner:'Nando', training_date:datum, description:r.description, estimated_distance_km:r.estimated_distance_km, workout:r.workout || null });
+  return planSchrijf([inhoud(b, a.training_date), inhoud(a, b.training_date)]);
+}
+
 // Trainingsagenda (2 weken vooruit, incl. vandaag) uit planned_trainings --
 // zelfde tabel als de "Gepland: ..."-regel per dag, hier als overzichtelijk
 // paneel. Alleen zichtbaar voor Nando, zelfde afscherming als de andere
@@ -3861,12 +4048,12 @@ async function renderTrainingAgenda(owner){
     monday.setDate(monday.getDate() - isoDow);
     const startStr = fmtDate(monday);
     const end = new Date(monday);
-    end.setDate(end.getDate() + 13);
+    end.setDate(end.getDate() + (_plan.heel ? 7*30 : 14) - 1);
     const endStr = fmtDate(end);
     const [plannedRes, weeksRes, actualRes] = await Promise.all([
       supabaseClient
         .from('planned_trainings')
-        .select('id, training_date, description, estimated_distance_km')
+        .select('id, training_date, description, estimated_distance_km, workout, garmin')
         .eq('owner', owner)
         .gte('training_date', startStr)
         .lte('training_date', endStr)
@@ -3919,9 +4106,14 @@ async function renderTrainingAgenda(owner){
     const dagNamen = ['zo','ma','di','wo','do','vr','za'];
     const fmtKm = n => Math.round(n*10)/10;
     const list = document.getElementById('trainingAgendaList');
+    if(_plan.werk) return; // niet onder een open bewerking door verversen
+    _plan.rijen = Object.fromEntries(data.map(r=>[r.training_date, r]));
+    const openWeken = new Set([...list.querySelectorAll('.week[open]')].map(e=>e.dataset.week));
+    const eerder = !!list.children.length;
+    // Voorbij de eerste twee weken alleen weken waarvan de dagen zijn ingevuld.
     list.innerHTML = blocks.map(block=>{
       const rows = data.filter(r => r.training_date >= block.start && r.training_date <= block.end);
-      if(!rows.length && !block.goal) return '';
+      if(!rows.length && (!block.goal || _plan.heel)) return '';
       const plannedTotal = rows.reduce((s,r)=> s + (Number(r.estimated_distance_km) || 0), 0);
       const actualTotal = rows.reduce((s,r)=> s + ((actualByDate[r.training_date] && actualByDate[r.training_date].km) || 0), 0);
       const startD = new Date(block.start + 'T00:00:00');
@@ -3932,23 +4124,26 @@ async function renderTrainingAgenda(owner){
       // open/dicht klikken).
       const isCurrentWeek = todayStr >= block.start && todayStr <= block.end;
       return `
-      <details class="week" ${isCurrentWeek ? 'open' : ''}>
-        <summary class="more-summary"><span><span class="week-name">${isCurrentWeek ? 'Deze week' : 'Week ' + weekLabel}</span><span class="meal-meta" style="display:block;">${fmtKm(actualTotal)} van ${fmtKm(block.target || plannedTotal)} km gedaan</span></span></summary>
+      <details class="week" data-week="${block.start}" ${(eerder ? openWeken.has(block.start) : isCurrentWeek) ? 'open' : ''}>
+        <summary class="more-summary"><span><span class="week-name">${isCurrentWeek ? 'Deze week' : 'Week ' + weekLabel}</span><span class="meal-meta" style="display:block;">${block.start>todayStr ? `${String(fmtKm(plannedTotal)).replace('.',',')} km gepland` : `${String(fmtKm(actualTotal)).replace('.',',')} van ${String(fmtKm(block.target || plannedTotal)).replace('.',',')} km gedaan`}</span></span></summary>
         ${block.goal ? `<div class="week-goal">${escapeHtml(block.goal)}</div>` : ''}
         ${rows.map(row=>{
           const d = new Date(row.training_date + 'T00:00:00');
           const actual = actualByDate[row.training_date];
           const km = Number(row.estimated_distance_km);
           return `
-        <div class="day${row.training_date === todayStr ? ' today' : ''}">
+        <div class="day${row.training_date === todayStr ? ' today' : ''}" data-dag="${row.training_date}">
           <span class="day-name">${dagNamen[d.getDay()]} ${d.getDate()}</span>
-          <span class="day-body">${escapeHtml(row.description)}${km > 0 ? ` <span class="soft">${String(km).replace('.',',')} km</span>` : ''}
+          <span class="day-body">${escapeHtml(row.description)}${km > 0 && !(row.workout && row.workout.length===1) ? ` <span class="soft">${String(km).replace('.',',')} km</span>` : ''}
             ${actual ? `<span class="day-done">${String(fmtKm(actual.km)).replace('.',',')} km gedaan${actual.namen.length>1 ? ` in ${actual.namen.length} keer` : ''}</span>` : ''}
+            ${(row.workout||[]).map(planStappen).filter(Boolean).map(t=>`<span class="day-stappen">${escapeHtml(t)}</span>`).join('')}
+            ${garminRegel(row, todayStr)}
           </span>
+          ${row.training_date >= todayStr ? `<button type="button" class="row-x day-knop" data-plan="${row.training_date}" onclick="planOpen('${row.training_date}')" aria-label="Aanpassen, ${dagNamen[d.getDay()]} ${d.getDate()}">Aanpassen</button>` : ''}
         </div>`;
         }).join('')}
       </details>`;
-    }).join('');
+    }).join('') + `<button type="button" class="plan-plus" onclick="_plan.heel=!_plan.heel;renderTrainingAgenda('Nando')">${_plan.heel ? 'Toon alleen de komende 2 weken' : 'Toon het hele schema'}</button>`;
     card.style.display = '';
   }catch(e){
     console.warn('Trainingsagenda laden mislukt', e);

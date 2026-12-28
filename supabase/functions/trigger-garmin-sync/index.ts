@@ -16,6 +16,8 @@
 const GITHUB_OWNER = "NandoVelis";
 const GITHUB_REPO = "connectyourhealth";
 const WORKFLOW_FILE = "auto-sync-garmin.yml";
+// Body {"workflow":"plan"}: aangepaste trainingen naar de Garmin-kalender.
+const PLAN_WORKFLOW_FILE = "plan-naar-garmin.yml";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -33,9 +35,12 @@ Deno.serve(async (req: Request) => {
     });
   }
 
+  const body = await req.json().catch(() => null);
+  const workflow = body?.workflow === "plan" ? PLAN_WORKFLOW_FILE : WORKFLOW_FILE;
+
   try {
     const res = await fetch(
-      `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/actions/workflows/${WORKFLOW_FILE}/dispatches`,
+      `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/actions/workflows/${workflow}/dispatches`,
       {
         method: "POST",
         headers: {

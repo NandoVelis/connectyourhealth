@@ -209,15 +209,6 @@ class PersonalApiClient:
                     return {"dateWeightList": data[key]}
         return {"dateWeightList": []}
 
-    def get_scheduled_workouts(self, year, month):
-        # Geen calendar-service in de officiele Personal API-swagger --
-        # geplande trainingen (Garmin-agenda) zijn via deze API niet op te
-        # halen. NotImplementedError (i.p.v. gewoon leeg teruggeven) zodat
-        # main() dit expliciet kan overslaan -- anders zou sync_planned_
-        # trainings elke lege respons als "geen training gepland" lezen en
-        # alle planned_trainings-rijen actief wegstrepen.
-        raise NotImplementedError("Geplande trainingen (calendar-service) bestaan niet in de Personal API")
-
     def get_activity(self, activity_id):
         # Details van een losse activiteit, voor het cijfer en gevoel dat je na
         # een run op je horloge invult (staat niet in de activiteitenlijst).
@@ -417,141 +408,6 @@ def upsert_weight(owner, rows):
     )
     if not resp.ok:
         raise RuntimeError(f"Opslaan gewicht mislukt ({resp.status_code}): {resp.text[:500]}")
-
-
-def upsert_planned_trainings(owner, rows):
-    if not rows:
-        return
-    resp = requests.post(
-        f"{SUPABASE_URL}/rest/v1/planned_trainings",
-        headers={**supabase_headers(), "Prefer": "resolution=merge-duplicates"},
-        params={"on_conflict": "owner,training_date"},
-        json=rows,
-        timeout=30,
-    )
-    if not resp.ok:
-        raise RuntimeError(f"Opslaan planned_trainings mislukt ({resp.status_code}): {resp.text[:500]}")
-
-
-def delete_planned_training(owner, date_str):
-    resp = requests.delete(
-        f"{SUPABASE_URL}/rest/v1/planned_trainings",
-        headers=supabase_headers(),
-        params={"owner": f"eq.{owner}", "training_date": f"eq.{date_str}"},
-        timeout=15,
-    )
-    if not resp.ok:
-        print(f"  WAARSCHUWING: verwijderen planned_trainings {date_str} mislukt ({resp.status_code}): {resp.text[:300]}")
-
-
-def extract_distance_km(entry):
-    """Probeert de geplande afstand direct uit het kalender-entry te lezen
-    (Garmin geeft dit soms al top-level mee voor structured workouts), anders
-    door de embedded stappen (indien aanwezig) bij elkaar op te tellen. Voor
-    de calendarItems-vorm (itemType=workout) blijkt dit in de praktijk
-    zelden gevuld -- zie parse_km_from_title hieronder voor de werkende bron."""
-    for key in ("estimatedDistanceInMeters", "totalDistance", "distanceInMeters", "distanceMeter"):
-        val = entry.get(key)
-        if val:
-            return round(val / 1000, 2)
-    segments = entry.get("workoutSegments") or (entry.get("workout") or {}).get("workoutSegments") or []
-    total_m = 0
-    for seg in segments:
-        for step in seg.get("workoutSteps") or []:
-            cond = step.get("endCondition") or {}
-            if cond.get("conditionTypeKey") == "distance":
-                total_m += step.get("endConditionValue") or 0
-    return round(total_m / 1000, 2) if total_m else None
-
-
-# Titels met deze woorden noemen alleen het hoofdblok (drempel/interval/
-# race-tempo), niet de losse tijd-gestuurde warming-up/cooling-down erom
-# heen (bv. "10 km drempel" = 10 km tempo + ~15 min in-/uitlopen die niet in
-# de titel staan). Op verzoek (12 okt) een vaste +3 km als ruwe schatting
-# voor die ontbrekende in-/uitloop -- Garmin's workout-detail-endpoint geeft
-# een 404 voor deze workout-ID's, dus de exacte stappen zijn niet op te
-# halen om dit precies te berekenen.
-BLOCK_ONLY_KEYWORDS = ("drempel", "race-tempo", "wedstrijdtempo", "taper", "sharpening", "interval")
-
-
-def parse_km_from_title(title):
-    """De titel van een workout-calendarItem bevat zelf meestal de afstand als
-    platte tekst (bv. "12 km Z2", "15 km HM surge/float", "16 km generale
-    (12 km op 3:53/km)" -- de EERSTE "N km" in de titel is steeds de
-    (hoofdblok- of totaal-)afstand, betrouwbaarder dan de (vrijwel altijd
-    lege) gestructureerde afstandvelden. "hm"/"halve marathon" en "marathon"
-    als los woord worden als veelgebruikte afkortingen herkend. Een
-    "NxNNNNm"-patroon (bv. "6x1000m") zonder los genoemde km-afstand wordt
-    als hoofdblok-afstand uitgerekend."""
-    if not title:
-        return None
-    t = title.lower()
-    m = re.search(r"(\d+(?:[.,]\d+)?)\s*km\b", title, re.IGNORECASE)
-    if m:
-        main_km = float(m.group(1).replace(",", "."))
-        if any(k in t for k in BLOCK_ONLY_KEYWORDS):
-            return round(main_km + 3, 1)
-        return main_km
-    reps_m = re.search(r"(\d+)\s*x\s*(\d+)\s*m\b", t)
-    if reps_m:
-        reps, per_rep = int(reps_m.group(1)), int(reps_m.group(2))
-        return round(reps * per_rep / 1000 + 3, 1)
-    if re.search(r"\bhm\b", t) or "halve marathon" in t:
-        return 21.1
-    if re.search(r"\bmarathon\b", t):
-        return 42.2
-    return None
-
-
-def sync_planned_trainings(garmin, owner, today, window_days=14):
-    """Leest exact wat er in Garmin's agenda gepland staat voor de komende
-    window_days dagen en zet dat in planned_trainings (voor de "verwachte
-    kcal"-berekening in de app) -- i.p.v. dat handmatig bij te houden. Dagen
-    in het venster zonder Garmin-training worden expliciet leeggemaakt, zodat
-    een verwijderde/verzette training niet als stale rij blijft hangen."""
-    dates_in_window = [(today + timedelta(days=i)).isoformat() for i in range(window_days)]
-    end_date = today + timedelta(days=window_days - 1)
-    months = {(today.year, today.month), (end_date.year, end_date.month)}
-
-    entries_by_date = {}
-    for y, m in months:
-        scheduled = safe(garmin.get_scheduled_workouts, y, m)
-        entries = scheduled if isinstance(scheduled, list) else (scheduled or {}).get("calendarItems") or []
-        for entry in entries:
-            # Alleen itemType "workout" telt als geplande training -- de
-            # calendarItems-array bevat ook "event" (races), "weight"
-            # (weegmomenten), "activity" (al voltooide trainingen) en "nap".
-            # Zie dump_raw_month in create_garmin_workout.py, die dit
-            # itemType-onderscheid blootlegde (het echte veld bleek
-            # calendarItems te zijn, niet workouts/scheduledWorkouts).
-            if entry.get("itemType") != "workout":
-                continue
-            d = (
-                entry.get("calendarDate") or entry.get("date") or
-                entry.get("startDate") or entry.get("workoutDate")
-            )
-            if not d:
-                continue
-            entries_by_date.setdefault(d[:10], entry)
-
-    rows, cleared = [], 0
-    for d_str in dates_in_window:
-        entry = entries_by_date.get(d_str)
-        if entry is None:
-            delete_planned_training(owner, d_str)
-            cleared += 1
-            continue
-        # "title" is het echte veld voor calendarItems (workoutName/name
-        # bestaan hier niet -- die namen klopten bij de oude, verkeerde
-        # aanname over de API-vorm).
-        name = entry.get("title") or entry.get("workoutName") or entry.get("name") or "Training"
-        distance_km = extract_distance_km(entry) or parse_km_from_title(name)
-        rows.append({
-            "owner": owner, "training_date": d_str,
-            "description": name, "estimated_distance_km": distance_km,
-        })
-    upsert_planned_trainings(owner, rows)
-    print(f"  Geplande trainingen (Garmin-agenda): {len(rows)} dag(en) met training, {cleared} dag(en) leeggemaakt.")
 
 
 FEEL_KEYS = ("directWorkoutRpe", "directWorkoutFeel")
@@ -1103,16 +959,8 @@ def main():
             print(f"  {d_str}: geen activiteit (rustdag), rest_kcal/total_kcal={rest_kcal} weggeschreven")
         d += timedelta(days=1)
 
-    # ---- GEPLANDE TRAININGEN (voor "verwachte kcal") ----
-    if isinstance(garmin, PersonalApiClient):
-        # Geen calendar-service in de Personal API -- NIET aanroepen: anders
-        # leest sync_planned_trainings elke lege respons als "geen training
-        # gepland" en streept het alle bestaande planned_trainings-rijen
-        # actief weg (zie get_scheduled_workouts hierboven).
-        print("Geplande trainingen (Garmin-agenda): overgeslagen, bestaat niet in de Personal API.")
-    else:
-        print("Geplande trainingen (Garmin-agenda) ophalen...")
-        safe(sync_planned_trainings, garmin, owner, today)
+    # Geplande trainingen worden hier bewust niet uit Garmin gelezen: de app is de
+    # bron en scripts/plan_naar_garmin.py zet ze op de Garmin-kalender.
 
     print("Klaar.")
 
