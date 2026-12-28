@@ -313,6 +313,14 @@
   .chip.active,.rcp-chip.on{background:var(--cta);border-color:var(--cta);color:#fff;}
   .diner-filter-pill.active{background:var(--pine-soft);border-color:var(--pine-soft);color:var(--ink);}
   #dinerCategoryFilter{gap:6px;flex-wrap:wrap;padding:12px 0 4px;}
+  /* Lang niet gebruikte opties staan onder de knop Meer opties. */
+  #qaGroups>div:not([hidden]){display:flex;flex-direction:column;}
+  #qaGroups .qa-group-content,#qaGroups [id^="customQuickAddList"]{display:contents;}
+  .qa-group-heading{order:-1;}
+  .qa-meer-knop{order:1;}
+  .qa-oud,#dinerCategoryFilter,[id^="customQuickAddList"]>.empty{order:2;}
+  #qaGroups:not(.qa-alles):not(.qa-searching) :is(.qa-oud,.qa-heeft-oud #dinerCategoryFilter,[id^="customQuickAddList"]>.empty){display:none!important;}
+  .qa-searching .qa-meer-knop{display:none;}
   .qa-group-heading{display:none;margin:16px 0 0;font-size:var(--t-sm);font-weight:700;color:var(--accent-ink);}
   .qa-searching .qa-group-heading{display:block;}
   .qa-searching #dinerCategoryFilter{display:none!important;}
@@ -5858,6 +5866,7 @@ function showTab(tab, fromHistory){
   // Terugknop van de telefoon gaat zo naar het vorige scherm i.p.v. uit de app.
   if(changed && !fromHistory){ try{ history.pushState({ tab }, ''); }catch(e){} }
   if(changed) window.scrollTo(0, 0);
+  if(changed && tab==='invoer'){ _qaAlles = false; applyQaView(); }
   if(def.open) def.open();
 }
 window.addEventListener('popstate', (e)=>showTab((e.state && e.state.tab) || 'dashboard', true));
@@ -6043,7 +6052,7 @@ async function toonVoorstel(dateStr, vandaag){
     if(error || _vsDag!==dateStr) return;
     _vsHist = (data||[]).map(m=>({ date:m.meal_date, desc:m.meal_description, mealType:m.meal_type, kcal:m.kcal, protein:m.protein, carbs:m.carbs, fat:m.fat }));
   }
-  tekenVoorstel();
+  applyQaView();
 }
 let _vsLijst = [], _vsVorige = null;
 function tekenVoorstel(){
@@ -6067,7 +6076,7 @@ function tekenVoorstel(){
     ${_vsLijst.map((x,i)=>rij(`${getFoodEmoji(x.naam)} ${x.aantal>1?x.aantal+'x ':''}${escapeHtml(x.naam)}`, `${fmtInt(x.kcal)} kcal, ${x.keer===1 ? 'laatst '+vsDagLabel(x.laatst) : 'op '+x.keer+' dagen gegeten'}`, `data-vs="${i}"`, `${escapeHtml(x.naam)} toevoegen`)).join('')}
     ${dagen.length ? `<details${open?' open':''}><summary class="more-summary">Hele dag overnemen</summary>
       <div class="vs-dag"><select id="vsDagKeuze" aria-label="Dag">${dagen.slice(0,10).map(d=>`<option value="${d}"${d===gekozen?' selected':''}>${vsDagLabel(d)}, ${fmtInt(som(_vsHist.filter(m=>m.date===d)))} kcal</option>`).join('')}</select><button type="button" class="btn-secondary" data-vs-dag>Overnemen</button></div></details>` : ''}
-    <div class="vs-kop"><span>Alle opties</span></div>`;
+    <div class="vs-kop" id="qaRecentKop"><span>Recent toegevoegd</span></div>`;
 }
 // Alleen toevoegen (nooit de dag overschrijven), met de id's bewaard zodat
 // een misklik in een keer terug te draaien is.
@@ -6243,7 +6252,8 @@ async function loadCustomQuickAdds(){
       fat: item.fat,
       baseGrams: item.base_grams,
       baseMl: item.base_ml,
-      baseUnits: item.base_units
+      baseUnits: item.base_units,
+      createdAt: item.created_at
     }));
   }catch(e){ console.error('Laden snel-toevoegen-lijst', e); return []; }
 }
@@ -6483,7 +6493,7 @@ async function renderCustomQuickAdds(){
         `<option value="${g}"${g===group?' selected':''}>${g}</option>`
       ).join('');
       return `
-        <div class="qa-row">
+        <div class="qa-row" data-naam="${escapeHtml(stripLeadingQuantity(m.desc).toLowerCase())}" data-bewaard="${(m.createdAt||'').slice(0,10)}">
           <div class="qa-info">
             <div class="meal-desc">${getFoodEmoji(m.desc)} ${escapeHtml(m.desc)}</div>
             <div class="meal-meta"><span class="qa-sum"></span><span class="qa-kcal" data-kcal="${Number(m.kcal)||0}">${fmtInt(m.kcal)} kcal</span></div>
@@ -6599,11 +6609,39 @@ function updateQaSummary(row){
     kcal.textContent = fmtInt(Number(kcal.dataset.kcal)*n/Number(inputs[0].dataset.base)) + ' kcal';
   }
 }
+// Een optie is recent als je hem de laatste 6 weken hebt gelogd of net hebt bewaard.
+const QA_RECENT_DAGEN = 42;
+const QA_STANDAARD = {
+  combo1:/havermout.*kwark.*[1-9]\d*x banaan/, combo2:/havermout.*zonder kwark/, oats:/havermout \+ [1-9]\d*ml magere kwark$/,
+  eggs:/gekookt ei/, 'eggs-lunch':/gekookt ei/, blueberries:/^\d+g blauwe bessen/, kwark:/^\d+ml magere kwark/,
+  lunch:/plakje kipfilet|broodje kipfilet/, banana:/(^|\+ )([1-9]\d*x )?banaan/, apple:/(^|\+ )([1-9]\d*x )?appel( |$)/,
+  winegum:/wine?gum/, pannenkoek:/pannenkoek \(jumbo/, chocolade:/pure chocolade/, mandarijn:/(^|\+ )([1-9]\d*x )?mandarijn/,
+  macaroni:/macaroni met kipfilet/, kipfilet:/kipfilet \(gebakken/, zalmpizza:/pizza met zalm/, ugali:/ugali \(/,
+  shake:/^eiwitshake/, gel:/^energiegel/, leffe:/leffe/
+};
+let _qaAlles = false;
+function markeerOudeOpties(){
+  if(!_vsHist) return; // nog niet geladen: laat staan wat er staat
+  const van = new Date(_vsDag+'T12:00'); van.setDate(van.getDate()-QA_RECENT_DAGEN);
+  const grens = fmtDate(van);
+  const gelogd = [..._vsHist.filter(m=>m.date>=grens), ..._vsVandaag].map(m=>(m.desc||'').toLowerCase());
+  const delen = new Set(gelogd.flatMap(d=>[d, ...d.split(' + ')]).map(d=>stripLeadingQuantity(d).trim()));
+  const alles = [...delen];
+  document.querySelectorAll('#qaGroups .qa-row').forEach(row=>{
+    const { defaultKey, naam, bewaard } = row.dataset;
+    const recent = !gelogd.length // zonder historie valt er niets te kiezen
+      || (defaultKey ? !QA_STANDAARD[defaultKey] || gelogd.some(d=>QA_STANDAARD[defaultKey].test(d))
+        : bewaard>=grens || delen.has(naam) || alles.some(d=>d.startsWith(naam+' ')));
+    row.classList.toggle('qa-oud', !recent);
+  });
+}
 function applyQaView(){
+  markeerOudeOpties();
+  document.getElementById('qaGroups').classList.toggle('qa-alles', _qaAlles);
   const q = document.getElementById('qaSearch').value.trim().toLowerCase();
   const active = _qaGroup || defaultQaGroup();
   document.getElementById('qaGroups').classList.toggle('qa-searching', !!q);
-  let hits = 0;
+  let hits = 0, recentAantal = 0;
   QA_GROUPS.forEach(g=>{
     const el = document.getElementById('qaGroup-'+g);
     let groupHits = 0;
@@ -6616,12 +6654,28 @@ function applyQaView(){
       if(!info.hasAttribute('role')){ info.setAttribute('role','button'); info.tabIndex = 0; info.setAttribute('aria-expanded','false'); }
     });
     el.hidden = q ? groupHits===0 : g!==active;
+    const zichtbaar = [...el.querySelectorAll('.qa-row')].filter(row=>row.style.display!=='none');
+    const oud = zichtbaar.filter(row=>row.classList.contains('qa-oud')).length;
+    let knop = el.querySelector('.qa-meer-knop');
+    if(!knop){
+      knop = document.createElement('button');
+      knop.type = 'button';
+      knop.className = 'more-summary manual-toggle qa-meer-knop';
+      el.append(knop);
+    }
+    knop.hidden = !oud;
+    knop.textContent = _qaAlles ? 'Minder opties' : `Meer opties (${oud})`;
+    knop.setAttribute('aria-expanded', _qaAlles);
+    el.classList.toggle('qa-heeft-oud', !!oud);
+    if(g===active) recentAantal = zichtbaar.length - oud;
     if(q) hits += groupHits;
   });
   const none = !!q && hits===0;
   document.getElementById('qaNone').hidden = !none;
   if(none) document.getElementById('qaNoneText').textContent = `Niets gevonden voor "${document.getElementById('qaSearch').value.trim()}".`;
   tekenVoorstel();
+  const recentKop = document.getElementById('qaRecentKop');
+  if(recentKop) recentKop.hidden = !recentAantal;
   if(!document.getElementById('cardBrood').hidden) tekenBrood();
   document.getElementById('qaChips').innerHTML = QA_GROUPS.map(g=>
     `<button type="button" class="chip${!q && g===active ? ' active' : ''}" data-group="${g}" aria-pressed="${!q && g===active}">${g}</button>`).join('');
@@ -6630,6 +6684,7 @@ document.getElementById('qaChips').addEventListener('click', (e)=>{
   const chip = e.target.closest('.chip');
   if(!chip) return;
   _qaGroup = chip.dataset.group;
+  _qaAlles = false;
   document.getElementById('qaSearch').value = '';
   applyQaView();
 });
@@ -6643,6 +6698,7 @@ function toggleQaRow(info){
   info.setAttribute('aria-expanded', open);
 }
 const qaGroupsEl = document.getElementById('qaGroups');
+qaGroupsEl.addEventListener('click', (e)=>{ if(e.target.closest('.qa-meer-knop')){ _qaAlles = !_qaAlles; applyQaView(); } });
 qaGroupsEl.addEventListener('click', (e)=>{ const info = e.target.closest('.qa-info'); if(info) toggleQaRow(info); });
 qaGroupsEl.addEventListener('keydown', (e)=>{
   if((e.key==='Enter' || e.key===' ') && e.target.classList.contains('qa-info')){ e.preventDefault(); toggleQaRow(e.target); }
