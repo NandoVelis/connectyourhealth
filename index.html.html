@@ -411,6 +411,26 @@
   .rcp-body{padding:0 14px 14px;border-top:1px solid var(--line);}
   .rcp-body h4{margin:16px 0 6px;font-size:var(--t-sm);font-weight:700;color:var(--accent-ink);}
   .rcp-text{white-space:pre-wrap;font-size:14px;line-height:1.55;}
+  .lst-row{display:flex;gap:8px;margin-top:6px;}
+  .lst-row input{flex:1;min-width:0;}
+  .lst-row .btn-primary{width:auto;flex:none;margin:0;padding-left:16px;padding-right:16px;}
+  .lst-status{font-size:var(--t-sm);color:var(--ink-soft);margin:8px 0 16px;}
+  .lst-item{border-top:1px solid var(--line);padding:18px 0;}
+  .lst-advies{font-size:var(--t-sm);font-weight:700;color:var(--ink-soft);}
+  .lst-advies.luisteren{color:var(--lst-ja);}
+  .lst-advies.deels{color:var(--lst-deels);}
+  .lst-item h4{margin:4px 0;font-size:var(--t-md);line-height:1.35;overflow-wrap:anywhere;}
+  .lst-meta{font-size:var(--t-xs);color:var(--ink-soft);}
+  .lst-item p{margin:10px 0 0;line-height:1.55;}
+  .lst-item ul{margin:10px 0 0;padding-left:18px;line-height:1.5;}
+  .lst-item li{margin-bottom:6px;}
+  .lst-item li a{color:var(--accent-ink);}
+  .lst-item h5{margin:18px 0 0;font-size:var(--t-sm);font-weight:700;}
+  .lst-item details summary,.lst-klaar > summary{min-height:44px;display:flex;align-items:center;font-size:var(--t-sm);font-weight:600;color:var(--accent-ink);}
+  .lst-acties{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;}
+  .lst-acties > *{width:auto;margin:0;padding-left:16px;padding-right:16px;text-decoration:none;}
+  :root{--lst-ja:#00734F;--lst-deels:#8A5200;}
+  html.dark{--lst-ja:#35D6A4;--lst-deels:#FFC45C;}
   .rcp-bron{font-size:var(--t-xs);color:var(--ink-soft);margin-top:14px;}
 
   .grid-3 .stat-val{white-space:normal;font-size:var(--t-md);}
@@ -1336,6 +1356,7 @@
     <div class="menu-label">Meer onderdelen</div>
     <div class="card menu">
       <button type="button" class="menu-item" data-tab="recepten" id="receptenTabBtn" style="display:none;">Recepten <svg class="ic" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+      <button type="button" class="menu-item" data-tab="luisteren" id="luisterenTabBtn" style="display:none;"><span>Luisteren<small>Samenvatting en advies per podcast of video</small></span><svg class="ic" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
       <button type="button" class="menu-item" data-tab="prestaties"><span>Team<small>Prestaties, teambord en je eigen naam</small></span><svg class="ic" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
       <a href="/overig" class="menu-item" id="overigNavLink" style="display:none;">Overig <svg class="ic" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></a>
     </div>
@@ -1570,6 +1591,18 @@
     </div>
   </section>
 
+  <!-- LUISTEREN -->
+  <section id="tab-luisteren" style="display:none;">
+    <div class="card">
+      <form id="lstForm">
+        <label for="lstLink">YouTube-link</label>
+        <div class="lst-row"><input type="text" id="lstLink" inputmode="url" autocapitalize="off" autocomplete="off" placeholder="https://www.youtube.com/watch?v=…" required><button type="submit" class="btn-primary" id="lstBtn">Vat samen</button></div>
+        <div class="lst-status" id="lstStatus" role="status"></div>
+      </form>
+      <div id="lstList"><div class="empty">Laden…</div></div>
+    </div>
+  </section>
+
 
 </div>
 <div class="toast" id="quickAddStatus" role="status" aria-live="polite"></div>
@@ -1766,7 +1799,8 @@ async function updateReceptenTabVisibility(){
     allowed = RECEPTEN_ALLOWED_EMAILS.includes(email);
   }catch(e){ allowed = false; }
   btn.style.display = allowed ? '' : 'none';
-  if(!allowed && state.tab === 'recepten') showTab('dashboard');
+  document.getElementById('luisterenTabBtn').style.display = allowed ? '' : 'none';
+  if(!allowed && (state.tab === 'recepten' || state.tab === 'luisteren')) showTab('dashboard');
 }
 
 async function loadRecepten(force){
@@ -4515,6 +4549,90 @@ function escapeHtml(str){
   return d.innerHTML;
 }
 
+// ---- Luisteren (alleen Nando) ----
+// Samenvatting en advies per podcastaflevering of YouTube-video. YouTube gaat
+// via /api/luister-advies; podcasts komen uit scripts/fetch_podcast.py.
+const LST_ADVIES = { luisteren:'Luisteren', deels:'Alleen een deel', overslaan:'Overslaan' };
+function lstDuur(sec){
+  if(!sec) return '';
+  const m = Math.round(sec / 60);
+  return m < 60 ? m + ' min' : Math.floor(m / 60) + ' u' + (m % 60 ? ' ' + (m % 60) + ' min' : '');
+}
+function lstHttps(u){ return /^https:\/\//.test(u || '') ? encodeURI(decodeURI(u)).replace(/"|'/g, '') : ''; }
+function lstKaart(r){
+  const meta = [r.show, r.published_at && new Date(r.published_at).toLocaleDateString('nl-NL', { day:'numeric', month:'short' }), lstDuur(r.duration_seconds)].filter(Boolean).join(' · ');
+  let href = '';
+  try{ href = lstHttps(r.url || r.audio_url); }catch(e){}
+  const parts = (r.parts || []).map(p => {
+    const sec = String(p.start).split(':').reduce((t, d) => t * 60 + Number(d), 0);
+    const tijd = escapeHtml(p.start);
+    return '<li>' + (r.url && href && sec >= 0 ? '<a href="' + href + '&amp;t=' + Math.floor(sec) + 's" target="_blank" rel="noopener">' + tijd + '</a>' : '<b>' + tijd + '</b>') + ' ' + escapeHtml(p.what) + '</li>';
+  }).join('');
+  const punten = (r.takeaways || []).map(t => '<li>' + escapeHtml(t) + '</li>').join('');
+  return '<article class="lst-item">'
+    + '<div class="lst-advies ' + (LST_ADVIES[r.advice] ? r.advice : '') + '">' + (LST_ADVIES[r.advice] || 'Nog geen samenvatting') + '</div>'
+    + '<h4>' + escapeHtml(r.title) + '</h4><div class="lst-meta">' + escapeHtml(meta) + '</div>'
+    + (r.reason ? '<p>' + escapeHtml(r.reason) + '</p>' : '')
+    + (parts ? '<h5>Deze stukken</h5><ul>' + parts + '</ul>' : '')
+    + (r.summary ? '<details><summary class="more-summary">Samenvatting</summary><p>' + escapeHtml(r.summary) + '</p>' + (punten ? '<h5>Uitkomsten</h5><ul>' + punten + '</ul>' : '') + '</details>' : '')
+    + '<div class="lst-acties">'
+    + (r.summary ? '' : '<button type="button" class="btn-primary" data-lst-vat="' + r.id + '">Vat samen</button>')
+    + (href ? '<a class="btn-secondary" href="' + href + '" target="_blank" rel="noopener">' + (r.url ? 'Bekijk' : 'Luister') + '</a>' : '')
+    + '<button type="button" class="btn-secondary" data-lst-klaar="' + r.id + '" data-aan="' + (r.done_at ? '' : '1') + '">' + (r.done_at ? 'Zet terug' : 'Klaar') + '</button>'
+    + '</div></article>';
+}
+async function renderLuisteren(){
+  const el = document.getElementById('lstList');
+  const { data, error } = await supabaseClient.from('podcast_episodes')
+    .select('id,show,title,published_at,duration_seconds,url,audio_url,summary,advice,reason,takeaways,parts,done_at,created_at')
+    .order('created_at', { ascending:false }).limit(100);
+  if(error){ el.innerHTML = '<div class="empty">Laden lukte niet. Ververs de app en probeer het opnieuw.</div>'; return; }
+  const open = (data || []).filter(r => !r.done_at), klaar = (data || []).filter(r => r.done_at);
+  const wasOpen = !!el.querySelector('.lst-klaar[open]');
+  el.innerHTML = (open.length ? open.map(lstKaart).join('') : '<div class="empty">Niets meer te beluisteren. Plak hierboven een link om iets toe te voegen.</div>')
+    + (klaar.length ? '<details class="lst-klaar"' + (wasOpen ? ' open' : '') + '><summary class="more-summary">Klaar (' + klaar.length + ')</summary>' + klaar.map(lstKaart).join('') + '</details>' : '');
+}
+let _lstBezig = false;
+async function lstVatSamen(body){
+  if(_lstBezig) return false;
+  _lstBezig = true;
+  const status = document.getElementById('lstStatus'), knop = document.getElementById('lstBtn');
+  knop.disabled = true;
+  status.textContent = 'Bezig met samenvatten. Dat kan een paar minuten duren\u2026';
+  try{
+    const { data:{ session } } = await supabaseClient.auth.getSession();
+    const res = await fetchWithTimeout('/api/luister-advies', {
+      method:'POST',
+      headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer ' + ((session && session.access_token) || '') },
+      body: JSON.stringify(body)
+    }, 300000);
+    const uit = await res.json().catch(() => ({}));
+    if(!res.ok) throw new Error(typeof uit.error === 'string' ? uit.error : 'Samenvatten lukte niet. Probeer het opnieuw.');
+    status.textContent = '';
+    await renderLuisteren();
+    return true;
+  }catch(e){
+    console.error('Samenvatten', e);
+    status.textContent = e.name === 'AbortError' || e instanceof TypeError ? 'Geen antwoord gekregen. Ververs zo de lijst of probeer het opnieuw.' : e.message;
+    return false;
+  }finally{ _lstBezig = false; knop.disabled = false; }
+}
+document.getElementById('lstForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const veld = document.getElementById('lstLink');
+  if(await lstVatSamen({ link: veld.value.trim() })) veld.value = '';
+});
+document.getElementById('lstList').addEventListener('click', async e => {
+  const vat = e.target.closest('[data-lst-vat]'), klaar = e.target.closest('[data-lst-klaar]');
+  if(vat){ vat.disabled = true; if(!await lstVatSamen({ id: Number(vat.dataset.lstVat) })) vat.disabled = false; window.scrollTo(0, 0); }
+  if(klaar){
+    klaar.disabled = true;
+    const { error } = await supabaseClient.from('podcast_episodes').update({ done_at: klaar.dataset.aan ? new Date().toISOString() : null }).eq('id', Number(klaar.dataset.lstKlaar));
+    if(error){ klaar.disabled = false; document.getElementById('lstStatus').textContent = 'Opslaan lukte niet. Probeer het opnieuw.'; return; }
+    await renderLuisteren();
+  }
+});
+
 // ---- Week overzicht ----
 function getMonday(d){
   const date = new Date(d);
@@ -5656,7 +5774,8 @@ const TABS = {
   meer:         { titel:'Meer',       groep:'meer' },
   team:         { titel:'Team',       groep:'meer', terug:true, open:()=>renderAllTeamViews() },
   prestaties:   { titel:'Team', groep:'meer', terug:true, open:()=>renderAllTeamViews() },
-  recepten:     { titel:'Recepten',   groep:'meer', terug:true, open:()=>renderRecepten() }
+  recepten:     { titel:'Recepten',   groep:'meer', terug:true, open:()=>renderRecepten() },
+  luisteren:    { titel:'Luisteren',  groep:'meer', terug:true, open:()=>renderLuisteren() }
 };
 function showTab(tab, fromHistory){
   const def = TABS[tab];
