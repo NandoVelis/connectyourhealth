@@ -1341,7 +1341,6 @@
             <option value="weight">Gewicht</option>
             <option value="dagscore">Dagscore</option>
             <option value="balans">Balans</option>
-            <option value="vet">Vetpercentage</option>
           </select>
           <select id="trendPeriodSelect" aria-label="Periode">
             <option value="7">7 dagen</option>
@@ -1354,7 +1353,6 @@
       </div>
       <div class="trend-now" id="trendNow"></div>
       <div class="chart-box"><canvas id="trendChart"></canvas></div>
-      <p class="meal-meta" id="trendNote" hidden>Schatting van je weegschaal. Die volgt bijna helemaal je gewicht, dus zie het als een grove trend.</p>
       <div id="trendEmpty" class="empty" style="display:none;">Nog niet genoeg data om een trend te tonen.</div>
     </div>
     <div class="card">
@@ -3478,24 +3476,10 @@ async function loadTrendDay(d){
   const {score} = computeDagscore(macros.kcal, training, vitals);
   return { dateStr, weight: (w && w.kg) ? w.kg : null, dagscore: score, balans };
 }
-// Vetpercentage van de weegschaal, in een keer per periode.
-async function loadBodyByDate(fromStr){
-  const { data } = await supabaseClient.from('body_composition')
-    .select('measurement_date, bodyfat_pct')
-    .eq('owner', currentOwner()).gte('measurement_date', fromStr);
-  const perDag = {};
-  for(const b of data || []){
-    perDag[b.measurement_date] = {
-      vet: b.bodyfat_pct!=null ? Number(b.bodyfat_pct) : null
-    };
-  }
-  return perDag;
-}
 
 async function computeTrendDataDaily(days){
-  const [body, results] = await Promise.all([loadBodyByDate(fmtDate(days[0])), Promise.all(days.map(loadTrendDay))]);
+  const results = await Promise.all(days.map(loadTrendDay));
   return {
-    vet: results.map(r=>body[r.dateStr]?.vet ?? null),
     labels: results.map(r=>r.dateStr.slice(5)),
     weight: results.map(r=>r.weight),
     dagscore: results.map(r=>r.dagscore),
@@ -3521,12 +3505,10 @@ async function computeTrendDataAggregated(mode){
     }
   }
   const avg = arr => { const v = arr.filter(x=>x!=null); return v.length ? v.reduce((a,b)=>a+b,0)/v.length : null; };
-  const body = await loadBodyByDate(fmtDate(blocks[0].days[0]));
   const blockResults = await Promise.all(blocks.map(async b=>{
     const dayResults = await Promise.all(b.days.map(loadTrendDay));
     return {
       label: b.label,
-      vet: avg(b.days.map(d=>body[fmtDate(d)]?.vet ?? null)),
       weight: avg(dayResults.map(r=>r.weight)),
       dagscore: avg(dayResults.map(r=>r.dagscore)),
       balans: avg(dayResults.map(r=>r.balans))
@@ -3534,7 +3516,6 @@ async function computeTrendDataAggregated(mode){
   }));
   return {
     labels: blockResults.map(r=>r.label),
-    vet: blockResults.map(r=>r.vet),
     weight: blockResults.map(r=>r.weight),
     dagscore: blockResults.map(r=>r.dagscore),
     balans: blockResults.map(r=>r.balans)
@@ -3570,19 +3551,17 @@ async function renderTrendChart(forceRefresh){
   if(emptyEl) emptyEl.style.display = hasData ? 'none' : 'block';
   const nowEl = document.getElementById('trendNow');
   nowEl.innerHTML = '';
-  document.getElementById('trendNote').hidden = !hasData || metric!=='vet';
   if(!hasData) return;
   // Groot: de laatste stand, met ernaast het verschil met het begin van de periode.
   const vals = dataset.filter(v=>v!=null), laatste = vals[vals.length-1], verschil = laatste - vals[0];
   const fmtT = v => metric==='balans' ? fmtInt(v) : (Math.round(v*10)/10).toFixed(1).replace('.',',');
-  nowEl.innerHTML = `<span class="cijfer">${fmtT(laatste)}${{weight:'<small>kg</small>', balans:'<small>kcal</small>', dagscore:'<small>van 10</small>', vet:'<small>%</small>'}[metric]}</span>
+  nowEl.innerHTML = `<span class="cijfer">${fmtT(laatste)}${{weight:'<small>kg</small>', balans:'<small>kcal</small>', dagscore:'<small>van 10</small>'}[metric]}</span>
     <p><b>${verschil>0?'+':''}${fmtT(verschil)}</b>in ${{'7':'7 dagen','30':'30 dagen','week':'12 weken','month':'12 maanden'}[period]}</p>`;
 
   const meta = {
     weight: { label: 'Gewicht (kg)', color: '#C13FA6' },
     dagscore: { label: 'Dagscore', color: '#C13FA6' },
-    balans: { label: 'Balans (kcal)', color: '#C13FA6' },
-    vet: { label: 'Vetpercentage', color: '#C13FA6' }
+    balans: { label: 'Balans (kcal)', color: '#C13FA6' }
   }[metric];
 
   const rootStyles = getComputedStyle(document.documentElement);
