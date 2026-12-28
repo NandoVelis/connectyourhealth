@@ -183,7 +183,7 @@
   .dash-col{min-width:0;}
   @media(max-width:819px){
     .dash-col{display:contents;}
-    #cardVoeding,#raceNext,#cardDagcheck,#cardWeek{order:1;} #cardMacros{order:2;} #cardTraining{order:3;} #cardMaaltijden{order:4;} #cardHerstel{order:5;}
+    #cardVoeding,#cardRest,#raceNext,#cardDagcheck,#cardWeek{order:1;} #cardMacros{order:2;} #cardTraining{order:3;} #cardMaaltijden{order:4;} #cardHerstel{order:5;}
     #cardAdvies{order:6;} #trainingAgendaCard{order:7;} #raceGoalsCard{order:8;} #trainingPaceZonesCard{order:9;}
     .dash > .dash-col > .card:not(#cardVoeding){border-top:1px solid var(--line);}
   }
@@ -337,6 +337,14 @@
   #scanForm input{flex:1;min-width:0;}
   #scanProduct .btn-primary{width:100%;margin-top:14px;}
   .scan-naam{font-weight:700;margin:18px 0 2px;overflow-wrap:anywhere;}
+  .rest-sub{font-size:var(--t-sm);color:var(--ink-soft);margin:2px 0 0;}
+  .rest-cijfers{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:12px 0 4px;}
+  .rest-cijfers b{display:block;font-size:22px;line-height:1.2;}
+  .rest-cijfers span{font-size:var(--t-sm);color:var(--ink-soft);}
+  .rest-moment{padding:12px 0;border-top:1px solid var(--line);font-size:15px;line-height:1.45;}
+  .rest-moment b{display:flex;justify-content:space-between;gap:10px;}
+  .rest-moment b span{font-weight:400;font-size:var(--t-sm);color:var(--ink-soft);}
+  .rest-let{padding-top:12px;border-top:1px solid var(--line);font-size:14px;line-height:1.5;}
   #koolhPlan{margin-top:18px;padding-top:14px;border-top:1px solid var(--line);font-size:14px;line-height:1.5;}
   #koolhPlan b{display:block;font-size:15px;}
   #koolhPlan ul{margin:8px 0 0;padding-left:18px;}
@@ -815,6 +823,8 @@
           <div class="balans-sub" id="balansSub"></div>
           <div class="balans-sub" id="balansStepsTip" hidden></div>
         </div>
+
+        <div class="card" id="cardRest" hidden></div>
 
         <div class="race-next" id="raceNext" hidden></div>
 
@@ -3391,7 +3401,7 @@ function generateNutritionTip(totals, targets, burned, vitals, trainingHadActivi
   const remainingKcal = burned!=null ? Math.round(burned - totals.kcal) : null;
   const remainingProtein = targets.protein!=null ? Math.round(targets.protein - totals.protein) : null;
   const remainingCarbs = targets.carbs!=null ? Math.round(targets.carbs - totals.carbs) : null;
-  const needsProtein = remainingProtein!=null && remainingProtein > 15;
+  const needsProtein = targets.carbs!=null && remainingProtein!=null && remainingProtein > 15;
   const needsCarbs = remainingCarbs!=null && remainingCarbs > 40;
 
   // Overzichtelijk blok: totaal nog nodig, dan per openstaand moment een
@@ -4768,10 +4778,13 @@ async function renderDashboard(){
   const weightForTip = (weightEntry && weightEntry.kg) ? weightEntry.kg : (await loadMostRecentWeight(dateStr))?.kg || null;
   const runningStatsForTip = await loadAverageRunningStats();
   const customItemsForTip = await loadCustomQuickAdds();
+  // Na een training staan de porties in het blok "Eten na je training"; het advies
+  // hieronder herhaalt de tekorten dan niet met andere voorbeelden.
+  const restBlok = await renderRestVanDeDag(owner, dateStr, { getraind:trainingHadActivity, totals, kg:weightForTip, verbrand:burned, gelogd:loggedMealTypes });
   const tipText = generateNutritionTip(
     totals,
-    { protein: targetProtein, carbs: targetCarbs, fat: targetFat },
-    burned,
+    { protein: targetProtein, carbs: restBlok ? null : targetCarbs, fat: targetFat },
+    restBlok && burned > totals.kcal ? null : burned,
     vitals,
     trainingHadActivity,
     recoveryConcern,
@@ -4792,7 +4805,7 @@ async function renderDashboard(){
   const tipEl = document.getElementById('nutritionTip');
   if(tipEl){
     let fullTipHtml = trendTipsHtml + tipText;
-    if(trainingHadActivity){
+    if(trainingHadActivity && !restBlok){
       const garminForTip = await loadLatestGarminMetrics(owner);
       const postWorkoutHtml = generatePostWorkoutTip(training, weightForTip, garminForTip, dateStr);
       if(postWorkoutHtml) fullTipHtml += `<div class="tip-row tip-total" style="margin-top:10px;"><strong>Na het sporten:</strong></div>` + postWorkoutHtml;
@@ -6217,12 +6230,12 @@ function showTab(tab, fromHistory){
 const DESK = matchMedia('(min-width:1100px)'), DESK3 = matchMedia('(min-width:1360px)');
 const KOLOMMEN_BASIS = [...document.querySelectorAll('.dash-col')].map(k=>[...k.children].map(e=>e.id));
 const KOLOMMEN_BREED = [
-  ['cardVoeding','cardMacros','cardMaaltijden','cardAdvies'],
+  ['cardVoeding','cardRest','cardMacros','cardMaaltijden','cardAdvies'],
   ['cardTraining','trainingAgendaCard','cardWeek','trainingPaceZonesCard'],
   ['raceNext','cardDagcheck','cardHerstel','raceGoalsCard']
 ];
 const KOLOMMEN_TWEE = [
-  ['cardVoeding','raceNext','cardDagcheck','cardMacros','cardMaaltijden','cardAdvies'],
+  ['cardVoeding','cardRest','raceNext','cardDagcheck','cardMacros','cardMaaltijden','cardAdvies'],
   ['cardTraining','cardHerstel','trainingAgendaCard','cardWeek','raceGoalsCard','trainingPaceZonesCard']
 ];
 let _indeling = '';
@@ -6718,11 +6731,84 @@ function trainingZwaarte(t){
   const km = Number(t && t.estimated_distance_km)||0, tekst = ((t && t.description)||'').toLowerCase();
   if(!km) return null;
   const dubbel = /dubbele/.test(tekst);
-  const hard = /drempel|interval|marathontempo|tempoblok|wedstrijd|progressief/.test(tekst.replace(/zonder tempoblok\w*/g, ''));
+  const hard = /drempel|interval|marathontempo|tempoblok|wedstrijd|progressief|op (3:\d\d|4:[0-2]\d)/.test(tekst.replace(/zonder tempoblok\w*/g, ''));
   if(!dubbel && km>=18) return { naam:'een lange duurloop', gram:7, km, gels:Math.max(0, Math.floor((km*4.85-10)/30)) };
   if(hard) return { naam:'een zware training', gram:6, km, gels:0 };
   if(dubbel && km>=18) return { naam:'een dubbele trainingsdag', gram:6, km, gels:0 };
   return null;
+}
+// ---- Eten na je training: wat er de rest van de dag nog in moet, in porties ----
+// Koolhydraten vullen de energie die nog over is; eiwit alleen zolang het dagdoel
+// niet gehaald is. Zo wordt een tekort niet met nog meer eiwit gedicht.
+/* rest:start */
+const REST_KH = {
+  Lunch:  [[39,'broodje met appelstroop','broodjes met appelstroop',4],[27,'banaan','bananen',2]],
+  Tussendoor: [[39,'broodje met jam','broodjes met jam',2],[27,'banaan','bananen',2]],
+  Avond:  [[39,'broodje met appelstroop','broodjes met appelstroop',2],[27,'banaan','bananen',2]]
+};
+const REST_NAAM = { Lunch:'Lunch', Tussendoor:'Tussendoor', Diner:'Avondeten', Avond:'Vanavond' };
+const restRond = (n, stap) => Math.round(n/stap)*stap;
+function restKoolh(moment, gram){
+  if(moment==='Diner'){
+    const aardappel = Math.min(700, Math.max(150, restRond(gram/0.17, 50)));
+    const toe = Math.min(2, Math.round((gram-aardappel*0.17)/25));
+    const rijst = Math.min(150, restRond(aardappel*0.17/0.78, 10));
+    return { gram:aardappel*0.17+Math.max(0,toe)*25, eiwit:aardappel*0.02,
+      delen:[`${aardappel} g aardappelen of ${rijst} g rijst (rauw gewogen)`, 'groente', ...(toe>0 ? [toe===1 ? '1 peer toe' : `${toe} peren toe`] : [])] };
+  }
+  // De combinatie van hele porties die het dichtst bij het doel ligt.
+  const [a,b] = REST_KH[moment]; let beste = null;
+  for(let i=0;i<=a[3];i++) for(let j=0;j<=b[3];j++){
+    const g = i*a[0]+j*b[0], af = Math.abs(g-gram)+(i+j)*2;
+    if(i+j && (!beste || af<beste.af)) beste = { af, gram:g, eiwit:i*5+j, delen:[[i,a],[j,b]].filter(x=>x[0]).map(([n,x])=>`${n} ${n===1 ? x[1] : x[2]}`) };
+  }
+  return beste;
+}
+function restVanDeDag({ uur, gelogd, kcal, koolh, eiwit }){
+  const nogKoolh = Math.max(0, Math.round(Math.min(koolh, kcal/4.3))), nogEiwit = Math.max(0, Math.round(eiwit));
+  const open = [];
+  if(uur<15 && !gelogd.has('Lunch')) open.push(['Lunch',0.35]);
+  if(uur<17) open.push(['Tussendoor',0.2]);
+  if(uur<22 && !gelogd.has('Diner')) open.push(['Diner',0.45]);
+  if(uur>=17 || !open.length) open.push(['Avond',0.2]);
+  // Laat op de avond niet alles nog inhalen: de rest schuift naar het ontbijt.
+  const som = open.reduce((s,[,d])=>s+d,0), max = { Lunch:150, Tussendoor:80, Diner:170, Avond:uur>=21 ? 80 : 110 };
+  let over = nogKoolh, eiwitOver = nogEiwit;
+  const momenten = nogKoolh<20 ? [] : open.map(([m,d])=>{
+    const k = restKoolh(m, Math.min(max[m], nogKoolh*d/som));
+    over -= k.gram; eiwitOver -= k.eiwit;
+    return { moment:m, ...k };
+  });
+  // Wat er na brood en aardappelen aan eiwit overblijft, komt van één of twee bronnen.
+  const zet = (m, tekst, gram) => { let x = momenten.find(y=>y.moment===m); if(!x) momenten.push(x = { moment:m, gram:0, eiwit:0, delen:[] }); x.delen.push(tekst); x.eiwit += gram; eiwitOver -= gram; };
+  const heeft = m => open.some(o=>o[0]===m);
+  if(heeft('Lunch') && eiwitOver>=35) zet('Lunch', '2 eieren', 12);
+  if(heeft('Diner') && eiwitOver>=12){ const g = Math.min(175, Math.max(50, restRond(eiwitOver/0.31, 25))); zet('Diner', `${g} g kipfilet (bereid)`, g*0.31); }
+  if(eiwitOver>=15){ const g = Math.min(400, restRond(eiwitOver/0.1, 50)); zet(heeft('Avond') ? 'Avond' : 'Tussendoor', `${g} g magere kwark`, g*0.1); }
+  return { nogKoolh, nogEiwit, momenten, morgen:nogKoolh>=20 && over>=30 ? Math.round(over/10)*10 : 0 };
+}
+/* rest:end */
+async function renderRestVanDeDag(owner, dateStr, { getraind, totals, kg, verbrand, gelogd }){
+  const el = document.getElementById('cardRest');
+  if(!getraind || !kg || !verbrand || dateStr!==fmtDate(new Date())){ el.hidden = true; return false; }
+  const volgende = new Date(dateStr+'T12:00'); volgende.setDate(volgende.getDate()+1);
+  const morgen = trainingZwaarte(await loadPlannedTrainingForDate(owner, fmtDate(volgende)));
+  if(fmtDate(state.currentDate)!==dateStr) return true;
+  const doelEiwit = Math.round(kg*1.8), doelKoolh = Math.max((verbrand-doelEiwit*4-Math.round(kg)*9)/4, morgen ? kg*morgen.gram : 0);
+  const kcal = Math.round(verbrand-(totals.kcal||0)), eiwit = doelEiwit-Math.round(totals.protein||0);
+  const nu = new Date(), r = restVanDeDag({ uur:nu.getHours()+nu.getMinutes()/60, gelogd, kcal, koolh:doelKoolh-(totals.carbs||0), eiwit });
+  const let_ = [];
+  if(eiwit<=0) let_.push(`Eiwit is genoeg voor vandaag${eiwit<=-15 ? `, zelfs ${-eiwit} g boven je doel` : ''}. Geen extra vlees, eieren of kwark: haal de rest uit koolhydraten.`);
+  else if(r.momenten.length) let_.push(`Houd het bij ${eiwit} g eiwit. Meer eiwit gaat ten koste van de koolhydraten die je benen nodig hebben.`);
+  if(r.morgen>=60) let_.push(`Dit is te veel om vandaag nog in te halen. Neem morgen bij het ontbijt ongeveer ${Math.min(100, r.morgen)} g koolhydraten extra.`);
+  if(morgen) let_.push(`Morgen heb je ${morgen.naam} van ${fmtMacro(morgen.km,1)} km, dus sla de koolhydraten niet over.`);
+  el.innerHTML = `<h3>Eten na je training</h3>
+    ${r.momenten.length ? `<div class="rest-cijfers"><div><b>${r.nogKoolh} g</b><span>koolh. nog</span></div><div><b>${eiwit>0 ? eiwit+' g' : 'Genoeg'}</b><span>${eiwit>0 ? 'eiwit nog' : 'eiwit'}</span></div><div><b>${fmtInt(Math.max(0,kcal))}</b><span>kcal nog</span></div></div>
+    ${r.momenten.map(m=>`<div class="rest-moment"><b>${REST_NAAM[m.moment]}<span>${[m.gram>=5 ? `${Math.round(m.gram)} g koolh.` : '', m.eiwit>=5 ? `${Math.round(m.eiwit)} g eiwit` : ''].filter(Boolean).join(' · ')}</span></b>${escapeHtml(m.delen.join(', '))}</div>`).join('')}`
+    : `<p class="rest-sub">Je hebt genoeg gegeten voor vandaag. Je hoeft niets meer aan te vullen.</p>`}
+    ${let_.length ? `<div class="rest-let">${escapeHtml(let_.join(' '))}</div>` : ''}`;
+  el.hidden = false;
+  return true;
 }
 async function renderKoolhydratenPlan(owner, dateStr, totals, kg, training){
   const el = document.getElementById('koolhPlan');
