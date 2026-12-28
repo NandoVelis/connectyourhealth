@@ -15,6 +15,12 @@ on:
         description: 'Hoeveel afleveringen hooguit'
         required: false
         default: '15'
+      podcast:
+        description: 'Een oudere aflevering: id uit podcast_shows (samen met nummer)'
+        required: false
+      nummer:
+        description: 'Een oudere aflevering: nummer uit de titel'
+        required: false
 
 permissions:
   contents: read
@@ -38,6 +44,8 @@ jobs:
         env:
           DAGEN: ${{ inputs.dagen }}
           MAXIMUM: ${{ inputs.maximum }}
+          PODCAST: ${{ inputs.podcast }}
+          NUMMER: ${{ inputs.nummer }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: python3 scripts/fetch_podcast.py zoek
 

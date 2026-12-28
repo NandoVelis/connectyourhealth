@@ -175,6 +175,26 @@ def zoek():
             f.write(f"ids={json.dumps(ids)}\n")
 
 
+def zoek_een(show_id, nummer):
+    """Zet een oudere aflevering klaar: het nummer uit de titel, bij een gevolgde podcast."""
+    show = db("GET", f"podcast_shows?id=eq.{int(show_id)}")[0]
+    los = re.compile(rf"(?<!\d){int(nummer)}(?!\d)")
+    met_hekje = re.compile(rf"#\s?{int(nummer)}(?!\d)")
+    items = [i for i in ET.fromstring(haal(show["feed_url"]).content).findall("./channel/item") if i.findtext("pubDate")]
+    gevonden = [i for i in items if met_hekje.search(i.findtext("title") or "")] or [i for i in items if los.search(i.findtext("title") or "")]
+    if len(gevonden) != 1:
+        sys.exit(f"{len(gevonden)} afleveringen met dit nummer gevonden, verwacht 1")
+    rij = rij_van(show["feed_url"], show["name"], gevonden[0])
+    db("POST", "podcast_episodes?on_conflict=feed_url,guid", json=[rij], prefer="resolution=ignore-duplicates,return=minimal")
+    opgeslagen = db("GET", "podcast_episodes", params={"feed_url": f"eq.{rij['feed_url']}", "guid": f"eq.{rij['guid']}",
+                                                       "select": "id,transcript_source"})[0]
+    ids = [] if opgeslagen["transcript_source"] else [opgeslagen["id"]]
+    print(f"Aflevering gevonden (id {opgeslagen['id']}), {'tekst wordt opgehaald' if ids else 'tekst was er al'}")
+    if os.environ.get("GITHUB_OUTPUT"):
+        with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+            f.write(f"ids={json.dumps(ids)}\n")
+
+
 def transcript_uit_feed(item):
     tags = [e for e in item.iter() if e.tag.endswith("}transcript") and e.get("url")]
     rang = lambda e: next((n for n, k in enumerate(VOORKEUR) if k in (e.get("type") or "")), 99)
@@ -218,7 +238,10 @@ def tekst(id_):
 
 if __name__ == "__main__":
     if sys.argv[1:] == ["zoek"]:
-        zoek()
+        if os.environ.get("NUMMER"):
+            zoek_een(os.environ.get("PODCAST") or 0, os.environ["NUMMER"])
+        else:
+            zoek()
     elif len(sys.argv) == 3 and sys.argv[1] == "tekst":
         tekst(sys.argv[2])
     else:
