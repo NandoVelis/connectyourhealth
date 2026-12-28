@@ -181,7 +181,7 @@
   .dash-col{min-width:0;}
   @media(max-width:819px){
     .dash-col{display:contents;}
-    #cardVoeding,#raceNext,#cardDagcheck{order:1;} #cardMacros{order:2;} #cardTraining{order:3;} #cardMaaltijden{order:4;} #cardHerstel{order:5;}
+    #cardVoeding,#raceNext,#cardDagcheck,#cardWeek{order:1;} #cardMacros{order:2;} #cardTraining{order:3;} #cardMaaltijden{order:4;} #cardHerstel{order:5;}
     #cardAdvies{order:6;} #trainingAgendaCard{order:7;} #raceGoalsCard{order:8;} #trainingPaceZonesCard{order:9;}
     .dash > .dash-col > .card:not(#cardVoeding){border-top:1px solid var(--line);}
   }
@@ -329,6 +329,19 @@
   .qa-info{flex:1;min-width:0;min-height:58px;padding:9px 0;display:flex;flex-direction:column;justify-content:center;cursor:pointer;}
   .qa-row:not(.open) .qa-info .meal-meta{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .qa-row:not(.open) .qa-extra{display:none;}
+  #scanVideo{width:100%;max-height:46vh;object-fit:cover;border-radius:var(--radius);background:#000;display:block;}
+  .scan-status{font-size:14px;color:var(--ink-soft);margin:10px 0;}
+  .scan-status:empty{display:none;}
+  #scanForm input{flex:1;min-width:0;}
+  #scanProduct .btn-primary{width:100%;margin-top:14px;}
+  .scan-naam{font-weight:700;margin:18px 0 2px;overflow-wrap:anywhere;}
+  #koolhPlan{margin-top:18px;padding-top:14px;border-top:1px solid var(--line);font-size:14px;line-height:1.5;}
+  #koolhPlan b{display:block;font-size:15px;}
+  #koolhPlan ul{margin:8px 0 0;padding-left:18px;}
+  .week-punt{margin:14px 0 0;font-size:15px;line-height:1.5;}
+  .week-punt b{display:block;font-size:13px;color:var(--ink-soft);}
+  .prog-lijn{width:100%;height:auto;display:block;margin:4px 0 8px;overflow:visible;}
+  .prog-lijn text{font-size:12px;fill:var(--ink-soft);}
   .brood-rij{display:flex;align-items:center;gap:8px;min-height:56px;border-bottom:1px solid var(--line);}
   .brood-rij>span:first-child{flex:1;min-width:0;}
   .brood-rij .meal-meta{display:block;}
@@ -711,9 +724,12 @@
           </details>
         </div>
 
+        <div class="card" id="cardWeek" hidden></div>
+
         <div class="card" id="cardMacros">
           <h3>Macro's</h3>
           <div class="macro-bars" id="macroBars"></div>
+          <div id="koolhPlan" hidden></div>
         </div>
 
         <div class="card" id="cardMaaltijden">
@@ -828,6 +844,7 @@
         <button type="button" class="icon-btn" id="micBtn" aria-label="Inspreken" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
         <button type="button" class="icon-btn" id="photoDrop" aria-label="Foto toevoegen"><svg class="ic" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
         <input type="file" id="photoInput" accept="image/*" hidden>
+        <button type="button" class="icon-btn" id="scanBtn" aria-label="Barcode scannen" aria-expanded="false" aria-controls="cardScan"><svg class="ic" viewBox="0 0 24 24"><path d="M3 8V5h3M18 5h3v3M21 16v3h-3M6 19H3v-3M7 9v6M10 9v6M13.5 9v6M17 9v6"/></svg></button>
         <span class="composer-hint" id="micHint" role="status"></span>
         <button type="submit" class="btn-primary" id="mealSubmit" disabled>Toevoegen</button>
       </div>
@@ -840,6 +857,16 @@
         <span id="photoAmountUnit" class="meal-meta">g</span>
         <button type="button" class="btn-secondary" id="photoAmountApply">Herbereken</button>
       </div>
+    </div>
+    <div class="card" id="cardScan" hidden>
+      <div class="card-head"><h3>Barcode scannen</h3><button type="button" class="row-x" id="scanSluit">Sluiten</button></div>
+      <video id="scanVideo" playsinline muted hidden></video>
+      <div class="scan-status" id="scanStatus" role="status"></div>
+      <form class="inline-field" id="scanForm">
+        <input type="text" id="scanCode" inputmode="numeric" maxlength="14" placeholder="Of typ de cijfers" aria-label="Cijfers onder de barcode">
+        <button type="submit" class="btn-secondary">Zoeken</button>
+      </form>
+      <div id="scanProduct"></div>
     </div>
     <button type="button" class="more-summary manual-toggle" id="openManual" aria-expanded="false" aria-controls="cardManual">Zelf kcal en macro's invullen</button>
     <div class="card" id="cardManual" hidden>
@@ -1411,6 +1438,7 @@
       <div class="chart-box"><canvas id="trendChart"></canvas></div>
       <div id="trendEmpty" class="empty" style="display:none;">Nog niet genoeg data om een trend te tonen.</div>
     </div>
+    <div class="card" id="cardPrognose" hidden></div>
     <div class="card" id="cardActiviteiten" hidden>
       <h3>Activiteiten</h3>
       <div id="actWeken"></div>
@@ -3511,7 +3539,7 @@ async function renderActiviteiten(ververs){
   if(ververs || !_actData || Date.now()-_actTijd > 5*60000){
     const van = getMonday(new Date()); van.setDate(van.getDate()-49);
     const { data, error } = await supabaseClient.from('training')
-      .select('id, training_date, activity_type, activity_name, km, duration_minutes, avg_heartrate, max_heartrate, elevation_gain_m, avg_cadence, training_effect_aerobic, z1:raw->>hrTimeInZone_1, z2:raw->>hrTimeInZone_2, z3:raw->>hrTimeInZone_3, z4:raw->>hrTimeInZone_4, z5:raw->>hrTimeInZone_5, garmin_id:raw->>activityId, start:raw->>startTimeLocal, plaats:raw->>locationName')
+      .select('id, training_date, activity_type, activity_name, km, duration_minutes, avg_heartrate, max_heartrate, elevation_gain_m, avg_cadence, training_effect_aerobic, z1:raw->>hrTimeInZone_1, z2:raw->>hrTimeInZone_2, z3:raw->>hrTimeInZone_3, z4:raw->>hrTimeInZone_4, z5:raw->>hrTimeInZone_5, garmin_id:raw->>activityId, start:raw->>startTimeLocal, plaats:raw->>locationName, zwaarte:raw->>directWorkoutRpe, gevoel:raw->>directWorkoutFeel')
       .eq('owner', owner).gte('training_date', fmtDate(van)).not('activity_name', 'is', null);
     if(error){ if(!_actData) card.hidden = true; return; }
     _actData = (data||[]).map(a=>({ ...a, zones:[a.z1,a.z2,a.z3,a.z4,a.z5].map(z=>Number(z)||0) }))
@@ -3558,7 +3586,7 @@ async function renderActiviteiten(ververs){
       <div class="act-kop"><b>${escapeHtml(titel)}</b><span>${vsDagLabel(a.training_date)}${escapeHtml(tijd)}</span></div>
       <div class="act-cijfers">${cijfers.map(c=>`<span class="cijfer">${c}</span>`).join('')}</div>
       ${t ? `<div class="act-zones">${a.zones.map((z,i)=>z/t>0.005 ? `<i style="flex:${z.toFixed(0)};background:var(--zone-${ACT_ZONES[i][1]});${i===0?'opacity:.6;':''}"></i>` : '').join('')}</div>` : ''}</summary>
-      <div style="padding-bottom:14px;">${rij('Tijd', formatMinutes(min))}${rij('Hoogste hartslag', a.max_heartrate ? Math.round(a.max_heartrate) : '')}${a.zones.map((z,i)=>z>=30 ? rij('Tijd in '+ACT_ZONES[i][0], `${Math.round(z/60)} min`) : '').join('')}${rij('Hoogtemeters', a.elevation_gain_m!=null ? Math.round(a.elevation_gain_m)+' m' : '')}${rij('Passen per minuut', a.avg_cadence ? Math.round(a.avg_cadence) : '')}${rij('Trainingseffect', a.training_effect_aerobic ? fmtMacro(a.training_effect_aerobic,1)+' van 5' : '')}
+      <div style="padding-bottom:14px;">${rij('Jouw cijfer voor zwaarte', a.zwaarte ? fmtMacro(a.zwaarte/10,1)+' van 10' : '')}${rij('Gevoel', a.gevoel==null ? '' : ['Heel zwak','Zwak','Normaal','Sterk','Heel sterk'][Math.round(a.gevoel/25)]||'')}${rij('Tijd', formatMinutes(min))}${rij('Hoogste hartslag', a.max_heartrate ? Math.round(a.max_heartrate) : '')}${a.zones.map((z,i)=>z>=30 ? rij('Tijd in '+ACT_ZONES[i][0], `${Math.round(z/60)} min`) : '').join('')}${rij('Hoogtemeters', a.elevation_gain_m!=null ? Math.round(a.elevation_gain_m)+' m' : '')}${rij('Passen per minuut', a.avg_cadence ? Math.round(a.avg_cadence) : '')}${rij('Trainingseffect', a.training_effect_aerobic ? fmtMacro(a.training_effect_aerobic,1)+' van 5' : '')}
       ${/^\d+$/.test(a.garmin_id||'') ? `<a class="btn-secondary" style="display:block;text-align:center;margin-top:12px;text-decoration:none;" href="https://connect.garmin.com/modern/activity/${a.garmin_id}" target="_blank" rel="noopener">Open in Garmin</a>` : ''}</div></details>`;
   }).join('');
   document.getElementById('actMeer').hidden = _actData.length<=_actAantal;
@@ -3576,6 +3604,7 @@ async function renderTrendChart(forceRefresh){
   // De grafiek staat op een eigen tab; pas laden als die open is.
   if(state.tab !== 'trend'){ if(forceRefresh) _trendDataCache = null; return; }
   renderActiviteiten(forceRefresh);
+  renderPrognose(forceRefresh);
 
   const periodSel = document.getElementById('trendPeriodSelect');
   const period = periodSel ? periodSel.value : '30';
@@ -3952,11 +3981,13 @@ async function renderDashboard(){
   const training = await loadTraining(dateStr);
   const weightEntry = await loadWeight(dateStr);
   renderDagcheck(owner, dateStr, totals, !!(weightEntry && weightEntry.kg));
+  renderWeekoverzicht(owner, dateStr);
   let burned = training ? training.totalKcal : null;
   let burnedIsEstimate = false;
   let estimatedRestKcal = null;
   const fallbackWeight = (weightEntry && weightEntry.kg) ? weightEntry : await loadMostRecentWeight(dateStr);
   const stepsWeightKg = (fallbackWeight && fallbackWeight.kg) ? fallbackWeight.kg : null;
+  renderKoolhydratenPlan(owner, dateStr, totals, stepsWeightKg, training);
   // Stappen komen nu altijd automatisch uit Garmin, geen handmatige invoer
   // meer nodig. Garmin's dagtotaal (steps_total) telt de hardloopstappen
   // ZELF ook mee (bevestigd in de Garmin Connect-app -- de dagstappen-
@@ -5865,6 +5896,7 @@ function showTab(tab, fromHistory){
   document.getElementById('viewTitle').textContent = def.titel;
   // Terugknop van de telefoon gaat zo naar het vorige scherm i.p.v. uit de app.
   if(changed && !fromHistory){ try{ history.pushState({ tab }, ''); }catch(e){} }
+  if(changed && tab!=='invoer' && !document.getElementById('cardScan').hidden) scanSluit();
   if(changed) window.scrollTo(0, 0);
   if(changed && tab==='invoer'){ _qaAlles = false; applyQaView(); }
   if(def.open) def.open();
@@ -6133,6 +6165,148 @@ function tekenBrood(){
   knop.disabled = !kcal;
   knop.textContent = kcal ? `Toevoegen bij ${broodMoment().toLowerCase()}: ${fmtInt(kcal)} kcal` : 'Kies een broodje of beleg';
 }
+// ---- Barcode scannen (voedingswaarden uit Open Food Facts; alleen de barcode gaat naar buiten) ----
+let _scanStream = null, _scanBeurt = 0, _scanLezer = null, _scanGevonden = null;
+const scanEl = id => document.getElementById(id);
+function scanStop(){
+  _scanBeurt++;
+  if(_scanStream) _scanStream.getTracks().forEach(t=>t.stop());
+  _scanStream = null;
+  scanEl('scanVideo').srcObject = null;
+  scanEl('scanVideo').hidden = true;
+}
+// Android leest barcodes zelf; andere telefoons en computers laden eenmalig een lezer.
+async function scanMaakLezer(){
+  if(_scanLezer) return _scanLezer;
+  const soorten = ['ean_13','ean_8','upc_a','upc_e'];
+  if('BarcodeDetector' in window){
+    try{
+      const kan = await BarcodeDetector.getSupportedFormats();
+      if(kan.includes('ean_13')){
+        const d = new BarcodeDetector({ formats:soorten.filter(f=>kan.includes(f)) });
+        return _scanLezer = async video => { const r = await d.detect(video); return r.length ? r[0].rawValue : null; };
+      }
+    }catch(e){}
+  }
+  if(!window.ZXing) await new Promise((ok,fout)=>{
+    const sc = document.createElement('script');
+    sc.src = 'https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js';
+    sc.integrity = 'sha384-BzBxP10ZE72aitqj5UMmUsbKFliP/DZqA8Wq+BNNhlIJDGoEd1tpkMYXOg9+n6sB';
+    sc.crossOrigin = 'anonymous';
+    sc.onload = ok; sc.onerror = ()=>{ sc.remove(); fout(new Error('lezer')); };
+    document.head.append(sc);
+  });
+  const Z = window.ZXing, lezer = new Z.MultiFormatReader(), doek = document.createElement('canvas');
+  lezer.setHints(new Map([[Z.DecodeHintType.POSSIBLE_FORMATS, [Z.BarcodeFormat.EAN_13, Z.BarcodeFormat.EAN_8, Z.BarcodeFormat.UPC_A, Z.BarcodeFormat.UPC_E]], [Z.DecodeHintType.TRY_HARDER, true]]));
+  return _scanLezer = async video => {
+    doek.width = video.videoWidth; doek.height = video.videoHeight;
+    doek.getContext('2d', { willReadFrequently:true }).drawImage(video, 0, 0);
+    try{ return lezer.decode(new Z.BinaryBitmap(new Z.HybridBinarizer(new Z.HTMLCanvasElementLuminanceSource(doek)))).getText(); }
+    catch(e){ return null; }
+  };
+}
+async function scanStart(){
+  scanStop();
+  const beurt = _scanBeurt, video = scanEl('scanVideo'), status = scanEl('scanStatus');
+  scanEl('scanProduct').innerHTML = ''; _scanGevonden = null;
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ status.textContent = 'Deze browser geeft geen toegang tot de camera. Typ de cijfers onder de barcode.'; return; }
+  status.textContent = 'Camera starten\u2026';
+  let stream;
+  try{ stream = await navigator.mediaDevices.getUserMedia({ video:{ facingMode:'environment', width:{ ideal:1280 }, height:{ ideal:720 } } }); }
+  catch(e){ if(beurt===_scanBeurt) status.textContent = 'Geen toegang tot de camera. Sta die toe in je browser of typ de cijfers.'; return; }
+  if(beurt!==_scanBeurt){ stream.getTracks().forEach(t=>t.stop()); return; }
+  _scanStream = stream; video.srcObject = stream; video.hidden = false;
+  let lezer;
+  try{ await video.play(); lezer = await scanMaakLezer(); }
+  catch(e){ if(beurt===_scanBeurt){ scanStop(); status.textContent = 'De scanner kon niet starten. Typ de cijfers onder de barcode.'; } return; }
+  if(beurt!==_scanBeurt) return;
+  status.textContent = 'Houd de barcode in beeld.';
+  while(beurt===_scanBeurt){
+    let code = null;
+    try{ if(video.videoWidth) code = await lezer(video); }catch(e){}
+    if(beurt!==_scanBeurt) return;
+    if(code && scanGeldig(code)){ if(navigator.vibrate) navigator.vibrate(60); scanEl('scanCode').value = code; scanStop(); scanZoek(code); return; }
+    await new Promise(ok=>setTimeout(ok, 180));
+  }
+}
+// Controlecijfer: voorkomt dat een half gelezen barcode een ander product geeft.
+function scanGeldig(code){
+  if(!/^(\d{8}|\d{12,14})$/.test(code)) return false;
+  const c = [...code].map(Number), laatste = c.pop();
+  return (10 - c.reverse().reduce((a,n,i)=>a+n*(i%2 ? 1 : 3), 0)%10)%10 === laatste;
+}
+async function scanZoek(code){
+  const status = scanEl('scanStatus'), uit = scanEl('scanProduct');
+  uit.innerHTML = ''; _scanGevonden = null;
+  if(!scanGeldig(code)){ status.textContent = 'Deze cijfers kloppen niet. Kijk ze nog even na.'; return; }
+  status.textContent = 'Product zoeken\u2026';
+  const beurt = ++_scanBeurt;
+  let data;
+  try{
+    const res = await fetchWithTimeout(`https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=product_name,product_name_nl,brands,nutriments,serving_quantity,product_quantity_unit`, { credentials:'omit', referrerPolicy:'no-referrer' }, 12000);
+    if(!res.ok && res.status!==404) throw new Error(res.status);
+    data = await res.json();
+  }catch(e){ if(beurt===_scanBeurt) status.textContent = 'Zoeken lukte niet. Probeer het zo nog eens.'; return; }
+  if(beurt!==_scanBeurt) return;
+  const p = data && data.product, n = (p && p.nutriments)||{};
+  const getal = k => n[k]==null || n[k]==='' || isNaN(n[k]) ? null : Number(n[k]);
+  const kcal = getal('energy-kcal_100g') ?? (getal('energy_100g')!=null ? getal('energy_100g')/4.184 : null);
+  const naam = p ? (p.product_name_nl || p.product_name || '').trim() : '';
+  if(!p || !naam || kcal==null){
+    status.innerHTML = `${p && naam ? `${escapeHtml(naam)} staat erin, maar zonder voedingswaarden.` : 'Dit product staat niet in de database.'} <button type="button" class="row-x" id="scanZelf">Zelf invullen</button>`;
+    scanEl('scanZelf').onclick = ()=>{ scanSluit(); if(naam) scanEl('fDesc').value = naam; toggleManual(true); scanEl('fDesc').focus(); };
+    return;
+  }
+  const merk = (p.brands||'').split(',')[0].trim();
+  _scanGevonden = { naam:(merk && !naam.toLowerCase().includes(merk.toLowerCase()) ? `${naam} (${merk})` : naam).slice(0,120),
+    eenheid:p.product_quantity_unit==='ml' ? 'ml' : 'g', kcal, eiwit:getal('proteins_100g')||0, koolh:getal('carbohydrates_100g')||0, vet:getal('fat_100g')||0 };
+  const z = _scanGevonden, portie = Math.round(Number(p.serving_quantity))||100;
+  status.textContent = '';
+  uit.innerHTML = `<div class="scan-naam">${escapeHtml(z.naam)}</div>
+    <div class="meal-meta">Per 100 ${z.eenheid}: ${fmtInt(z.kcal)} kcal, ${fmtMacro(z.eiwit,1)}g eiwit, ${fmtMacro(z.koolh,1)}g koolh., ${fmtMacro(z.vet,1)}g vet</div>
+    <div class="inline-field" style="margin-top:12px;"><input type="number" id="scanAantal" min="1" value="${portie}" aria-label="Hoeveelheid in ${z.eenheid==='ml'?'milliliter':'gram'}"><span class="meal-meta">${z.eenheid}</span></div>
+    <div class="check-row" style="margin-top:12px;"><input type="checkbox" id="scanBewaar"><label for="scanBewaar">Bewaren voor volgende keer</label></div>
+    <button type="button" class="btn-primary" id="scanAdd"></button>`;
+  scanKnop();
+}
+function scanItem(){
+  const z = _scanGevonden, n = Math.max(0, Math.round(Number(scanEl('scanAantal').value)||0)), f = n/100;
+  return { n, desc:`${n}${z.eenheid} ${z.naam}`, mealType:broodMoment(), kcal:Math.round(z.kcal*f), protein:round1(z.eiwit*f), carbs:round1(z.koolh*f), fat:round1(z.vet*f) };
+}
+function scanKnop(){
+  const i = scanItem(), knop = scanEl('scanAdd');
+  knop.disabled = !i.n;
+  knop.textContent = i.n ? `Toevoegen bij ${i.mealType.toLowerCase()}: ${fmtInt(i.kcal)} kcal` : 'Vul een hoeveelheid in';
+}
+function scanSluit(){
+  scanStop();
+  scanEl('cardScan').hidden = true;
+  scanEl('scanBtn').setAttribute('aria-expanded', false);
+  scanEl('scanProduct').innerHTML = ''; scanEl('scanStatus').textContent = ''; scanEl('scanCode').value = '';
+  _scanGevonden = null;
+}
+scanEl('scanBtn').addEventListener('click', ()=>{
+  if(!scanEl('cardScan').hidden){ scanSluit(); return; }
+  scanEl('cardScan').hidden = false;
+  scanEl('scanBtn').setAttribute('aria-expanded', true);
+  scanStart();
+});
+scanEl('scanSluit').addEventListener('click', scanSluit);
+scanEl('scanForm').addEventListener('submit', (e)=>{ e.preventDefault(); scanStop(); scanZoek(scanEl('scanCode').value.replace(/\D/g,'')); });
+scanEl('scanProduct').addEventListener('input', (e)=>{ if(e.target.id==='scanAantal') scanKnop(); });
+scanEl('scanProduct').addEventListener('click', async (e)=>{
+  if(e.target.id!=='scanAdd' || !_scanGevonden) return;
+  if(!currentOwner()){ scanEl('quickAddStatus').innerHTML = '<span class="status-err">Vul eerst je naam in bij Meer > Team.</span>'; return; }
+  const { n, ...item } = scanItem(), bewaar = scanEl('scanBewaar').checked;
+  if(!n) return;
+  e.target.disabled = true;
+  if(await vsVoegToe([item], `${item.desc} toegevoegd bij ${item.mealType.toLowerCase()}.`)){
+    scanSluit();
+    if(bewaar) addCustomQuickAdd(item);
+  } else e.target.disabled = false;
+});
+// De camera mag niet blijven draaien als je de app wegzet.
+document.addEventListener('visibilitychange', ()=>{ if(document.hidden && _scanStream){ scanStop(); scanEl('scanStatus').textContent = 'Scannen gestopt. Tik op Sluiten en open de scanner opnieuw.'; } });
 document.getElementById('openBrood').addEventListener('click', (e)=>{
   const card = document.getElementById('cardBrood');
   card.hidden = !card.hidden;
@@ -6194,6 +6368,152 @@ document.getElementById('etenVoorstel').addEventListener('click', async e=>{
 });
 
 // ---- Dagcheck: dezelfde doelen als de avondcheck, alleen voor Nando ----
+// ---- Koolhydraten rond een lange of zware training ----
+// Richtlijn: 7 g per kg op de dag voor een lange duurloop, 6 g voor een zware of
+// dubbele dag, 1,5 g per kg bij het ontbijt. Een gel per 30 minuten vanaf 75 minuten.
+function trainingZwaarte(t){
+  const km = Number(t && t.estimated_distance_km)||0, tekst = ((t && t.description)||'').toLowerCase();
+  if(!km) return null;
+  const dubbel = /dubbele/.test(tekst);
+  const hard = /drempel|interval|marathontempo|tempoblok|wedstrijd|progressief/.test(tekst.replace(/zonder tempoblok\w*/g, ''));
+  if(!dubbel && km>=18) return { naam:'een lange duurloop', gram:7, km, gels:Math.max(0, Math.floor((km*4.85-10)/30)) };
+  if(hard) return { naam:'een zware training', gram:6, km, gels:0 };
+  if(dubbel && km>=18) return { naam:'een dubbele trainingsdag', gram:6, km, gels:0 };
+  return null;
+}
+async function renderKoolhydratenPlan(owner, dateStr, totals, kg, training){
+  const el = document.getElementById('koolhPlan');
+  const volgende = new Date(dateStr+'T12:00'); volgende.setDate(volgende.getDate()+1);
+  const [nu, straks] = kg && dateStr>=fmtDate(new Date()) ? await Promise.all([loadPlannedTrainingForDate(owner, dateStr), loadPlannedTrainingForDate(owner, fmtDate(volgende))]) : [];
+  if(fmtDate(state.currentDate)!==dateStr) return;
+  const vandaag = trainingZwaarte(nu), morgen = trainingZwaarte(straks);
+  const gelopen = ((training && training.activities)||[]).reduce((s,a)=>s+(a.type==='hardlopen' ? Number(a.km)||0 : 0),0);
+  const delen = [];
+  const gelRegel = z => z.gels ? `<li>Neem ${z.gels} ${z.gels===1?'gel':'gels'} mee, 1 per 30 minuten. Mik op 60 tot 90 g koolhydraten per uur.</li>` : '';
+  const kmTekst = z => `${fmtMacro(z.km,1)} km`;
+  if(vandaag && gelopen < vandaag.km*0.6){
+    delen.push(`<b>Vandaag ${vandaag.naam}: ${kmTekst(vandaag)}</b><ul><li>Eet 2 tot 3 uur vooraf ongeveer ${Math.round(kg*1.5/5)*5} g koolhydraten.</li>${gelRegel(vandaag)}</ul>`);
+  }
+  if(morgen){
+    const doel = Math.round(kg*morgen.gram/10)*10, nog = Math.round(doel-(totals.carbs||0));
+    delen.push(`<b>Morgen ${morgen.naam}: ${kmTekst(morgen)}</b><ul><li>Vandaag ${doel} g koolhydraten, ${nog>0 ? `nog ${nog} g` : 'dat heb je gehaald'}.</li><li>Morgen 2 tot 3 uur vooraf ongeveer ${Math.round(kg*1.5/5)*5} g.</li>${gelRegel(morgen)}</ul>`);
+  }
+  el.innerHTML = delen.join('');
+  el.hidden = !delen.length;
+}
+// ---- Weekoverzicht: op zondag deze week, op maandag de week ervoor ----
+async function renderWeekoverzicht(owner, dateStr){
+  const card = document.getElementById('cardWeek'), d = new Date(dateStr+'T12:00'), dag = d.getDay();
+  if(owner!=='Nando' || dag>1 || dateStr>fmtDate(new Date())){ card.hidden = true; return; }
+  const zo = new Date(d); if(dag===1) zo.setDate(zo.getDate()-1);
+  const plus = n => { const x = new Date(zo); x.setDate(x.getDate()+n); return fmtDate(x); };
+  const van = plus(-6), tot = plus(0), vorigVan = plus(-13), vierVan = plus(-34);
+  const [t, g, w, m] = await Promise.all([
+    supabaseClient.from('training').select('training_date, activity_type, km, avg_heartrate, zwaarte:raw->>directWorkoutRpe').eq('owner', owner).gte('training_date', vierVan).lte('training_date', tot).gt('km', 0),
+    supabaseClient.from('garmin_metrics').select('metric_date, sleep_score').eq('owner', owner).gte('metric_date', van).lte('metric_date', tot),
+    supabaseClient.from('weight').select('weight_date, kg').eq('owner', owner).gte('weight_date', vorigVan).lte('weight_date', tot),
+    supabaseClient.from('meals').select('meal_date, kcal, protein').eq('owner', owner).gte('meal_date', van).lte('meal_date', tot)
+  ]);
+  if(fmtDate(state.currentDate)!==dateStr) return;
+  if(t.error || g.error || w.error || m.error){ card.hidden = true; return; }
+  const gem = l => l.length ? l.reduce((a,b)=>a+b,0)/l.length : null;
+  const runs = (t.data||[]).filter(r=>r.activity_type==='hardlopen');
+  const som = l => l.reduce((a,r)=>a+Number(r.km),0);
+  const week = runs.filter(r=>r.training_date>=van), km = som(week), gemKm = som(runs.filter(r=>r.training_date<van))/4;
+  const vorigeKm = som(runs.filter(r=>r.training_date>=vorigVan && r.training_date<van));
+  const metHr = week.filter(r=>r.avg_heartrate!=null), kmHr = som(metHr);
+  const rustig = kmHr ? Math.round(som(metHr.filter(r=>Number(r.avg_heartrate)<=141))/kmHr*100) : null;
+  const slaap = gem((g.data||[]).filter(r=>r.sleep_score!=null).map(r=>Number(r.sleep_score)));
+  // Middelste waarde: een losse uitschieter op de weegschaal telt dan niet mee.
+  const kgs = l => { const k = l.map(r=>Number(r.kg)).filter(Boolean).sort((a,b)=>a-b), h = k.length>>1; return k.length ? (k.length%2 ? k[h] : (k[h-1]+k[h])/2) : null; };
+  const kg = kgs((w.data||[]).filter(r=>r.weight_date>=van)), kgVorig = kgs((w.data||[]).filter(r=>r.weight_date<van));
+  const dagen = {};
+  (m.data||[]).forEach(r=>{ const x = dagen[r.meal_date] || (dagen[r.meal_date] = { kcal:0, eiwit:0 }); x.kcal += Number(r.kcal)||0; x.eiwit += Number(r.protein)||0; });
+  const compleet = Object.values(dagen).filter(x=>x.kcal>=1500), eiwit = compleet.length>=3 ? gem(compleet.map(x=>x.eiwit)) : null;
+  const zwaarte = gem(week.map(r=>Number(r.zwaarte)).filter(Boolean));
+  if(!km && slaap==null && kg==null){ card.hidden = true; return; }
+  const verschil = kg!=null && kgVorig!=null ? kg-kgVorig : null;
+  // Een aandachtspunt: het eerste dat duidelijk buiten je doel valt.
+  let punt;
+  if(gemKm>20 && km>gemKm*1.3) punt = `Je liep ${Math.round((km/gemKm-1)*100)}% meer dan gemiddeld in de 4 weken ervoor. Houd de komende week gelijk of iets lager.`;
+  else if(rustig!=null && rustig<70) punt = `Loop meer kilometers rustig: ${rustig}% bleef gemiddeld onder hartslag 142, je doel is 80%.`;
+  else if(verschil!=null && verschil<-0.8) punt = `Je bent ${fmtMacro(-verschil,1)} kg lichter dan de week ervoor. Eet iets meer op je zware dagen.`;
+  else if(slaap!=null && slaap<75) punt = `Je slaapscore was gemiddeld ${Math.round(slaap)}, je doel is 75. Ga een paar avonden eerder naar bed.`;
+  else if(compleet.length<4) punt = `Je eten is ${compleet.length} van de 7 dagen compleet gelogd. Met 5 dagen kloppen je kcal en eiwit pas echt.`;
+  else if(eiwit!=null && eiwit<100) punt = `Je at gemiddeld ${Math.round(eiwit)} g eiwit, je doel is minstens 100 g.`;
+  else if(rustig!=null && rustig<80) punt = `Bijna goed verdeeld: ${rustig}% rustig, je doel is 80%.`;
+  else punt = 'Alles ligt op koers. Houd dit ritme vast.';
+  const rij = (n,v,meta,ok) => `<div class="stat-row"><span class="stat-label">${n}<span class="meal-meta" style="display:block;">${meta}</span></span><span class="stat-val${ok?' st-ok':''}">${v}</span></div>`;
+  card.innerHTML = `<div class="card-head"><h3>${dag===0 ? 'Je week' : 'Vorige week'}</h3><span class="meal-meta">${vsDagLabel(van)} tot ${vsDagLabel(tot)}</span></div>`
+    + rij('Kilometers', `${fmtMacro(km,1)} km`, `${fmtMacro(vorigeKm,1)} km de week ervoor`)
+    + (rustig==null ? '' : rij('Rustig gelopen', rustig+'%', 'Doel: 80%', rustig>=80))
+    + (zwaarte==null ? '' : rij('Zwaarte', fmtMacro(zwaarte/10,1), 'Jouw cijfer in Garmin, van 1 tot 10'))
+    + (slaap==null ? '' : rij('Slaapscore', Math.round(slaap), 'Doel: 75', slaap>=75))
+    + (kg==null ? '' : rij('Gewicht', `${fmtMacro(kg,1)} kg`, verschil==null ? 'Middelste meting' : `${verschil>0.05?'+':''}${fmtMacro(verschil,1)} kg met de week ervoor`))
+    + rij('Eiwit', eiwit==null ? '\u2013' : `${Math.round(eiwit)} g`, eiwit==null ? `${compleet.length} van 7 dagen compleet gelogd` : `Per dag, over ${compleet.length} complete dagen`, eiwit!=null && eiwit>=100 && eiwit<=130)
+    + `<p class="week-punt"><b>Voor ${dag===0 ? 'komende' : 'deze'} week</b>${punt}</p>`;
+  card.hidden = false;
+}
+// ---- Marathonprognose ----
+// Per week een rechte lijn door snelheid en hartslag van de buitenruns van de
+// laatste 6 weken; de prognose is het tempo bij marathonhartslag.
+const MARATHON_HARTSLAG = 158; // ongeveer 4% onder de hartslag van de halve in Assen (165)
+let _progRuns = null, _progTijd = 0;
+function marathonPrognose(runs, eind){
+  const van = new Date(eind+'T12:00'); van.setDate(van.getDate()-42);
+  const l = runs.filter(r=>r.d<=eind && r.d>fmtDate(van)), n = l.length;
+  if(n<10 || Math.max(...l.map(r=>r.hr))<145) return null;
+  const mx = l.reduce((a,r)=>a+r.hr,0)/n, my = l.reduce((a,r)=>a+r.v,0)/n;
+  const sxx = l.reduce((a,r)=>a+(r.hr-mx)**2,0), b = l.reduce((a,r)=>a+(r.hr-mx)*(r.v-my),0)/sxx;
+  if(!(b>0)) return null;
+  const rest = Math.sqrt(l.reduce((a,r)=>a+(r.v-my-b*(r.hr-mx))**2,0)/(n-2));
+  const v = my+b*(MARATHON_HARTSLAG-mx), fout = 2*rest*Math.sqrt(1/n+(MARATHON_HARTSLAG-mx)**2/sxx);
+  return { sec:42195/v, marge:Math.max(180, 42195/(v-fout)-42195/v), n };
+}
+function uurMin(sec){ const m = Math.round(sec/60); return `${Math.floor(m/60)}:${String(m%60).padStart(2,'0')}`; }
+async function renderPrognose(ververs){
+  const card = document.getElementById('cardPrognose'), owner = currentOwner(), nu = fmtDate(new Date());
+  if(owner!=='Nando'){ card.hidden = true; return; }
+  if(ververs || !_progRuns || Date.now()-_progTijd > 5*60000){
+    const van = new Date(); van.setDate(van.getDate()-42-77);
+    const [t, r] = await Promise.all([
+      supabaseClient.from('training').select('training_date, activity_type, km, duration_minutes, avg_heartrate, soort:raw->activityType->>typeKey').eq('owner', owner).gte('training_date', fmtDate(van)).gte('km', 8),
+      supabaseClient.from('race_goals').select('race_name, race_date, target_time_seconds').eq('owner', owner).gte('race_date', nu).order('race_date', { ascending:true })
+    ]);
+    if(t.error || r.error){ if(!_progRuns) card.hidden = true; return; }
+    _progRuns = { runs:(t.data||[]).filter(x=>x.activity_type==='hardlopen' && x.soort!=='treadmill_running' && Number(x.avg_heartrate)>=105 && Number(x.duration_minutes)>0)
+      .map(x=>({ d:x.training_date, hr:Number(x.avg_heartrate), v:Number(x.km)*1000/(Number(x.duration_minutes)*60) })).filter(x=>x.v>2.7 && x.v<5),
+      race:(r.data||[]).find(x=>/marathon/i.test(x.race_name) && !/halve/i.test(x.race_name)) };
+    _progTijd = Date.now();
+  }
+  const { runs, race } = _progRuns, punten = [];
+  for(let i=11;i>=0;i--){
+    const d = new Date(); d.setDate(d.getDate()-7*i);
+    const p = marathonPrognose(runs, fmtDate(d));
+    if(p) punten.push({ ...p, d:fmtDate(d) });
+  }
+  const laatst = punten[punten.length-1];
+  if(!race || !laatst || laatst.d!==nu){ card.hidden = true; return; }
+  const doel = Number(race.target_time_seconds)||null, vier = punten.find(p=>p.d===fmtDate(new Date(Date.now()-28*864e5)));
+  const verschil = doel ? Math.round((laatst.sec-doel)/60) : null, trend = vier ? Math.round((laatst.sec-vier.sec)/60) : null;
+  const doelTekst = verschil==null ? '' : verschil>0 ? `${verschil} min boven je doel` : verschil<0 ? `${-verschil} min onder je doel` : 'Precies op je doel';
+  // Lijn: hoger is sneller, zodat omhoog altijd beter is.
+  const B = 340, H = 120, alle = punten.map(p=>p.sec).concat(doel||[]), lo = Math.min(...alle)-60, hi = Math.max(...alle)+60;
+  const x = i => punten.length>1 ? 4+i*(B-50)/(punten.length-1) : 4, y = sec => 8+(sec-lo)/(hi-lo)*(H-16);
+  const eindY = y(laatst.sec), doelY = doel ? y(doel) : null;
+  card.innerHTML = `<h3>Marathonprognose</h3>
+    <div class="trend-now"><span class="cijfer" style="white-space:nowrap">${uurMin(laatst.sec)}<small>uur</small></span>
+      <p>${doel ? `<b>Doel ${uurMin(doel)}</b>${doelTekst}` : ''}</p></div>
+    ${punten.length>1 ? `<svg class="prog-lijn" viewBox="0 0 ${B} ${H+18}" role="img" aria-label="Prognose per week: ${punten.map(p=>uurMin(p.sec)).join(', ')}">
+      ${doel ? `<line x1="4" x2="${B-46}" y1="${doelY}" y2="${doelY}" stroke="var(--ink-soft)" stroke-dasharray="4 4"/>${Math.abs(doelY-eindY)>13 ? `<text x="${B-40}" y="${doelY+4}">doel</text>` : ''}` : ''}
+      <polyline points="${punten.map((p,i)=>`${x(i).toFixed(1)},${y(p.sec).toFixed(1)}`).join(' ')}" fill="none" stroke="var(--accent-ink)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+      <circle cx="${x(punten.length-1)}" cy="${eindY}" r="4.5" fill="var(--accent-ink)"/>
+      <text x="${B-40}" y="${eindY+4}" style="fill:var(--ink);font-weight:700">${uurMin(laatst.sec)}</text>
+      <text x="4" y="${H+14}">${vsDagLabel(punten[0].d)}</text><text x="${B-46}" y="${H+14}" text-anchor="end">vandaag</text></svg>` : ''}
+    <div class="meal-meta">${trend==null ? '' : trend===0 ? 'Gelijk aan 4 weken geleden. ' : `${Math.abs(trend)} min ${trend<0?'sneller':'langzamer'} dan 4 weken geleden. `}Marge: ${uurMin(laatst.sec-laatst.marge)} tot ${uurMin(laatst.sec+laatst.marge)}.</div>
+    <details><summary class="more-summary">Hoe is dit berekend?</summary><p class="meal-meta">Uit je ${laatst.n} buitenruns vanaf 8 km van de laatste 6 weken: hoe snel je loopt bij elke hartslag, doorgetrokken naar hartslag ${MARATHON_HARTSLAG}. Dat is ongeveer 4% lager dan in je halve marathon in Assen. Wind, warmte, vermoeidheid en taperen tellen niet mee.</p></details>`;
+  card.hidden = false;
+}
 async function renderDagcheck(owner, dateStr, totals, gewogen){
   const card = document.getElementById('cardDagcheck'), vandaag = fmtDate(new Date());
   if(owner!=='Nando' || dateStr>vandaag){ card.hidden = true; return; }

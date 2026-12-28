@@ -218,6 +218,11 @@ class PersonalApiClient:
         # alle planned_trainings-rijen actief wegstrepen.
         raise NotImplementedError("Geplande trainingen (calendar-service) bestaan niet in de Personal API")
 
+    def get_activity(self, activity_id):
+        # Details van een losse activiteit, voor het cijfer en gevoel dat je na
+        # een run op je horloge invult (staat niet in de activiteitenlijst).
+        return self._get(f"/activity-service/activity/{activity_id}")
+
     def get_activity_splits(self, activity_id):
         # Bevestigd GEEN endpoint op de Personal API (personal.connectapi.
         # garmin.com) -- 20 dec 2026 geprobeerd op het pad dat de onofficiele
@@ -547,6 +552,54 @@ def sync_planned_trainings(garmin, owner, today, window_days=14):
         })
     upsert_planned_trainings(owner, rows)
     print(f"  Geplande trainingen (Garmin-agenda): {len(rows)} dag(en) met training, {cleared} dag(en) leeggemaakt.")
+
+
+FEEL_KEYS = ("directWorkoutRpe", "directWorkoutFeel")
+
+
+def load_known_feel(owner, start):
+    """Al eerder opgehaald cijfer/gevoel per activityId, want elke sync
+    vervangt de trainingsrijen en zou deze waarden anders weggooien."""
+    resp = requests.get(
+        f"{SUPABASE_URL}/rest/v1/training",
+        headers=supabase_headers(),
+        params={
+            "owner": f"eq.{owner}",
+            "training_date": f"gte.{start.isoformat()}",
+            "select": "id:raw->>activityId,rpe:raw->directWorkoutRpe,feel:raw->directWorkoutFeel",
+        },
+        timeout=15,
+    )
+    resp.raise_for_status()
+    return {
+        r["id"]: {k: v for k, v in zip(FEEL_KEYS, (r["rpe"], r["feel"])) if v is not None}
+        for r in resp.json() if r.get("id")
+    }
+
+
+def add_feel(garmin, act, known, today):
+    """Zet cijfer (10-100) en gevoel (0-100) op de activiteit. Vraagt de
+    details alleen op voor recente activiteiten zonder cijfer. Geeft False
+    terug als Garmin de details weigert, zodat de rest niet ook faalt."""
+    activity_id = str(act.get("activityId") or "")
+    if not activity_id:
+        return True
+    if known.get(activity_id):
+        act.update(known[activity_id])
+        return True
+    start = (act.get("startTimeLocal") or "")[:10]
+    if start < (today - timedelta(days=2)).isoformat():
+        return True
+    try:
+        detail = garmin.get_activity(activity_id) or {}
+    except Exception as e:  # noqa: BLE001 -- extraatje, mag de sync nooit stoppen
+        print(f"  Gevoel na training ophalen mislukt: {type(e).__name__}")
+        return False
+    summary = detail.get("summaryDTO") or detail
+    found = {k: summary[k] for k in FEEL_KEYS if summary.get(k) is not None}
+    act.update(found)
+    print(f"  Gevoel na training {start}: {'gevonden' if found else 'niet ingevuld of niet meegestuurd'}")
+    return True
 
 
 def replace_training_for_date(owner, date_str, rows):
@@ -935,6 +988,9 @@ def main():
 
     activities = safe(garmin.get_activities_by_date, week_start.isoformat(), today.isoformat())
     activities_by_date = {}
+    known_feel = safe(load_known_feel, owner, week_start)
+    # Zonder de bekende waarden liever alles opnieuw opvragen dan niets.
+    known_feel, feel_ok = known_feel or {}, True
     if isinstance(activities, list):
         for act in activities:
             start_local = act.get("startTimeLocal") or act.get("startTimeGMT")
@@ -954,6 +1010,8 @@ def main():
             # sync laat crashen; de activiteit zelf blijft dan gewoon zonder
             # "laps" in raw, net als voorheen.
             activity_id = act.get("activityId")
+            if feel_ok or known_feel.get(str(activity_id)):
+                feel_ok = add_feel(garmin, act, known_feel, today) and feel_ok
             if activity_id and activity_type not in ("strength_training", "fitness_equipment", "indoor_cardio"):
                 laps = safe(garmin.get_activity_splits, activity_id)
                 if laps is not None:
