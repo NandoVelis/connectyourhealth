@@ -321,6 +321,13 @@
   .qa-info{flex:1;min-width:0;min-height:58px;padding:9px 0;display:flex;flex-direction:column;justify-content:center;cursor:pointer;}
   .qa-row:not(.open) .qa-info .meal-meta{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .qa-row:not(.open) .qa-extra{display:none;}
+  .brood-rij{display:flex;align-items:center;gap:8px;min-height:56px;border-bottom:1px solid var(--line);}
+  .brood-rij>span:first-child{flex:1;min-width:0;}
+  .brood-rij .meal-meta{display:block;}
+  .brood-rij output{min-width:24px;text-align:center;font-size:20px;font-weight:700;}
+  .brood-rij .qa-add:disabled{opacity:.35;}
+  #broodLijst h4{margin:14px 0 2px;font-size:14px;}
+  #broodAdd{margin-top:16px;width:100%;}
   .qa-add{
     width:44px;height:44px;border-radius:50%;border:none;flex-shrink:0;cursor:pointer;
     background:var(--amber-soft);color:var(--accent-ink);font-size:24px;font-weight:500;line-height:1;padding:0;
@@ -884,6 +891,11 @@
       </div>
       <button class="btn-primary" id="saveMeal">Opslaan</button>
       <div class="status-msg" id="saveStatus"></div>
+    </div>
+    <button type="button" class="more-summary manual-toggle" id="openBrood" aria-expanded="false" aria-controls="cardBrood">Broodjes en beleg</button>
+    <div class="card" id="cardBrood" hidden>
+      <div id="broodLijst"></div>
+      <button type="button" class="btn-primary" id="broodAdd" disabled>Kies een broodje of beleg</button>
     </div>
     <div class="card" id="cardQuickAdd">
       <input type="search" id="qaSearch" placeholder="Zoek, bijvoorbeeld kwark" aria-label="Zoek in Snel toevoegen" autocomplete="off">
@@ -6075,7 +6087,74 @@ async function vsVoegToe(items, tekst){
   status.textContent = tekst;
   triggerGarminSyncIfDue();
   renderDashboard();
+  return true;
 }
+// ---- Broodjes en beleg: los te combineren, elk onderdeel wordt een eigen regel ----
+// Waarden per stuk: kcal, eiwit, koolhydraten, vet.
+const BROOD = {
+  Broodjes: [
+    ['volkoren broodje',120,5,24,1.5],
+    ['Jumbo Kaiserbroodje',130,4.2,26.4,0.6],
+    ['volkoren pistolet',197,6.5,32.8,2.8],
+    ['volkoren meergranenbol',257,14,36,4.6],
+    ['volkoren wrap',173,5.9,28.4,2.9]
+  ],
+  Beleg: [
+    ['plakje kipfilet',20,3,0,0.5],
+    ['gekookt ei',78,6,1,5],
+    ['plakje kaas 30+',58,6,0,3.8],
+    ['cottage cheese (50g)',49,5.5,1.5,2.3],
+    ['pindakaas (15g)',95,3.5,2,8],
+    ['appelstroop',55,0.6,12.6,0]
+  ]
+};
+const _broodAantal = {};
+function broodMoment(){ const g = _qaGroup || defaultQaGroup(); return g==='Drinken' ? 'Lunch' : g; }
+function tekenBrood(){
+  const alles = Object.values(BROOD).flat();
+  document.getElementById('broodLijst').innerHTML = Object.entries(BROOD).map(([kop,lijst])=>`<h4>${kop}</h4>` + lijst.map(([naam,kcal])=>{
+    const n = _broodAantal[naam]||0, label = naam.charAt(0).toUpperCase()+naam.slice(1);
+    return `<div class="brood-rij"><span>${label}<span class="meal-meta">${kcal} kcal</span></span>
+      <button type="button" class="qa-add" data-brood="${naam}" data-stap="-1" aria-label="${label}: 1 minder"${n?'':' disabled'}>\u2212</button>
+      <output aria-label="${label}: aantal">${n}</output>
+      <button type="button" class="qa-add" data-brood="${naam}" data-stap="1" aria-label="${label}: 1 meer">+</button></div>`;
+  }).join('')).join('');
+  const kcal = alles.reduce((t,b)=>t+b[1]*(_broodAantal[b[0]]||0),0), knop = document.getElementById('broodAdd');
+  knop.disabled = !kcal;
+  knop.textContent = kcal ? `Toevoegen bij ${broodMoment().toLowerCase()}: ${fmtInt(kcal)} kcal` : 'Kies een broodje of beleg';
+}
+document.getElementById('openBrood').addEventListener('click', (e)=>{
+  const card = document.getElementById('cardBrood');
+  card.hidden = !card.hidden;
+  e.currentTarget.setAttribute('aria-expanded', !card.hidden);
+  if(!card.hidden) tekenBrood();
+});
+document.getElementById('broodLijst').addEventListener('click', (e)=>{
+  const b = e.target.closest('[data-brood]');
+  if(!b) return;
+  const { brood, stap } = b.dataset;
+  _broodAantal[brood] = Math.max(0, (_broodAantal[brood]||0) + Number(stap));
+  tekenBrood();
+  // De lijst is opnieuw getekend: houd de focus op dezelfde knop.
+  const zelfde = [...document.querySelectorAll('#broodLijst [data-brood]')].filter(k=>k.dataset.brood===brood);
+  (zelfde.find(k=>k.dataset.stap===stap && !k.disabled) || zelfde[1]).focus({ preventScroll:true });
+});
+document.getElementById('broodAdd').addEventListener('click', async (e)=>{
+  if(!currentOwner()){
+    document.getElementById('quickAddStatus').innerHTML = '<span class="status-err">Vul eerst je naam in bij Meer > Team.</span>';
+    return;
+  }
+  const moment = broodMoment();
+  const items = Object.values(BROOD).flat().filter(b=>_broodAantal[b[0]]).map(([naam,kcal,eiwit,koolh,vet])=>{
+    const n = _broodAantal[naam];
+    return { desc:`${n}x ${naam}`, mealType:moment, kcal:kcal*n, protein:eiwit*n, carbs:koolh*n, fat:vet*n };
+  });
+  if(!items.length) return;
+  e.currentTarget.disabled = true;
+  const gelukt = await vsVoegToe(items, `${items.map(i=>i.desc).join(', ')} toegevoegd bij ${moment.toLowerCase()}.`);
+  if(gelukt) Object.keys(_broodAantal).forEach(k=>delete _broodAantal[k]);
+  tekenBrood();
+});
 document.getElementById('etenVoorstel').addEventListener('click', async e=>{
   const b = e.target.closest('button');
   if(!b || b.disabled) return;
@@ -6542,6 +6621,7 @@ function applyQaView(){
   document.getElementById('qaNone').hidden = !none;
   if(none) document.getElementById('qaNoneText').textContent = `Niets gevonden voor "${document.getElementById('qaSearch').value.trim()}".`;
   tekenVoorstel();
+  if(!document.getElementById('cardBrood').hidden) tekenBrood();
   document.getElementById('qaChips').innerHTML = QA_GROUPS.map(g=>
     `<button type="button" class="chip${!q && g===active ? ' active' : ''}" data-group="${g}" aria-pressed="${!q && g===active}">${g}</button>`).join('');
 }
