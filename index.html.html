@@ -3986,6 +3986,12 @@ function planTekst(w){
 }
 /* plan:end */
 const planStappen = l => l.blokken.length<2 && !(l.blokken[0].keer>1) ? '' : l.blokken.map(b=>blokTekst(b)+(b.keer>1 && b.pauze ? ` (${b.pauze<1 ? Math.round(b.pauze*1000)+' m' : planKmTekst(b.pauze)+' km'} rustig ertussen)` : '')).join(', ');
+// Weekdoel uit de trainingen zelf: de langste dag en daarnaast elk tempoblok.
+function weekDoelTekst(rijen){
+  const lang = rijen.reduce((a,r)=>Number(r.estimated_distance_km)>Number(a.estimated_distance_km) ? r : a);
+  const tempo = rijen.filter(r=>r!==lang).flatMap(r=>(r.workout||[]).flatMap(l=>l.blokken)).filter(b=>b.soort!=='rustig' && b.soort!=='versnelling').map(blokTekst);
+  return [`Lang ${lang.workout && lang.workout.length===1 ? loopTekst({ blokken:lang.workout[0].blokken }) : `${planKmTekst(Number(lang.estimated_distance_km))} km`}`, ...tempo].join('; ');
+}
 const _plan = { rijen:{}, datum:null, werk:null, fout:'', heel:false };
 
 function stuurPlanNaarGarmin(){
@@ -4216,6 +4222,14 @@ async function renderTrainingAgenda(owner){
       const rows = data.filter(r => r.training_date >= block.start && r.training_date <= block.end);
       if(!rows.length && (!block.goal || _plan.heel)) return '';
       const plannedTotal = rows.reduce((s,r)=> s + (Number(r.estimated_distance_km) || 0), 0);
+      // Verwacht weektotaal: gelopen dagen tellen echt mee, de rest volgens het
+      // schema. Zo schuift het mee zodra een training is aangepast.
+      const gelopen = d => (actualByDate[d] && actualByDate[d].km) || 0;
+      const weekTotal = rows.reduce((s,r)=>{
+        const plan = Number(r.estimated_distance_km) || 0, echt = gelopen(r.training_date);
+        return s + (r.training_date<todayStr ? echt : Math.max(plan, echt));
+      }, 0);
+      const doel = rows.some(r=>r.herstel && r.herstel.eigen) ? weekDoelTekst(rows) : block.goal;
       const actualTotal = rows.reduce((s,r)=> s + ((actualByDate[r.training_date] && actualByDate[r.training_date].km) || 0), 0);
       const startD = new Date(block.start + 'T00:00:00');
       const endD = new Date(block.end + 'T00:00:00');
@@ -4226,8 +4240,8 @@ async function renderTrainingAgenda(owner){
       const isCurrentWeek = todayStr >= block.start && todayStr <= block.end;
       return `
       <details class="week" data-week="${block.start}" ${(eerder ? openWeken.has(block.start) : isCurrentWeek) ? 'open' : ''}>
-        <summary class="more-summary"><span><span class="week-name">${isCurrentWeek ? 'Deze week' : 'Week ' + weekLabel}</span><span class="meal-meta" style="display:block;">${block.start>todayStr ? `${String(fmtKm(plannedTotal)).replace('.',',')} km gepland` : `${String(fmtKm(actualTotal)).replace('.',',')} van ${String(fmtKm(block.target || plannedTotal)).replace('.',',')} km gedaan`}</span></span></summary>
-        ${block.goal ? `<div class="week-goal">${escapeHtml(block.goal)}</div>` : ''}
+        <summary class="more-summary"><span><span class="week-name">${isCurrentWeek ? 'Deze week' : 'Week ' + weekLabel}</span><span class="meal-meta" style="display:block;">${block.start>todayStr ? `${String(fmtKm(plannedTotal)).replace('.',',')} km gepland` : `${String(fmtKm(actualTotal)).replace('.',',')} van ${String(fmtKm(weekTotal)).replace('.',',')} km gedaan`}</span></span></summary>
+        ${doel ? `<div class="week-goal">${escapeHtml(doel)}</div>` : ''}
         ${rows.map(row=>{
           const d = new Date(row.training_date + 'T00:00:00');
           const actual = actualByDate[row.training_date];
