@@ -4570,13 +4570,13 @@ function lstKaart(r){
   }).join('');
   const punten = (r.takeaways || []).map(t => '<li>' + escapeHtml(t) + '</li>').join('');
   return '<article class="lst-item">'
-    + '<div class="lst-advies ' + (LST_ADVIES[r.advice] ? r.advice : '') + '">' + (LST_ADVIES[r.advice] || 'Nog geen samenvatting') + '</div>'
+    + '<div class="lst-advies ' + (LST_ADVIES[r.advice] ? r.advice : '') + '">' + (LST_ADVIES[r.advice] || (r.transcript_source ? 'Nog geen samenvatting' : 'Tekst wordt opgehaald')) + '</div>'
     + '<h4>' + escapeHtml(r.title) + '</h4><div class="lst-meta">' + escapeHtml(meta) + '</div>'
     + (r.reason ? '<p>' + escapeHtml(r.reason) + '</p>' : '')
     + (parts ? '<h5>Deze stukken</h5><ul>' + parts + '</ul>' : '')
     + (r.summary ? '<details><summary class="more-summary">Samenvatting</summary><p>' + escapeHtml(r.summary) + '</p>' + (punten ? '<h5>Uitkomsten</h5><ul>' + punten + '</ul>' : '') + '</details>' : '')
     + '<div class="lst-acties">'
-    + (r.summary ? '' : '<button type="button" class="btn-primary" data-lst-vat="' + r.id + '">Vat samen</button>')
+    + (r.summary || !r.transcript_source ? '' : '<button type="button" class="btn-primary" data-lst-vat="' + r.id + '">Vat samen</button>')
     + (href ? '<a class="btn-secondary" href="' + href + '" target="_blank" rel="noopener">' + (r.url ? 'Bekijk' : 'Luister') + '</a>' : '')
     + '<button type="button" class="btn-secondary" data-lst-klaar="' + r.id + '" data-aan="' + (r.done_at ? '' : '1') + '">' + (r.done_at ? 'Zet terug' : 'Klaar') + '</button>'
     + '</div></article>';
@@ -4584,8 +4584,8 @@ function lstKaart(r){
 async function renderLuisteren(){
   const el = document.getElementById('lstList');
   const { data, error } = await supabaseClient.from('podcast_episodes')
-    .select('id,show,title,published_at,duration_seconds,url,audio_url,summary,advice,reason,takeaways,parts,done_at,created_at')
-    .order('created_at', { ascending:false }).limit(100);
+    .select('id,show,title,published_at,duration_seconds,url,audio_url,summary,advice,reason,takeaways,parts,done_at,created_at,transcript_source')
+    .order('published_at', { ascending:false, nullsFirst:true }).limit(100);
   if(error){ el.innerHTML = '<div class="empty">Laden lukte niet. Ververs de app en probeer het opnieuw.</div>'; return; }
   const open = (data || []).filter(r => !r.done_at), klaar = (data || []).filter(r => r.done_at);
   const wasOpen = !!el.querySelector('.lst-klaar[open]');
@@ -4616,6 +4616,19 @@ async function lstVatSamen(body){
     status.textContent = e.name === 'AbortError' || e instanceof TypeError ? 'Geen antwoord gekregen. Ververs zo de lijst of probeer het opnieuw.' : e.message;
     return false;
   }finally{ _lstBezig = false; knop.disabled = false; }
+}
+// Nieuwe podcasts worden 's nachts klaargezet; bij het openen van de tab maakt
+// de app de ontbrekende samenvattingen een voor een. Stopt bij de eerste fout
+// (bv. de gratis limiet); de knop per aflevering blijft dan staan.
+async function openLuisteren(){
+  await renderLuisteren();
+  if(_lstBezig) return;
+  const { data } = await supabaseClient.from('podcast_episodes').select('id')
+    .is('summary', null).is('done_at', null).not('transcript_source', 'is', null)
+    .order('published_at', { ascending:false }).limit(5);
+  for(const r of data || []){
+    if(state.tab !== 'luisteren' || !await lstVatSamen({ id: r.id })) break;
+  }
 }
 document.getElementById('lstForm').addEventListener('submit', async e => {
   e.preventDefault();
@@ -5775,7 +5788,7 @@ const TABS = {
   team:         { titel:'Team',       groep:'meer', terug:true, open:()=>renderAllTeamViews() },
   prestaties:   { titel:'Team', groep:'meer', terug:true, open:()=>renderAllTeamViews() },
   recepten:     { titel:'Recepten',   groep:'meer', terug:true, open:()=>renderRecepten() },
-  luisteren:    { titel:'Luisteren',  groep:'meer', terug:true, open:()=>renderLuisteren() }
+  luisteren:    { titel:'Luisteren',  groep:'meer', terug:true, open:()=>openLuisteren() }
 };
 function showTab(tab, fromHistory){
   const def = TABS[tab];

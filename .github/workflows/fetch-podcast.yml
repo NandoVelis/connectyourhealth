@@ -1,39 +1,64 @@
-name: Podcast ophalen
+name: Podcasts ophalen
 
-# Haalt de tekst van één podcastaflevering op uit een openbare feed en zet die
-# in Supabase (podcast_episodes). Zie scripts/fetch_podcast.py.
+# Haalt elke nacht nieuwe afleveringen op van de podcasts in podcast_shows en
+# zet de tekst klaar voor de tab Luisteren. Zie scripts/fetch_podcast.py.
 on:
+  schedule:
+    - cron: '23 2 * * *'
   workflow_dispatch:
     inputs:
-      feed:
-        description: 'RSS-feed van de podcast (https)'
-        required: true
-        default: 'https://rss.buzzsprout.com/1917060.rss'
-      titel:
-        description: 'Deel van de titel (leeg = nieuwste aflevering)'
+      dagen:
+        description: 'Hoeveel dagen terug zoeken'
         required: false
-        default: ''
+        default: '3'
+      maximum:
+        description: 'Hoeveel afleveringen hooguit'
+        required: false
+        default: '15'
 
 permissions:
   contents: read
 
+concurrency: podcasts-ophalen
+
 jobs:
-  podcast:
+  zoek:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 10
+    outputs:
+      ids: ${{ steps.zoek.outputs.ids }}
     steps:
       - uses: actions/checkout@v5
-
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-
-      - name: Installeer dependencies
-        run: pip install requests faster-whisper
-
-      - name: Aflevering ophalen
+      - run: pip install requests
+      - name: Nieuwe afleveringen zoeken
+        id: zoek
         env:
-          PODCAST_FEED: ${{ inputs.feed }}
-          PODCAST_TITEL: ${{ inputs.titel }}
+          DAGEN: ${{ inputs.dagen }}
+          MAXIMUM: ${{ inputs.maximum }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-        run: python3 scripts/fetch_podcast.py
+        run: python3 scripts/fetch_podcast.py zoek
+
+  tekst:
+    needs: zoek
+    if: needs.zoek.outputs.ids != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        id: ${{ fromJSON(needs.zoek.outputs.ids) }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      # av 17 haalde een optie weg die faster-whisper nog gebruikt.
+      - run: pip install requests faster-whisper 'av<17'
+      - name: Tekst ophalen
+        env:
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: python3 scripts/fetch_podcast.py tekst ${{ matrix.id }}

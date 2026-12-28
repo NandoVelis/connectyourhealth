@@ -1,16 +1,19 @@
-"""Haalt één podcastaflevering op uit een openbare RSS-feed en zet de tekst in
-Supabase (tabel podcast_episodes), zodat er een samenvatting en luisteradvies
-van gemaakt kan worden.
+"""Haalt nieuwe podcastafleveringen op uit openbare RSS-feeds en zet de tekst in
+Supabase (tabel podcast_episodes). In de tab Luisteren maakt de app daar een
+samenvatting en luisteradvies van.
 
 Bewust niet via Spotify: het ontwikkelaarsbeleid daar verbiedt het om inhoud
-door AI te laten verwerken, en transcripties staan niet in de API.
+door AI te laten verwerken, en transcripties zijn er niet op te vragen.
 
-Volgorde: transcriptie uit de feed (<podcast:transcript>); ontbreekt die, dan
-wordt de audio op de runner zelf uitgeschreven met faster-whisper (gratis, geen
-sleutel nodig). De repo is openbaar, dus de tekst zelf komt nooit in de logs.
+  python3 fetch_podcast.py zoek       nieuwe afleveringen van podcast_shows
+                                      (active) klaarzetten; geeft de id's door
+  python3 fetch_podcast.py tekst ID   tekst van één aflevering ophalen
 
-Env: PODCAST_FEED, PODCAST_TITEL (deel van de titel; leeg = nieuwste),
-SUPABASE_SERVICE_ROLE_KEY.
+Tekst komt uit de feed (<podcast:transcript>); ontbreekt die, dan wordt de audio
+op de runner uitgeschreven met faster-whisper (gratis, geen sleutel nodig).
+De repo is openbaar: titels, namen en teksten horen daarom niet in de logs.
+
+Env: SUPABASE_SERVICE_ROLE_KEY, DAGEN (hoe ver terug, standaard 3), MAXIMUM (15).
 """
 import html
 import json
@@ -18,7 +21,9 @@ import os
 import re
 import sys
 import tempfile
+import unicodedata
 import xml.etree.ElementTree as ET
+from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 
 import requests
@@ -88,12 +93,86 @@ def lees_transcript(tekst, soort):
     return schoon(tekst)
 
 
-def kies_aflevering(feed, zoek):
-    items = ET.fromstring(feed).findall("./channel/item")
-    if not zoek:
-        return items[0] if items else None
-    norm = lambda t: re.sub(r"[^a-z0-9]+", " ", (t or "").lower()).strip()
-    return next((i for i in items if norm(zoek) in norm(i.findtext("title"))), None)
+def norm(t):
+    t = unicodedata.normalize("NFKD", t or "").encode("ascii", "ignore").decode().lower()
+    return re.sub(r"[^a-z0-9]+", " ", t).strip()
+
+
+def db(methode, pad, **kw):
+    sleutel = os.environ["SUPABASE_SERVICE_ROLE_KEY"]
+    resp = requests.request(methode, f"{SUPABASE_URL}/rest/v1/{pad}", timeout=60, headers={
+        "apikey": sleutel, "Authorization": f"Bearer {sleutel}", "Prefer": kw.pop("prefer", "return=representation")}, **kw)
+    if resp.status_code >= 300:
+        sys.exit(f"Supabase gaf {resp.status_code}: {resp.text[:300]}")
+    return resp.json() if resp.text else []
+
+
+def zoek_feed(naam, maker):
+    """Feed opzoeken in de openbare podcastgids van Apple. Alleen een exacte naam
+    telt; bij meerdere gelijke namen moet de maker ook kloppen."""
+    resultaten = requests.get("https://itunes.apple.com/search", headers=HEADERS, timeout=30, params={
+        "media": "podcast", "country": "NL", "limit": 25, "term": naam}).json().get("results", [])
+    kern = lambda t: norm(re.sub(r"\b(the|de|podcast)\b", " ", t, flags=re.I))
+    raak = [x for x in resultaten if x.get("feedUrl") and kern(x.get("collectionName", "")) == kern(naam)]
+    if len(raak) > 1:
+        woorden = set(norm(maker).split()) - {"and", "en", "network", "studio"}
+        raak = [x for x in raak if woorden & set(norm(x.get("artistName")).split())]
+    return raak[0]["feedUrl"].replace("http://", "https://", 1) if len(raak) == 1 else None
+
+
+def rij_van(feed_url, show, item):
+    audio, duur = item.find("enclosure"), item.findtext(ITUNES + "duration")
+    audio_url = audio.get("url") if audio is not None else None
+    titel = (item.findtext("title") or "").strip()
+    try:
+        seconden = round(naar_seconden(duur)) if duur else None
+    except ValueError:
+        seconden = None
+    return {
+        "feed_url": feed_url,
+        "guid": (item.findtext("guid") or audio_url or titel).strip(),
+        "show": show,
+        "title": titel,
+        "published_at": parsedate_to_datetime(item.findtext("pubDate")).isoformat(),
+        "duration_seconds": seconden,
+        "audio_url": audio_url,
+        "description": schoon(item.findtext("description")),
+    }
+
+
+def zoek():
+    dagen, maximum = int(os.environ.get("DAGEN") or 3), int(os.environ.get("MAXIMUM") or 15)
+    grens = datetime.now(timezone.utc) - timedelta(days=dagen)
+    shows, mislukt = db("GET", "podcast_shows?active=is.true&order=id"), []
+    for show in shows:
+        try:
+            feed_url = show["feed_url"]
+            if not feed_url:
+                feed_url = zoek_feed(show["name"], show["maker"])
+                if not feed_url:
+                    mislukt.append(show["id"])
+                    continue
+                db("PATCH", f"podcast_shows?id=eq.{show['id']}", json={"feed_url": feed_url})
+            rijen = []
+            for item in ET.fromstring(haal(feed_url).content).findall("./channel/item"):
+                datum = item.findtext("pubDate")
+                if datum and parsedate_to_datetime(datum).astimezone(timezone.utc) >= grens:
+                    rijen.append(rij_van(feed_url, show["name"], item))
+            if rijen:
+                db("POST", "podcast_episodes?on_conflict=feed_url,guid", json=rijen,
+                   prefer="resolution=ignore-duplicates,return=minimal")
+        except Exception as e:
+            print(f"Podcast {show['id']} overgeslagen: {type(e).__name__}")
+            mislukt.append(show["id"])
+    # Ook wat eerder misging krijgt zo een nieuwe kans, tot een week terug.
+    week = (datetime.now(timezone.utc) - timedelta(days=max(dagen, 7))).strftime("%Y-%m-%dT%H:%M:%SZ")
+    open_ = db("GET", "podcast_episodes?transcript_source=is.null&summary=is.null&done_at=is.null&feed_url=neq.youtube"
+                      f"&published_at=gte.{week}&select=id&order=published_at.desc&limit={maximum}")
+    ids = [r["id"] for r in open_]
+    print(f"{len(shows)} podcasts bekeken, {len(ids)} afleveringen te doen, zonder feed of mislukt: {mislukt}")
+    if os.environ.get("GITHUB_OUTPUT"):
+        with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+            f.write(f"ids={json.dumps(ids)}\n")
 
 
 def transcript_uit_feed(item):
@@ -113,7 +192,7 @@ def transcript_uit_feed(item):
 def schrijf_uit(audio_url):
     from faster_whisper import BatchedInferencePipeline, WhisperModel
     with tempfile.NamedTemporaryFile(suffix=".mp3") as f:
-        for stuk in haal(audio_url, stream=True).iter_content(1 << 20):
+        for stuk in haal(audio_url.replace("http://", "https://", 1), stream=True).iter_content(1 << 20):
             f.write(stuk)
         f.flush()
         model = BatchedInferencePipeline(WhisperModel("small", device="cpu", compute_type="int8"))
@@ -121,49 +200,26 @@ def schrijf_uit(audio_url):
         return bundel((s.start, s.text.strip()) for s in segs), f"audio, whisper small ({info.language})"
 
 
-def main():
-    feed_url, zoek = os.environ["PODCAST_FEED"].strip(), os.environ.get("PODCAST_TITEL", "").strip()
-    sleutel = os.environ["SUPABASE_SERVICE_ROLE_KEY"]
-    feed = haal(feed_url).content
-    item = kies_aflevering(feed, zoek)
-    if item is None:
-        titels = [i.findtext("title") for i in ET.fromstring(feed).findall("./channel/item")[:5]]
-        sys.exit(f"Geen aflevering gevonden met {zoek!r}. Nieuwste: {titels}")
-    titel = item.findtext("title").strip()
-    print(f"Gevonden: {titel}")
-
-    audio = item.find("enclosure")
-    audio_url = audio.get("url") if audio is not None else None
-    tekst, bron = transcript_uit_feed(item)
-    if not tekst and audio_url:
+def tekst(id_):
+    rij = db("GET", f"podcast_episodes?id=eq.{int(id_)}&select=feed_url,guid,audio_url")[0]
+    inhoud = bron = None
+    for item in ET.fromstring(haal(rij["feed_url"]).content).findall("./channel/item"):
+        if (item.findtext("guid") or "").strip() == rij["guid"]:
+            inhoud, bron = transcript_uit_feed(item)
+            break
+    if not inhoud and rij["audio_url"]:
         print("Geen transcriptie in de feed, audio wordt uitgeschreven")
-        tekst, bron = schrijf_uit(audio_url)
-    if not tekst:
+        inhoud, bron = schrijf_uit(rij["audio_url"])
+    if not inhoud:
         sys.exit("Geen transcriptie en geen audio beschikbaar")
-
-    duur = item.findtext(ITUNES + "duration")
-    datum = item.findtext("pubDate")
-    rij = {
-        "feed_url": feed_url,
-        "guid": (item.findtext("guid") or audio_url or titel).strip(),
-        "show": (ET.fromstring(feed).findtext("./channel/title") or "").strip(),
-        "title": titel,
-        "published_at": parsedate_to_datetime(datum).isoformat() if datum else None,
-        "duration_seconds": round(naar_seconden(duur)) if duur else None,
-        "audio_url": audio_url,
-        "description": schoon(item.findtext("description")),
-        "transcript": tekst,
-        "transcript_source": bron,
-    }
-    resp = requests.post(
-        f"{SUPABASE_URL}/rest/v1/podcast_episodes?on_conflict=feed_url,guid",
-        headers={"apikey": sleutel, "Authorization": f"Bearer {sleutel}",
-                 "Prefer": "resolution=merge-duplicates,return=minimal"},
-        json=rij, timeout=60)
-    if resp.status_code >= 300:
-        sys.exit(f"Opslaan mislukt ({resp.status_code}): {resp.text[:300]}")
-    print(f"Opgeslagen: {len(tekst.split())} woorden, bron: {bron}")
+    db("PATCH", f"podcast_episodes?id=eq.{int(id_)}", json={"transcript": inhoud, "transcript_source": bron}, prefer="return=minimal")
+    print(f"Opgeslagen: {len(inhoud.split())} woorden, bron: {bron}")
 
 
 if __name__ == "__main__":
-    main()
+    if sys.argv[1:] == ["zoek"]:
+        zoek()
+    elif len(sys.argv) == 3 and sys.argv[1] == "tekst":
+        tekst(sys.argv[2])
+    else:
+        sys.exit(__doc__)
