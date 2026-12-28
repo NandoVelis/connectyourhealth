@@ -586,9 +586,9 @@
   .race-next{display:grid;gap:18px;padding:16px 0 20px;}
   .race-next[hidden]{display:none;}
   .race-rij{display:flex;align-items:center;gap:16px;}
-  .race-next .cijfer{font-size:52px;min-width:76px;}
+  .race-next .cijfer{font-size:52px;flex:0 0 80px;}
   .race-rij > div{border-left:3px solid var(--amber);padding-left:14px;font-weight:700;line-height:1.3;}
-  .race-next small.beter{color:var(--st-ok);} .race-next small.slechter{color:var(--fout);}
+  .race-next small.beter{color:var(--st-ok);} .race-next small.slechter{color:var(--fout);} .race-next small.gelijk{color:#B45309;} .dark .race-next small.gelijk{color:var(--st-let);}
   .race-next small{display:block;font-size:var(--t-sm);font-weight:400;color:var(--ink-soft);margin-top:2px;}
   #raceNext:not([hidden]) + .card{border-top:1px solid var(--line);}
 
@@ -6705,7 +6705,7 @@ function raceVerwachting(race, runs){
   if(!nu) return '';
   const verschil = week ? Math.round((nu.sec-week.sec)/60) : null;
   const tekst = verschil==null ? '' : verschil===0 ? ', gelijk aan vorige week' : `, ${Math.abs(verschil)} min ${verschil<0?'sneller':'langzamer'} dan vorige week`;
-  return `<small class="${verschil ? (verschil<0 ? 'beter' : 'slechter') : ''}">Verwacht nu ${uurMin(nu.sec)}${tekst}</small>`;
+  return `<small class="${verschil==null ? '' : verschil<0 ? 'beter' : verschil>0 ? 'slechter' : 'gelijk'}">Verwacht nu ${uurMin(nu.sec)}${tekst}</small>`;
 }
 let _progLaadt = null;
 function laadPrognose(ververs){
