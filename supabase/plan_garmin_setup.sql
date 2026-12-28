@@ -3,10 +3,12 @@
 -- garmin:  wat er het laatst is verstuurd.
 alter table public.planned_trainings
   add column if not exists workout jsonb,
-  add column if not exists garmin jsonb;
+  add column if not exists garmin jsonb,
+  add column if not exists herstel jsonb;  -- Garmins hersteltijd, zie het script
 
--- Vangnet naast de directe start na een aanpassing: elke avond en nacht.
-select cron.schedule('plan-naar-garmin', '10 3,17 * * *', $$
+-- Naast de directe start na een aanpassing: elke ochtend (hersteltijd vandaag) en
+-- avond (hersteltijd morgen).
+select cron.schedule('plan-naar-garmin', '40 5,17 * * *', $$
   select net.http_post(
     url := 'https://mhvduufxeqyxgkkvwimx.supabase.co/functions/v1/trigger-garmin-sync',
     headers := '{"Content-Type":"application/json"}'::jsonb,

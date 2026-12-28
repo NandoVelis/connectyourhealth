@@ -2,7 +2,7 @@ name: Trainingsplan naar Garmin
 
 # Zet gewijzigde trainingen uit de app (planned_trainings.workout, vandaag t/m 7
 # dagen vooruit) op de Garmin-kalender. Start na elke aanpassing in de app en
-# elke avond en nacht via pg_cron, beide via de edge function trigger-garmin-sync.
+# elke ochtend en avond via pg_cron (dan ook rust bij veel hersteluren), beide via de edge function trigger-garmin-sync.
 
 on:
   workflow_dispatch:

@@ -8,6 +8,7 @@ met "blokken". Een blok is {soort, km, keer, tempo, pauze}:
   keer   aantal herhalingen (standaard 1)
   tempo  seconden per km (niet bij rustig en versnelling)
   pauze  rustige km tussen de herhalingen
+  hs     bovengrens hartslag bij rustig (standaard 141; 124 = Z1)
 null = nog geen stappen bekend (overslaan), [] = rustdag.
 
 Elke stap eindigt op afstand, dus het horloge schakelt altijd zelf door.
@@ -17,11 +18,17 @@ fout}. Alleen dagen waarvan workout afwijkt worden (opnieuw) verstuurd, en er
 wordt alleen ingelogd als er iets te doen is. Verwijderd worden uitsluitend
 trainingen die dit script zelf heeft aangemaakt (ids/oud).
 
+Herstel: elke avond (voor morgen) en ochtend (voor vandaag) wordt Garmins hersteltijd
+gelezen. Is die op de dag zelf om 12:30 nog RUST_VANAF uur of meer, dan wordt het
+rust; zakt hij voor die tijd, dan komt de training terug. planned_trainings.herstel
+bewaart {uren, at, origineel}. {eigen: true} = zelf aangepast in de app, dan blijft
+het script eraf. Wedstrijden (WEDSTRIJD) blijven altijd staan.
+
 De repo is openbaar: geen inhoud van trainingen in de logs.
 """
 import os
 import sys
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, time, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 import requests
@@ -31,6 +38,10 @@ from create_garmin_workout import SUPABASE_URL, hr_step, login, pace_step, pace_
 DAGEN_VOORUIT = 7
 MAX_STAPPEN = 50  # grens van Garmin per training
 RUSTIG_HS = (90, 141)
+RUST_VANAF = 48  # uren hersteltijd die er bij de start van de training nog over zijn
+LOOPTIJD = time(12, 30)
+WEDSTRIJD = ("Halve van Haren", "Marathon Groningen")
+ZONE = ZoneInfo("Europe/Amsterdam")
 MARGE = {"duur": 10}  # seconden per km rond het tempo, anders 4
 NAMEN = {"rustig": "Rustig", "duur": "Duurtempo", "marathon": "Marathontempo", "drempel": "Drempel",
          "interval": "Interval", "eigen": "Tempo", "versnelling": "Versnelling"}
@@ -54,7 +65,8 @@ def maak_stap(nr, soort_stap, blok):
     soort = blok["soort"]
     naam = NAMEN[soort]
     if soort == "rustig":
-        return hr_step(nr, *soort_stap, "distance", meters, *RUSTIG_HS, description=f"{naam}, hartslag tot {RUSTIG_HS[1]}")
+        tot = round(getal(blok.get("hs") or RUSTIG_HS[1], 110, 170, "hartslag"))
+        return hr_step(nr, *soort_stap, "distance", meters, RUSTIG_HS[0], tot, description=f"{naam}, hartslag tot {tot}")
     if soort == "versnelling":
         # Te kort voor een bruikbaar tempo-alarm: wel een afstand, geen doel.
         stap = hr_step(nr, *soort_stap, "distance", meters, *RUSTIG_HS, description="Vlot en ontspannen")
@@ -115,7 +127,7 @@ def maak_training(loop, nummer=None):
 def haal_rijen(owner, van, tot):
     resp = requests.get(f"{SUPABASE_URL}/rest/v1/planned_trainings", headers=supabase_headers(), timeout=20, params={
         "owner": f"eq.{owner}", "and": f"(training_date.gte.{van},training_date.lte.{tot})",
-        "select": "id,training_date,workout,garmin", "order": "training_date"})
+        "select": "id,training_date,description,estimated_distance_km,workout,garmin,herstel", "order": "training_date"})
     resp.raise_for_status()
     return resp.json()
 
@@ -127,11 +139,44 @@ def al_gelopen(owner, datum):
     return bool(resp.json())
 
 
-def bewaar(rij, garmin):
-    rij["garmin"] = garmin
+def wijzig(rij, velden):
+    rij.update(velden)
     resp = requests.patch(f"{SUPABASE_URL}/rest/v1/planned_trainings", headers=supabase_headers(), timeout=20,
-                          params={"id": f"eq.{rij['id']}"}, json={"garmin": garmin})
+                          params={"id": f"eq.{rij['id']}"}, json=velden)
     resp.raise_for_status()
+
+
+def bewaar(rij, garmin):
+    wijzig(rij, {"garmin": garmin})
+
+
+def uren_over(metingen, moment):
+    """Garmins hersteltijd die op dat moment nog over is, in uren. None = onbekend."""
+    metingen = [m for m in metingen or [] if m.get("timestamp") and (m.get("recoveryTime") is not None or m.get("recoveryTimeChangePhrase"))]
+    if not metingen:
+        return None
+    m = max(metingen, key=lambda x: x["timestamp"])
+    if m.get("recoveryTimeChangePhrase") == "REACHED_ZERO":
+        return 0  # Garmin laat dan de oude waarde staan
+    gemeten = datetime.fromisoformat(m["timestamp"].split(".")[0].rstrip("Z")).replace(tzinfo=timezone.utc)
+    return max(0, round(m["recoveryTime"] / 60 - (moment - gemeten).total_seconds() / 3600))
+
+
+def pas_herstel_toe(rij, uren):
+    herstel = rij.get("herstel") or {}
+    if herstel.get("eigen") or rij["workout"] is None or uren is None:
+        return
+    origineel = herstel.get("origineel")
+    nieuw = {"uren": uren, "at": nu()}
+    if uren >= RUST_VANAF and rij["workout"] and not any(l.get("naam") in WEDSTRIJD for l in rij["workout"]):
+        nieuw["origineel"] = {k: rij[k] for k in ("workout", "description", "estimated_distance_km")}
+        wijzig(rij, {"workout": [], "description": "Rustdag", "estimated_distance_km": 0, "herstel": nieuw})
+        print(f"  {rij['training_date']}: rust door hersteltijd.")
+    elif uren < RUST_VANAF and origineel and not rij["workout"]:
+        wijzig(rij, {**origineel, "herstel": nieuw})
+        print(f"  {rij['training_date']}: training terug, hersteltijd is gezakt.")
+    else:
+        wijzig(rij, {"herstel": {**nieuw, **({"origineel": origineel} if origineel else {})}})
 
 
 def te_doen(rij):
@@ -193,23 +238,41 @@ def verwerk(client, rij):
 
 def main():
     owner = os.environ["GARMIN_OWNER"]
-    vandaag = datetime.now(ZoneInfo("Europe/Amsterdam")).date()
-    rijen = [r for r in haal_rijen(owner, vandaag, vandaag + timedelta(days=DAGEN_VOORUIT)) if te_doen(r)]
-    if any(r["training_date"] == vandaag.isoformat() for r in rijen) and al_gelopen(owner, vandaag):
-        rijen = [r for r in rijen if r["training_date"] != vandaag.isoformat()]
-    if not rijen:
+    klok = datetime.now(ZONE)
+    vandaag = klok.date()
+    alle = haal_rijen(owner, vandaag, vandaag + timedelta(days=DAGEN_VOORUIT))
+    gelopen = al_gelopen(owner, vandaag)
+    # Voor de start van vandaag telt vandaag, daarna morgen.
+    dag = vandaag if klok.time() < LOOPTIJD and not gelopen else vandaag + timedelta(days=1)
+    doel = next((r for r in alle if r["training_date"] == dag.isoformat() and r["workout"] is not None
+                 and not (r.get("herstel") or {}).get("eigen")), None)
+
+    def open_rijen():
+        return [r for r in alle if te_doen(r) and not (gelopen and r["training_date"] == vandaag.isoformat())]
+
+    if not doel and not open_rijen():
         print("Garmin-kalender is al bij.")
         return
-
-    mislukt = 0
     try:
         client = login(owner, os.environ["GARMIN_EMAIL"], os.environ["GARMIN_PASSWORD"], os.environ.get("GARMIN_MFA_CODE") or None)
     except (Exception, SystemExit) as e:
-        for r in rijen:
+        for r in open_rijen():
             bewaar(r, {**(r.get("garmin") or {}), "fout": "inloggen", "at": nu()})
         print(f"Inloggen bij Garmin mislukt ({type(e).__name__}).")
         sys.exit(1)
-    for r in rijen:
+
+    if doel:
+        # Zonder hersteltijd blijft het plan staan; versturen gaat altijd door.
+        try:
+            metingen = client.get_training_readiness(vandaag.isoformat()) or client.get_training_readiness((vandaag - timedelta(days=1)).isoformat())
+            uren = uren_over(metingen, datetime.combine(dag, LOOPTIJD, ZONE).astimezone(timezone.utc))
+            print("Hersteltijd van Garmin gelezen." if uren is not None else "Garmin geeft geen hersteltijd.")
+            pas_herstel_toe(doel, uren)
+        except Exception as e:
+            print(f"Hersteltijd niet verwerkt ({type(e).__name__}).")
+
+    mislukt = 0
+    for r in open_rijen():
         try:
             verwerk(client, r)
             print(f"  {r['training_date']}: bijgewerkt.")
