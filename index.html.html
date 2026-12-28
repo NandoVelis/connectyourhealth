@@ -563,12 +563,12 @@
   .card-head h3{margin:0;}
   .h3-summary h3{margin:0;}
   .dash,.dash-col{gap:0;}
-  section > .card:first-child{padding-top:12px;}
+  section > .card:first-child,.trend-grid > .card:first-child{padding-top:12px;}
   .grid-3{gap:0;}
   .grid-3 .card{border-top:1px solid var(--line);}
   .menu{padding:0;border-top:1px solid var(--line);}
   .menu-label{margin:26px 0 8px;}
-  #tab-invoer > .card{margin:0;border-top:1px solid var(--line);}
+  .eten-l > .card{margin:0;border-top:1px solid var(--line);}
   .week-goal,.rcp-macro{background:var(--card);}
   .table-scroll th:first-child,.table-scroll td:first-child{background:var(--paper);}
   .stat-label{font-size:14px;}
@@ -686,6 +686,63 @@
     .table-scroll{margin:0;}
     .table-scroll th:first-child,.table-scroll td:first-child{padding-left:0;}
   }
+  /* ==== Browserversie (vanaf 1100px): vast zijmenu links, blokken naast elkaar.
+     Onder die breedte verandert er niets. ==== */
+  .desk{display:none!important;}
+  .eten-r > .card{border-top:1px solid var(--line);}
+  @media(min-width:1100px){
+    .mainnav button.desk,.mainnav a.desk{display:flex!important;}
+    .mainnav .desk[hidden]{display:none!important;}
+    .mainnav div.desk{display:block!important;}
+    .mainnav [data-tab=meer],#backToMeer{display:none!important;}
+    .wrap{max-width:none;margin:0 0 0 224px;padding:0 max(36px,calc(100vw - 1720px)) 56px 36px;}
+    .topbar{margin:0 -36px 14px;padding:22px 36px 12px;}
+    h1{font-size:34px;}
+    .mainnav{position:fixed;left:0;top:0;bottom:0;right:auto;width:224px;margin:0;padding:22px 14px 18px;flex-direction:column;align-items:stretch;gap:4px;background:#000725;border:0;border-right:1px solid #1B2140;overflow-y:auto;}
+    .mainnav button,.mainnav a{flex:none;display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:12px;width:100%;height:44px;padding:0 14px;border:0;border-radius:10px;background:none;color:#A9AFCB;font-size:15px;font-weight:600;text-decoration:none;cursor:pointer;}
+    .mainnav svg{width:20px;height:20px;flex:none;}
+    .mainnav button:hover,.mainnav a:hover{background:#141A38;color:#F6F1E6;}
+    .mainnav button.active{background:#96007A;color:#fff;box-shadow:none;}
+    .mainnav :focus-visible{outline-color:#E88BD4;}
+    .nav-merk{color:#F6F1E6;font-weight:800;font-size:17px;padding:4px 14px 22px;}
+    .nav-ruimte{flex:1;min-height:20px;}
+
+    .card,.race-next,.dash .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 24px;}
+    .card + .card,.dash .card + .card,#raceNext:not([hidden]) + .card,.eten-r > .card,.grid-3 .card,#tab-invoer .card{border-top:1px solid var(--line);}
+    section > .card:first-child,.trend-grid > .card:first-child,#cardTraining{padding-top:22px;}
+    section > .card + .card{margin-top:20px;}
+    .card h3{font-size:22px;}
+    .grid-3{gap:20px;}
+    .dash{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;}
+    .dash-col{gap:20px;}
+    .dash-col:empty{display:none;}
+    #cardVoeding{padding:26px 28px 28px;border:0;border-radius:14px;}
+    .hero-num{font-size:104px;}
+    .triple .cijfer{font-size:32px;}
+    .triple > div:first-child .cijfer{font-size:54px;}
+    #vitalsDetail .stat-val{font-size:32px;}
+    .race-next .cijfer{font-size:44px;flex-basis:70px;}
+    .week-goal,.rcp-macro,.chip:not(.active){background:var(--paper);}
+    .table-scroll th:first-child,.table-scroll td:first-child{background:var(--card);}
+
+    #tab-invoer{max-width:none;}
+    .eten-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px;align-items:start;}
+    .eten-l .card{margin:14px 0 0;}
+    .eten-top{padding-top:0;}
+    .eten-grid #cardMaaltijden [data-goto]{display:none;}
+
+    .segmented{max-width:480px;margin-bottom:18px;}
+    .trend-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;}
+    .trend-grid > .card{margin:0;}
+    .trend-grid .card-head{margin-bottom:16px;}
+    .trend-now .cijfer{font-size:52px;}
+    .chart-box{height:240px;}
+    #tab-meer,#tab-luisteren{max-width:860px;margin:0;}
+    .toast{left:calc(50% + 112px);}
+  }
+  @media(min-width:1360px){
+    .dash{grid-template-columns:repeat(3,minmax(0,1fr));}
+  }
   @media(prefers-reduced-motion:reduce){*{transition:none!important;}}
 </style>
 </head>
@@ -721,10 +778,18 @@
       <h1 id="viewTitle">Vandaag</h1>
     </div>
     <nav class="mainnav" aria-label="Hoofdmenu">
+      <div class="desk nav-merk">ConnectYourHealth</div>
       <button type="button" data-tab="dashboard" class="active"><svg class="ic" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg>Vandaag</button>
       <button type="button" data-tab="invoer"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Eten</button>
       <button type="button" data-tab="trend"><svg class="ic" viewBox="0 0 24 24"><path d="M4 18l6-7 4 4 6-9"/></svg>Voortgang</button>
       <button type="button" data-tab="meer"><svg class="ic" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Meer</button>
+      <button type="button" class="desk" data-tab="recepten" data-zoals="receptenTabBtn" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11"/></svg>Recepten</button>
+      <button type="button" class="desk" data-tab="luisteren" data-zoals="luisterenTabBtn" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v6H5a1 1 0 0 1-1-1zM20 14h-3v6h2a1 1 0 0 0 1-1z"/></svg>Luisteren</button>
+      <button type="button" class="desk" data-tab="prestaties"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3 20a6 6 0 0 1 12 0M16 5a3.5 3.5 0 0 1 0 6.5M18 14.5a6 6 0 0 1 3 5.5"/></svg>Team</button>
+      <a href="/overig" class="desk" data-zoals="overigNavLink" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg>Overig</a>
+      <div class="desk nav-ruimte"></div>
+      <button type="button" class="desk" data-klik="darkModeToggle"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 10z"/></svg><span>Weergave</span></button>
+      <button type="button" class="desk" data-klik="gateLogoutBtn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h9"/></svg><span>Uitloggen</span></button>
     </nav>
     <div class="topbar-right">
       <div class="datenav" id="dateNav">
@@ -865,6 +930,7 @@
 
   <!-- ETEN -->
   <section id="tab-invoer" style="display:none;">
+    <div class="eten-grid"><div class="eten-l">
     <div class="eten-top">
       <div class="eten-total"><span><b id="etenKcal">0</b><span id="etenDoel">kcal</span></span><span id="etenDag">Vandaag</span></div>
       <div class="eten-track"><i id="etenBar" style="width:0"></i></div>
@@ -968,6 +1034,7 @@
       <div id="broodLijst"></div>
       <button type="button" class="btn-primary" id="broodAdd" disabled>Kies een broodje of beleg</button>
     </div>
+    </div><div class="eten-r">
     <div class="card" id="cardQuickAdd">
       <input type="search" id="qaSearch" placeholder="Zoek, bijvoorbeeld kwark" aria-label="Zoek in Snel toevoegen" autocomplete="off">
       <div class="chiprow" id="qaChips"></div>
@@ -1439,6 +1506,7 @@
         <button type="button" class="btn-secondary" id="qaNoneManual">Zelf invoeren</button>
       </div>
     </div>
+    </div></div>
   </section>
 
   <!-- VOORTGANG -->
@@ -1453,6 +1521,7 @@
     <button type="button" data-tab="team">Teambord</button>
   </div>
   <section id="tab-trend" style="display:none;">
+    <div class="trend-grid">
     <div class="card">
       <div class="card-head">
         <div class="card-tools">
@@ -1484,6 +1553,7 @@
     <div class="card">
       <h3>Hardlopen per afstand</h3>
       <div id="trainingProgressTable"><div class="empty">Laden&hellip;</div></div>
+    </div>
     </div>
   </section>
 
@@ -6111,7 +6181,7 @@ function showTab(tab, fromHistory){
   state.tab = tab;
   Object.keys(TABS).forEach(k=>{ document.getElementById('tab-'+k).style.display = (k===tab) ? 'block' : 'none'; });
   document.querySelectorAll('.mainnav button').forEach(b=>{
-    const on = b.dataset.tab === def.groep;
+    const on = b.dataset.tab === def.groep || (b.classList.contains('desk') && (b.dataset.tab === tab || (tab==='team' && b.dataset.tab==='prestaties')));
     b.classList.toggle('active', on);
     if(on) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current');
   });
@@ -6124,10 +6194,42 @@ function showTab(tab, fromHistory){
   // Terugknop van de telefoon gaat zo naar het vorige scherm i.p.v. uit de app.
   if(changed && !fromHistory){ try{ history.pushState({ tab }, ''); }catch(e){} }
   if(changed && tab!=='invoer' && !document.getElementById('cardScan').hidden) scanSluit();
+  deelBlokkenIn();
   if(changed) window.scrollTo(0, 0);
   if(changed && tab==='invoer'){ _qaAlles = false; applyQaView(); }
   if(def.open) def.open();
 }
+// ---- Browserversie: blokken over de kolommen verdelen en het zijmenu gelijk houden ----
+const DESK = matchMedia('(min-width:1100px)'), DESK3 = matchMedia('(min-width:1360px)');
+const KOLOMMEN_BASIS = [...document.querySelectorAll('.dash-col')].map(k=>[...k.children].map(e=>e.id));
+const KOLOMMEN_BREED = [
+  ['cardVoeding','cardMacros','cardMaaltijden','cardAdvies'],
+  ['cardTraining','trainingAgendaCard','cardWeek','trainingPaceZonesCard'],
+  ['raceNext','cardDagcheck','cardHerstel','raceGoalsCard']
+];
+const KOLOMMEN_TWEE = [
+  ['cardVoeding','raceNext','cardDagcheck','cardMacros','cardMaaltijden','cardAdvies'],
+  ['cardTraining','cardHerstel','trainingAgendaCard','cardWeek','raceGoalsCard','trainingPaceZonesCard']
+];
+let _indeling = '';
+function deelBlokkenIn(){
+  const etenBreed = DESK.matches && state.tab==='invoer', sleutel = `${DESK3.matches}|${DESK.matches}|${etenBreed}`;
+  if(sleutel === _indeling) return;
+  _indeling = sleutel;
+  const dash = document.querySelector('.dash');
+  while(dash.children.length < 3){ const k = document.createElement('div'); k.className = 'dash-col'; dash.append(k); }
+  (DESK3.matches ? KOLOMMEN_BREED : DESK.matches ? KOLOMMEN_TWEE : KOLOMMEN_BASIS).forEach((ids, i)=>dash.children[i].append(...ids.map(id=>document.getElementById(id))));
+  if(etenBreed) document.querySelector('.eten-l').append(document.getElementById('cardMaaltijden'));
+}
+DESK.addEventListener('change', deelBlokkenIn);
+DESK3.addEventListener('change', deelBlokkenIn);
+document.querySelectorAll('.mainnav [data-zoals]').forEach(b=>{
+  const bron = document.getElementById(b.dataset.zoals), gelijk = ()=>{ b.hidden = bron.style.display==='none'; };
+  new MutationObserver(gelijk).observe(bron, { attributes:true, attributeFilter:['style'] });
+  gelijk();
+});
+document.querySelectorAll('.mainnav [data-klik]').forEach(b=>b.addEventListener('click', ()=>document.getElementById(b.dataset.klik).click()));
+deelBlokkenIn();
 window.addEventListener('popstate', (e)=>showTab((e.state && e.state.tab) || 'dashboard', true));
 document.addEventListener('click', (e)=>{
   const el = e.target.closest('button[data-tab], [data-goto]');
@@ -7906,6 +8008,7 @@ function applyDarkMode(enabled){
   document.documentElement.classList.toggle('dark', enabled);
   const btn = document.getElementById('darkModeToggle');
   if(btn) btn.textContent = enabled ? 'Lichte weergave' : 'Donkere weergave';
+  document.querySelector('.mainnav [data-klik=darkModeToggle] span').textContent = btn.textContent;
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#000725');
 }
 
