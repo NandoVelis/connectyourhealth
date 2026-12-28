@@ -342,8 +342,6 @@
   #koolhPlan ul{margin:8px 0 0;padding-left:18px;}
   .week-punt{margin:14px 0 0;font-size:15px;line-height:1.5;}
   .week-punt b{display:block;font-size:13px;color:var(--ink-soft);}
-  .prog-lijn{width:100%;height:auto;display:block;margin:4px 0 8px;overflow:visible;}
-  .prog-lijn text{font-size:12px;fill:var(--ink-soft);}
   .brood-rij{display:flex;align-items:center;gap:8px;min-height:56px;border-bottom:1px solid var(--line);}
   .brood-rij>span:first-child{flex:1;min-width:0;}
   .brood-rij .meal-meta{display:block;}
@@ -466,7 +464,7 @@
   .table-scroll td{white-space:nowrap;}
   .table-scroll th:first-child,.table-scroll td:first-child{position:sticky;left:0;background:var(--card);padding-left:16px;z-index:1;}
   .table-scroll td.empty{white-space:normal;}
-  .chart-box{position:relative;height:240px;}
+  .chart-box{position:relative;height:200px;}
 
   /* ---- Recepten ---- */
   .rcp-toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px;}
@@ -3522,7 +3520,7 @@ async function loadTrendDay(d){
 async function computeTrendDataDaily(days){
   const results = await Promise.all(days.map(loadTrendDay));
   return {
-    labels: results.map(r=>r.dateStr.slice(5)),
+    labels: results.map(r=>{ const [,m,d] = r.dateStr.split('-'); return `${+d}/${+m}`; }),
     weight: results.map(r=>r.weight),
     dagscore: results.map(r=>r.dagscore),
     balans: results.map(r=>r.balans)
@@ -3689,31 +3687,24 @@ async function renderTrendChart(forceRefresh){
 
   _trendChartInstance = new Chart(canvas, {
     type: 'line',
-    data: {
-      labels: _trendDataCache.labels,
-      datasets: [{
-        label: meta.label,
-        data: dataset,
-        borderColor: meta.color,
-        backgroundColor: meta.color + '1F',
-        spanGaps: true,
-        tension: 0.3,
-        pointRadius: 0,
-        pointHitRadius: 16,
-        borderWidth: 3,
-        fill: true
-      }]
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      plugins: { legend: { display: false } },
-      scales: {
-        x: { ticks: { maxTicksLimit: 5, maxRotation: 0, color: inkSoftColor }, grid: { display: false } },
-        y: { ticks: { color: inkSoftColor }, grid: { color: lineColor }, border: { display: false } }
-      }
-    }
+    data: { labels: _trendDataCache.labels, datasets: [lijnStijl({ label: meta.label, data: dataset })] },
+    options: lijnOpties(inkSoftColor, lineColor)
   });
+}
+// Zelfde uiterlijk voor alle lijngrafieken op Voortgang.
+function lijnStijl(extra){
+  return { borderColor:'#C13FA6', backgroundColor:'#C13FA61F', spanGaps:true, tension:0.3, pointRadius:0, pointHitRadius:16, borderWidth:3, fill:true, ...extra };
+}
+function lijnOpties(tekst, lijn){
+  return {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { ticks: { maxTicksLimit: 5, maxRotation: 0, color: tekst }, grid: { display: false } },
+      y: { ticks: { maxTicksLimit: 6, color: tekst }, grid: { color: lijn }, border: { display: false } }
+    }
+  };
 }
 
 function macroKcal(meals){
@@ -6682,7 +6673,7 @@ async function renderWeekoverzicht(owner, dateStr){
 // Per week een rechte lijn door snelheid en hartslag van de buitenruns van de
 // laatste 6 weken; de prognose is het tempo bij marathonhartslag.
 const MARATHON_HARTSLAG = 158; // ongeveer 4% onder de hartslag van de halve in Assen (165)
-let _progRuns = null, _progTijd = 0;
+let _progRuns = null, _progTijd = 0, _progChart = null;
 const HALVE_HARTSLAG = 165; // hartslag van de halve in Assen
 function marathonPrognose(runs, eind, hartslag = MARATHON_HARTSLAG, meters = 42195){
   const van = new Date(eind+'T12:00'); van.setDate(van.getDate()-42);
@@ -6741,22 +6732,25 @@ async function renderPrognose(ververs){
   const doel = Number(race.target_time_seconds)||null, vier = punten.find(p=>p.d===fmtDate(new Date(Date.now()-28*864e5)));
   const verschil = doel ? Math.round((laatst.sec-doel)/60) : null, trend = vier ? Math.round((laatst.sec-vier.sec)/60) : null;
   const doelTekst = verschil==null ? '' : verschil>0 ? `${verschil} min boven je doel` : verschil<0 ? `${-verschil} min onder je doel` : 'Precies op je doel';
-  // Lijn: hoger is sneller, zodat omhoog altijd beter is.
-  const B = 340, H = 120, alle = punten.map(p=>p.sec).concat(doel||[]), lo = Math.min(...alle)-60, hi = Math.max(...alle)+60;
-  const x = i => punten.length>1 ? 4+i*(B-50)/(punten.length-1) : 4, y = sec => 8+(sec-lo)/(hi-lo)*(H-16);
-  const eindY = y(laatst.sec), doelY = doel ? y(doel) : null;
   card.innerHTML = `<h3>Marathonprognose</h3>
     <div class="trend-now"><span class="cijfer" style="white-space:nowrap">${uurMin(laatst.sec)}<small>uur</small></span>
       <p>${doel ? `<b>Doel ${uurMin(doel)}</b>${doelTekst}` : ''}</p></div>
-    ${punten.length>1 ? `<svg class="prog-lijn" viewBox="0 0 ${B} ${H+18}" role="img" aria-label="Prognose per week: ${punten.map(p=>uurMin(p.sec)).join(', ')}">
-      ${doel ? `<line x1="4" x2="${B-46}" y1="${doelY}" y2="${doelY}" stroke="var(--ink-soft)" stroke-dasharray="4 4"/>${Math.abs(doelY-eindY)>13 ? `<text x="${B-40}" y="${doelY+4}">doel</text>` : ''}` : ''}
-      <polyline points="${punten.map((p,i)=>`${x(i).toFixed(1)},${y(p.sec).toFixed(1)}`).join(' ')}" fill="none" stroke="var(--accent-ink)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
-      <circle cx="${x(punten.length-1)}" cy="${eindY}" r="4.5" fill="var(--accent-ink)"/>
-      <text x="${B-40}" y="${eindY+4}" style="fill:var(--ink);font-weight:700">${uurMin(laatst.sec)}</text>
-      <text x="4" y="${H+14}">${vsDagLabel(punten[0].d)}</text><text x="${B-46}" y="${H+14}" text-anchor="end">vandaag</text></svg>` : ''}
-    <div class="meal-meta">${trend==null ? '' : trend===0 ? 'Gelijk aan 4 weken geleden. ' : `${Math.abs(trend)} min ${trend<0?'sneller':'langzamer'} dan 4 weken geleden. `}Marge: ${uurMin(laatst.sec-laatst.marge)} tot ${uurMin(laatst.sec+laatst.marge)}.</div>
+    ${punten.length>1 ? `<div class="chart-box"><canvas id="progChart" role="img" aria-label="Prognose per week: ${punten.map(p=>uurMin(p.sec)).join(', ')}${doel ? '. Doel '+uurMin(doel) : ''}"></canvas></div>` : ''}
+    <div class="meal-meta" style="margin-top:10px">${trend==null ? '' : trend===0 ? 'Gelijk aan 4 weken geleden. ' : `${Math.abs(trend)} min ${trend<0?'sneller':'langzamer'} dan 4 weken geleden. `}Marge: ${uurMin(laatst.sec-laatst.marge)} tot ${uurMin(laatst.sec+laatst.marge)}.</div>
     <details><summary class="more-summary">Hoe is dit berekend?</summary><p class="meal-meta">Uit je ${laatst.n} buitenruns vanaf 8 km van de laatste 6 weken: hoe snel je loopt bij elke hartslag, doorgetrokken naar hartslag ${MARATHON_HARTSLAG}. Dat is ongeveer 4% lager dan in je halve marathon in Assen. Wind, warmte, vermoeidheid en taperen tellen niet mee.</p></details>`;
   card.hidden = false;
+  if(_progChart){ _progChart.destroy(); _progChart = null; }
+  const canvas = document.getElementById('progChart');
+  if(!canvas) return;
+  const stijl = getComputedStyle(document.documentElement), kleur = n => stijl.getPropertyValue(n).trim();
+  const opties = lijnOpties(kleur('--ink-soft'), kleur('--line'));
+  // Omgekeerde as: hoger is sneller, zodat omhoog altijd beter is.
+  Object.assign(opties.scales.y, { reverse:true, grace:60 });
+  Object.assign(opties.scales.y.ticks, { stepSize:300, callback:uurMin });
+  opties.plugins.tooltip = { callbacks:{ label:c => `${c.dataset.label}: ${uurMin(c.parsed.y)}` } };
+  const datasets = [lijnStijl({ label:'Prognose', data:punten.map(p=>p.sec), fill:'start' })];
+  if(doel) datasets.push(lijnStijl({ label:'Doel', data:punten.map(()=>doel), borderColor:kleur('--ink-soft'), borderDash:[4,4], borderWidth:1.5, fill:false }));
+  _progChart = new Chart(canvas, { type:'line', data:{ labels:punten.map(p=>{ const [,m,d] = p.d.split('-'); return `${+d}/${+m}`; }), datasets }, options:opties });
 }
 async function renderDagcheck(owner, dateStr, totals, gewogen){
   const card = document.getElementById('cardDagcheck'), vandaag = fmtDate(new Date());
