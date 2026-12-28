@@ -362,6 +362,9 @@
   .act-week div{display:flex;flex-direction:column;justify-content:flex-end;text-align:center;font-size:12px;color:var(--ink-soft);min-width:0;}
   .act-week b{color:var(--ink);font-size:13px;margin-bottom:4px;}
   .act-week i,.act-zones i{display:block;}
+  .act-week i{display:flex;align-items:center;justify-content:center;flex:none;font-style:normal;font-size:11px;font-weight:700;letter-spacing:-.2px;color:#fff;}
+  .dark .act-week i{color:#000725;}
+  .act-week em{font-style:normal;font-size:11px;font-weight:700;color:var(--zone-rustig);margin-bottom:3px;}
   .act-week i:first-of-type{border-radius:4px 4px 0 0;}
   .act-week span{margin-top:6px;white-space:nowrap;}
   .act-legenda{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--ink-soft);margin-bottom:10px;}
@@ -3596,12 +3599,14 @@ async function renderActiviteiten(ververs){
     weken.push(w);
   }
   const max = Math.max(...weken.map(w=>w.km), 1), dezeKm = weken[7].km, vorig = weken[6];
-  const deel = (km,kleur) => km>0 ? `<i style="height:${(km/max*96).toFixed(1)}px;background:var(${kleur})"></i>` : '';
+  const deel = (km,kleur,tekst='') => km>0 ? `<i style="height:${(km/max*96).toFixed(1)}px;background:var(${kleur})">${km/max*96>=16 ? tekst : ''}</i>` : '';
+  // Aandeel rustig, over de kilometers waarvan de zones bekend zijn.
+  const pct = w => { const t = w.rustig+w.z3+w.z4; return t ? Math.round(w.rustig/t*100)+'%' : ''; };
   document.getElementById('actWeken').innerHTML = `
     <div class="trend-now"><span class="cijfer" style="white-space:nowrap">${fmtMacro(dezeKm,1)}<small>km deze week</small></span>
       <p><b>${fmtMacro(vorig.km,1)} km</b>vorige week</p></div>
-    <div class="act-week" role="img" aria-label="Kilometers per week: ${weken.map(w=>Math.round(w.km)).join(', ')}">${weken.map(w=>`<div><b>${w.km ? Math.round(w.km) : ''}</b>${deel(w.z4,'--zone-4')}${deel(w.z3,'--zone-3')}${deel(w.rustig,'--zone-rustig')}${deel(w.geen,'--line')}<span>${w.ma.getDate()}/${w.ma.getMonth()+1}</span></div>`).join('')}</div>
-    <div class="act-legenda"><span><i style="background:var(--zone-rustig)"></i>Rustig (Z1 en Z2)</span><span><i style="background:var(--zone-3)"></i>Z3</span><span><i style="background:var(--zone-4)"></i>Z4 en Z5</span></div>`;
+    <div class="act-week" role="img" aria-label="Kilometers per week: ${weken.map(w=>Math.round(w.km)+(pct(w) ? ` (${pct(w)} rustig)` : '')).join(', ')}">${weken.map(w=>`<div><b>${w.km ? Math.round(w.km) : ''}</b>${w.rustig/max*96<16 && pct(w) ? `<em>${pct(w)}</em>` : ''}${deel(w.z4,'--zone-4')}${deel(w.z3,'--zone-3')}${deel(w.rustig,'--zone-rustig',pct(w))}${deel(w.geen,'--line')}<span>${w.ma.getDate()}/${w.ma.getMonth()+1}</span></div>`).join('')}</div>
+    <div class="act-legenda"><span><i style="background:var(--zone-rustig)"></i>Z1 en Z2 (% rustig)</span><span><i style="background:var(--zone-3)"></i>Z3</span><span><i style="background:var(--zone-4)"></i>Z4 en Z5</span></div>`;
   const lijst = document.getElementById('actLijst');
   const open = new Set([...lijst.querySelectorAll('details[open]')].map(d=>d.dataset.id));
   lijst.innerHTML = _actData.slice(0,_actAantal).map(a=>{
