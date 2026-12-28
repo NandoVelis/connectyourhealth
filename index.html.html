@@ -329,6 +329,10 @@
   @media(hover:hover){.qa-add:hover{background:var(--cta);color:#fff;}}
   .qa-add:active{background:var(--cta);color:#fff;}
   .qa-add:disabled{opacity:.4;}
+  .vs-kop{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:14px 0 2px;font-size:14px;font-weight:700;}
+  .vs-kop .row-x{font-weight:400;}
+  .vs-dag{display:flex;gap:8px;padding:4px 0 14px;}
+  .vs-dag select{flex:1;min-width:0;}
   .qa-ctrl{display:none;flex-basis:100%;flex-wrap:wrap;align-items:center;gap:8px 6px;padding:2px 0 14px;font-size:14px;color:var(--ink-soft);}
   .qa-row.open .qa-ctrl{display:flex;}
   .qa-ctrl input[type=number]{width:68px;}
@@ -650,6 +654,11 @@
 
         <div class="race-next" id="raceNext" hidden></div>
 
+        <div class="card" id="cardDagcheck" hidden>
+          <div class="card-head"><h3>Dagcheck</h3><span class="meal-meta" id="dagcheckTel"></span></div>
+          <div id="dagcheckLijst"></div>
+        </div>
+
         <div class="card" id="cardMacros">
           <h3>Macro's</h3>
           <div class="macro-bars" id="macroBars"></div>
@@ -843,6 +852,7 @@
     <div class="card" id="cardQuickAdd">
       <input type="search" id="qaSearch" placeholder="Zoek, bijvoorbeeld kwark" aria-label="Zoek in Snel toevoegen" autocomplete="off">
       <div class="chiprow" id="qaChips"></div>
+      <div id="etenVoorstel" hidden></div>
       <div id="qaGroups">
       <div id="qaGroup-Ontbijt">
         <h4 class="qa-group-heading">Ontbijt</h4>
@@ -1331,6 +1341,8 @@
             <option value="weight">Gewicht</option>
             <option value="dagscore">Dagscore</option>
             <option value="balans">Balans</option>
+            <option value="vet">Vetpercentage</option>
+            <option value="spier">Spiermassa</option>
           </select>
           <select id="trendPeriodSelect" aria-label="Periode">
             <option value="7">7 dagen</option>
@@ -1343,6 +1355,7 @@
       </div>
       <div class="trend-now" id="trendNow"></div>
       <div class="chart-box"><canvas id="trendChart"></canvas></div>
+      <p class="meal-meta" id="trendNote" hidden>Schatting van je weegschaal. Die volgt bijna helemaal je gewicht: echte winst of verlies van spieren zie je hier nauwelijks aan.</p>
       <div id="trendEmpty" class="empty" style="display:none;">Nog niet genoeg data om een trend te tonen.</div>
     </div>
     <div class="card">
@@ -3466,10 +3479,26 @@ async function loadTrendDay(d){
   const {score} = computeDagscore(macros.kcal, training, vitals);
   return { dateStr, weight: (w && w.kg) ? w.kg : null, dagscore: score, balans };
 }
+// Vetpercentage en spiermassa (kg) van de weegschaal, in een keer per periode.
+async function loadBodyByDate(fromStr){
+  const { data } = await supabaseClient.from('body_composition')
+    .select('measurement_date, kg, bodyfat_pct, muscle_pct')
+    .eq('owner', currentOwner()).gte('measurement_date', fromStr);
+  const perDag = {};
+  for(const b of data || []){
+    perDag[b.measurement_date] = {
+      vet: b.bodyfat_pct!=null ? Number(b.bodyfat_pct) : null,
+      spier: b.muscle_pct!=null && b.kg!=null ? Number(b.kg)*Number(b.muscle_pct)/100 : null
+    };
+  }
+  return perDag;
+}
 
 async function computeTrendDataDaily(days){
-  const results = await Promise.all(days.map(loadTrendDay));
+  const [body, results] = await Promise.all([loadBodyByDate(fmtDate(days[0])), Promise.all(days.map(loadTrendDay))]);
   return {
+    vet: results.map(r=>body[r.dateStr]?.vet ?? null),
+    spier: results.map(r=>body[r.dateStr]?.spier ?? null),
     labels: results.map(r=>r.dateStr.slice(5)),
     weight: results.map(r=>r.weight),
     dagscore: results.map(r=>r.dagscore),
@@ -3495,10 +3524,13 @@ async function computeTrendDataAggregated(mode){
     }
   }
   const avg = arr => { const v = arr.filter(x=>x!=null); return v.length ? v.reduce((a,b)=>a+b,0)/v.length : null; };
+  const body = await loadBodyByDate(fmtDate(blocks[0].days[0]));
   const blockResults = await Promise.all(blocks.map(async b=>{
     const dayResults = await Promise.all(b.days.map(loadTrendDay));
     return {
       label: b.label,
+      vet: avg(b.days.map(d=>body[fmtDate(d)]?.vet ?? null)),
+      spier: avg(b.days.map(d=>body[fmtDate(d)]?.spier ?? null)),
       weight: avg(dayResults.map(r=>r.weight)),
       dagscore: avg(dayResults.map(r=>r.dagscore)),
       balans: avg(dayResults.map(r=>r.balans))
@@ -3506,6 +3538,8 @@ async function computeTrendDataAggregated(mode){
   }));
   return {
     labels: blockResults.map(r=>r.label),
+    vet: blockResults.map(r=>r.vet),
+    spier: blockResults.map(r=>r.spier),
     weight: blockResults.map(r=>r.weight),
     dagscore: blockResults.map(r=>r.dagscore),
     balans: blockResults.map(r=>r.balans)
@@ -3541,17 +3575,20 @@ async function renderTrendChart(forceRefresh){
   if(emptyEl) emptyEl.style.display = hasData ? 'none' : 'block';
   const nowEl = document.getElementById('trendNow');
   nowEl.innerHTML = '';
+  document.getElementById('trendNote').hidden = !hasData || (metric!=='vet' && metric!=='spier');
   if(!hasData) return;
   // Groot: de laatste stand, met ernaast het verschil met het begin van de periode.
   const vals = dataset.filter(v=>v!=null), laatste = vals[vals.length-1], verschil = laatste - vals[0];
   const fmtT = v => metric==='balans' ? fmtInt(v) : (Math.round(v*10)/10).toFixed(1).replace('.',',');
-  nowEl.innerHTML = `<span class="cijfer">${fmtT(laatste)}${{weight:'<small>kg</small>', balans:'<small>kcal</small>', dagscore:'<small>van 10</small>'}[metric]}</span>
+  nowEl.innerHTML = `<span class="cijfer">${fmtT(laatste)}${{weight:'<small>kg</small>', balans:'<small>kcal</small>', dagscore:'<small>van 10</small>', vet:'<small>%</small>', spier:'<small>kg</small>'}[metric]}</span>
     <p><b>${verschil>0?'+':''}${fmtT(verschil)}</b>in ${{'7':'7 dagen','30':'30 dagen','week':'12 weken','month':'12 maanden'}[period]}</p>`;
 
   const meta = {
     weight: { label: 'Gewicht (kg)', color: '#C13FA6' },
     dagscore: { label: 'Dagscore', color: '#C13FA6' },
-    balans: { label: 'Balans (kcal)', color: '#C13FA6' }
+    balans: { label: 'Balans (kcal)', color: '#C13FA6' },
+    vet: { label: 'Vetpercentage', color: '#C13FA6' },
+    spier: { label: 'Spiermassa (kg)', color: '#C13FA6' }
   }[metric];
 
   const rootStyles = getComputedStyle(document.documentElement);
@@ -3894,8 +3931,10 @@ async function renderDashboard(){
 
   const meals = await loadMeals(dateStr);
   const totals = macroKcal(meals);
+  toonVoorstel(dateStr, meals);
   const training = await loadTraining(dateStr);
   const weightEntry = await loadWeight(dateStr);
+  renderDagcheck(owner, dateStr, totals, !!(weightEntry && weightEntry.kg));
   let burned = training ? training.totalKcal : null;
   let burnedIsEstimate = false;
   let estimatedRestKcal = null;
@@ -5946,6 +5985,163 @@ async function quickAdd(meal, statusEl, btn){
   renderDashboard();
 }
 
+// ---- Voorstel per moment: wat je de afgelopen 8 weken op dit moment at ----
+// Recente dagen en dezelfde weekdag tellen zwaarder. "4x Broodje" en vier
+// losse regels "1x Broodje" zijn hetzelfde product met aantal 4.
+let _vsHist = null, _vsDag = null, _vsVandaag = [], _vsUndo = null;
+const vsDagLabel = d => new Date(d+'T12:00').toLocaleDateString('nl-NL',{weekday:'short',day:'numeric',month:'short'});
+function vsMoment(t){
+  const m = (t||'').toLowerCase();
+  if(m.includes('snack')) return 'Snack';
+  return { ontbijt:'Ontbijt', lunch:'Lunch', diner:'Diner', drinken:'Drinken' }[m] || null;
+}
+function vsProduct(m){
+  const t = /^(\d+)x\s+([^+]+)$/i.exec((m.desc||'').trim());
+  const aantal = t ? Math.max(1, Number(t[1])) : 1;
+  const naam = (t ? t[2] : m.desc||'').replace(/ \+ 0x [^+(]*/g, ' ').trim();
+  return { sleutel: naam.toLowerCase(), naam: naam.charAt(0).toUpperCase()+naam.slice(1), aantal };
+}
+function vsVoorstel(hist, moment, dateStr, vandaag){
+  const al = new Set(vandaag.filter(m=>vsMoment(m.mealType)===moment).map(m=>vsProduct(m).sleutel));
+  const per = {};
+  for(const m of hist){
+    if(vsMoment(m.mealType)!==moment) continue;
+    const p = vsProduct(m);
+    const x = per[p.sleutel] = per[p.sleutel] || { naam:p.naam, dagen:{} };
+    const d = x.dagen[m.date] = x.dagen[m.date] || { aantal:0, kcal:0, protein:0, carbs:0, fat:0 };
+    d.aantal += p.aantal;
+    for(const k of ['kcal','protein','carbs','fat']) d[k] += Number(m[k])||0;
+  }
+  const nu = new Date(dateStr+'T12:00');
+  return Object.entries(per).filter(([k])=>!al.has(k)).map(([,x])=>{
+    const dagen = Object.keys(x.dagen).sort();
+    const score = dagen.reduce((s,d)=>{
+      const oud = Math.round((nu - new Date(d+'T12:00'))/864e5);
+      return s + Math.pow(0.5, oud/21) * (oud%7===0 ? 1.5 : 1);
+    }, 0);
+    // Het gebruikelijke aantal (middelste dag), niet de uitschieter na een duurloop.
+    const opAantal = dagen.slice().reverse().sort((a,b)=>x.dagen[a].aantal-x.dagen[b].aantal);
+    return { ...x.dagen[opAantal[Math.floor((dagen.length-1)/2)]], naam:x.naam, keer:dagen.length, laatst:dagen[dagen.length-1], score };
+  }).filter(x=>x.kcal>0).sort((a,b)=>b.score-a.score).slice(0,5);
+}
+async function toonVoorstel(dateStr, vandaag){
+  if(_vsDag!==dateStr){ _vsHist = null; _vsUndo = null; }
+  _vsDag = dateStr; _vsVandaag = vandaag;
+  if(!_vsHist){
+    const van = new Date(dateStr+'T12:00'); van.setDate(van.getDate()-56);
+    const { data, error } = await supabaseClient.from('meals')
+      .select('meal_date, meal_description, meal_type, kcal, protein, carbs, fat')
+      .eq('owner', currentOwner()).gte('meal_date', fmtDate(van)).lt('meal_date', dateStr);
+    if(error || _vsDag!==dateStr) return;
+    _vsHist = (data||[]).map(m=>({ date:m.meal_date, desc:m.meal_description, mealType:m.meal_type, kcal:m.kcal, protein:m.protein, carbs:m.carbs, fat:m.fat }));
+  }
+  tekenVoorstel();
+}
+let _vsLijst = [], _vsVorige = null;
+function tekenVoorstel(){
+  const el = document.getElementById('etenVoorstel');
+  const zoekt = !!document.getElementById('qaSearch').value.trim();
+  el.hidden = zoekt || !_vsHist || (!_vsHist.length && !_vsUndo);
+  if(el.hidden) return;
+  const moment = _qaGroup || defaultQaGroup(), naam = moment.toLowerCase();
+  _vsLijst = vsVoorstel(_vsHist, moment, _vsDag, _vsVandaag);
+  const som = l => l.reduce((s,m)=>s+(Number(m.kcal)||0),0);
+  const dagen = [...new Set(_vsHist.map(m=>m.date))].sort().reverse();
+  const vorigeDag = dagen.find(d=>_vsHist.some(m=>m.date===d && vsMoment(m.mealType)===moment));
+  _vsVorige = vorigeDag ? _vsHist.filter(m=>m.date===vorigeDag && vsMoment(m.mealType)===moment) : null;
+  const alGelogd = _vsVandaag.some(m=>vsMoment(m.mealType)===moment);
+  const rij = (titel, meta, attr, label) => `<div class="qa-row"><div class="qa-info" style="cursor:default"><div class="meal-desc">${titel}</div><div class="meal-meta">${meta}</div></div><button type="button" class="qa-add" ${attr} aria-label="${label}">+</button></div>`;
+  const keuze = el.querySelector('#vsDagKeuze'), gekozen = keuze && keuze.value, open = !!el.querySelector('details[open]');
+  el.innerHTML = `
+    ${_vsUndo ? `<div class="vs-kop"><span>${escapeHtml(_vsUndo.tekst)}</span><button type="button" class="row-x" data-vs-undo>Ongedaan maken</button></div>` : ''}
+    ${_vsLijst.length ? `<div class="vs-kop"><span>Vaak bij je ${naam}</span></div>` : ''}
+    ${_vsVorige && _vsVorige.length>1 && !alGelogd ? rij(`Alles van je vorige ${naam}`, `${vsDagLabel(vorigeDag)}, ${_vsVorige.length} regels, ${fmtInt(som(_vsVorige))} kcal`, 'data-vs-vorige', `Vorige ${naam} overnemen`) : ''}
+    ${_vsLijst.map((x,i)=>rij(`${getFoodEmoji(x.naam)} ${x.aantal>1?x.aantal+'x ':''}${escapeHtml(x.naam)}`, `${fmtInt(x.kcal)} kcal, ${x.keer===1 ? 'laatst '+vsDagLabel(x.laatst) : 'op '+x.keer+' dagen gegeten'}`, `data-vs="${i}"`, `${escapeHtml(x.naam)} toevoegen`)).join('')}
+    ${dagen.length ? `<details${open?' open':''}><summary class="more-summary">Hele dag overnemen</summary>
+      <div class="vs-dag"><select id="vsDagKeuze" aria-label="Dag">${dagen.slice(0,10).map(d=>`<option value="${d}"${d===gekozen?' selected':''}>${vsDagLabel(d)}, ${fmtInt(som(_vsHist.filter(m=>m.date===d)))} kcal</option>`).join('')}</select><button type="button" class="btn-secondary" data-vs-dag>Overnemen</button></div></details>` : ''}
+    <div class="vs-kop"><span>Alle opties</span></div>`;
+}
+// Alleen toevoegen (nooit de dag overschrijven), met de id's bewaard zodat
+// een misklik in een keer terug te draaien is.
+async function vsVoegToe(items, tekst){
+  const el = document.getElementById('etenVoorstel'), status = document.getElementById('quickAddStatus'), dag = _vsDag;
+  el.querySelectorAll('button').forEach(b=>b.disabled = true);
+  const rows = items.map(m=>({ owner:currentOwner(), meal_date:dag, meal_description:m.desc, meal_type:m.mealType,
+    kcal:Math.round(Number(m.kcal)||0), protein:round1(Number(m.protein)||0), carbs:round1(Number(m.carbs)||0), fat:round1(Number(m.fat)||0) }));
+  let res;
+  try{ res = await supabaseClient.from('meals').insert(rows).select('id'); }catch(e){ res = { error:e }; }
+  if(res.error){
+    status.innerHTML = '<span class="status-err">Opslaan mislukt. Er is niets toegevoegd, probeer het nog eens.</span>';
+    tekenVoorstel();
+    return;
+  }
+  if(_vsDag===dag) _vsUndo = { ids:(res.data||[]).map(r=>r.id), tekst };
+  status.textContent = tekst;
+  triggerGarminSyncIfDue();
+  renderDashboard();
+}
+document.getElementById('etenVoorstel').addEventListener('click', async e=>{
+  const b = e.target.closest('button');
+  if(!b || b.disabled) return;
+  const moment = _qaGroup || defaultQaGroup();
+  if(b.dataset.vs!==undefined){
+    const x = _vsLijst[Number(b.dataset.vs)], desc = (x.aantal>1 ? x.aantal+'x ' : '') + x.naam;
+    return vsVoegToe([{ ...x, desc, mealType:moment }], `${desc} toegevoegd.`);
+  }
+  if(b.dataset.vsVorige!==undefined) return vsVoegToe(_vsVorige.map(m=>({ ...m, mealType:moment })), `${moment} overgenomen.`);
+  if(b.dataset.vsDag!==undefined){
+    const d = document.getElementById('vsDagKeuze').value, items = _vsHist.filter(m=>m.date===d);
+    return vsVoegToe(items, `${items.length} regels van ${vsDagLabel(d)} overgenomen.`);
+  }
+  if(b.dataset.vsUndo!==undefined && _vsUndo){
+    b.disabled = true;
+    const status = document.getElementById('quickAddStatus'), undo = _vsUndo;
+    const { data, error } = await supabaseClient.from('meals').delete().eq('owner', currentOwner()).in('id', undo.ids).select('id');
+    if(error || !data || !data.length){
+      status.innerHTML = '<span class="status-err">Terugdraaien lukte niet. Verwijder de regels bij Maaltijden op Vandaag.</span>';
+      b.disabled = false;
+      return;
+    }
+    _vsUndo = null;
+    status.textContent = 'Teruggedraaid.';
+    renderDashboard();
+  }
+});
+
+// ---- Dagcheck: dezelfde doelen als de avondcheck, alleen voor Nando ----
+async function renderDagcheck(owner, dateStr, totals, gewogen){
+  const card = document.getElementById('cardDagcheck'), vandaag = fmtDate(new Date());
+  if(owner!=='Nando' || dateStr>vandaag){ card.hidden = true; return; }
+  const maandag = fmtDate(getMonday(new Date(dateStr+'T12:00')));
+  const [runs, slaap] = await Promise.all([
+    supabaseClient.from('training').select('km, avg_heartrate').eq('owner', owner).gte('training_date', maandag).lte('training_date', dateStr),
+    supabaseClient.from('garmin_metrics').select('sleep_score').eq('owner', owner).eq('metric_date', dateStr).maybeSingle()
+  ]);
+  if(fmtDate(state.currentDate)!==dateStr) return;
+  const metHr = (runs.data||[]).filter(r=>Number(r.km)>0 && r.avg_heartrate!=null);
+  const km = metHr.reduce((s,r)=>s+Number(r.km),0);
+  const rustig = metHr.filter(r=>Number(r.avg_heartrate)<=141).reduce((s,r)=>s+Number(r.km),0);
+  const pct = km ? Math.round(rustig/km*100) : null;
+  const score = slaap.data && slaap.data.sleep_score!=null ? Math.round(slaap.data.sleep_score) : null;
+  const eiwit = Math.round(totals.protein||0), loopt = dateStr===vandaag;
+  let voeding;
+  if(eiwit>130) voeding = [false, `${eiwit} g, boven je doel`];
+  else if(eiwit>=100) voeding = [true, `${eiwit} g`];
+  else if(loopt) voeding = [null, `Nog ${100-eiwit} g`];
+  else if(totals.kcal<1500) voeding = [null, 'Niet compleet gelogd'];
+  else voeding = [false, `${eiwit} g`];
+  const rijen = [
+    ['Rustige km deze week', 'minstens 80%', pct==null ? null : pct>=80, pct==null ? 'Nog geen km' : pct+'%'],
+    ['Slaapscore', 'minstens 75', score==null ? null : score>=75, score==null ? 'Geen data' : score],
+    ['Gewogen', 'elke dag', gewogen ? true : (loopt ? null : false), gewogen ? 'Ja' : (loopt ? 'Nog niet' : 'Nee')],
+    ['Eiwit', '100 tot 130 g', ...voeding]
+  ];
+  document.getElementById('dagcheckTel').textContent = `${rijen.filter(r=>r[2]===true).length} van 4 gehaald`;
+  document.getElementById('dagcheckLijst').innerHTML = rijen.map(([naam,doel,ok,waarde])=>
+    `<div class="stat-row"><span class="stat-label">${naam}<span class="meal-meta" style="display:block;">Doel: ${doel}</span></span><span class="stat-val${ok===true?' st-ok':''}">${waarde}${ok===true?' \u2713':''}</span></div>`).join('');
+  card.hidden = false;
+}
+
 // ---- Snel toevoegen: door de gebruiker zelf bewaarde opties ----
 // Persoonlijk per naam, opgeslagen in Supabase zodat het overal beschikbaar
 // is (niet gebonden aan één apparaat/browser zoals bij localStorage).
@@ -6346,6 +6542,7 @@ function applyQaView(){
   const none = !!q && hits===0;
   document.getElementById('qaNone').hidden = !none;
   if(none) document.getElementById('qaNoneText').textContent = `Niets gevonden voor "${document.getElementById('qaSearch').value.trim()}".`;
+  tekenVoorstel();
   document.getElementById('qaChips').innerHTML = QA_GROUPS.map(g=>
     `<button type="button" class="chip${!q && g===active ? ' active' : ''}" data-group="${g}" aria-pressed="${!q && g===active}">${g}</button>`).join('');
 }
