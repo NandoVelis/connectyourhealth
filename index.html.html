@@ -652,16 +652,28 @@
   .macro-fill{background:var(--ink);}
 
   .gepland{padding-bottom:16px;}
-  .gepland-kop{display:flex;justify-content:space-between;align-items:baseline;gap:4px 12px;flex-wrap:wrap;margin-bottom:12px;}
-  .gepland .triple{margin-bottom:14px;}
+  .gepland-kop{display:flex;align-items:center;gap:18px;margin-bottom:16px;}
+  .gepland-kop .cijfer{font-size:54px;white-space:nowrap;}
+  .gepland-kop b,.gepland-kop .meal-meta{display:block;}
+  .gepland-kop .cijfer small,.triple .cijfer small{font-size:16px;font-weight:600;letter-spacing:0;color:var(--ink-soft);margin-left:4px;}
+  .gepland-doel{display:flex;justify-content:space-between;gap:12px;margin-bottom:14px;}
+  .gepland-doel b{display:flex;align-items:center;gap:6px;font-size:24px;line-height:1.2;white-space:nowrap;}
+  .gepland-doel div > span{font-size:var(--t-sm);color:var(--ink-soft);}
+  .hart{width:.8em;height:.8em;fill:#E5484D;flex:none;}
+  .klok{width:.85em;height:.85em;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;flex:none;}
+  .triple .hart,.gepland-blokken .hart,.day-doel .hart{margin-right:4px;vertical-align:-.06em;}
+  .day-doel{display:block;font-size:13px;font-weight:400;margin-top:3px;}
   .gepland p{margin:0;font-size:var(--t-sm);line-height:1.5;color:var(--ink-soft);}
   .gepland .row-x{padding-bottom:0;}
   .gepland-blokken{list-style:none;margin:0 0 12px;padding:0;font-size:14px;}
   .gepland-blokken li{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid var(--line);}
   .gepland-blokken li span:last-child{white-space:nowrap;color:var(--ink-soft);}
-  .triple{display:grid;grid-template-columns:1.25fr 1fr 1fr;align-items:end;gap:8px;margin-bottom:18px;}
+  @media(max-width:350px){.gepland-kop .cijfer{font-size:42px;} .gepland-doel b{font-size:19px;}}
+  .triple{display:grid;grid-template-columns:auto auto auto;justify-content:space-between;align-items:end;gap:8px;margin-bottom:18px;}
   .triple .cijfer{display:block;font-size:40px;}
   .triple > div:first-child .cijfer{font-size:66px;}
+  @media(max-width:430px){.triple .cijfer{font-size:32px;} .triple > div:first-child .cijfer{font-size:54px;}}
+  @media(max-width:350px){.triple .cijfer{font-size:26px;} .triple > div:first-child .cijfer{font-size:44px;}}
   .triple span:last-child{display:block;font-size:var(--t-sm);color:var(--ink-soft);margin-top:7px;}
 
   .vitals-grid{gap:22px 16px;}
@@ -2451,7 +2463,25 @@ function hartslagGrens(b, kms){
   const op = d => hs[Math.round((hs.length-1)*d)];
   return { max:Math.min(zone, Math.round(op(.9))), normaal:Math.round(op(.5)), n:hs.length };
 }
-// Geplande training van vandaag: afstand, duur, hartslaggrens en bij meer blokken elk blok apart.
+// Tekens bij hartslag en duur; de tekst voor schermlezers staat ernaast.
+const HART = '<svg class="hart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-8.5-5.3-8.5-11.4A4.8 4.8 0 0 1 12 6.7a4.8 4.8 0 0 1 8.5 2.9C20.5 15.7 12 21 12 21z"/></svg><span class="sr-only">hartslag </span>';
+const KLOK = '<svg class="klok" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.2 2"/></svg><span class="sr-only">duur </span>';
+// Rustige km's hebben geen vast tempo: dan geldt je normale rustige tempo.
+const RUSTIG_TEMPO = '4:45-5:15';
+const blokTempo = b => b.soort==='rustig' ? RUSTIG_TEMPO : b.tempo ? planTempo(b.tempo) : '';
+// Tempo en hartslaggrens per soort blok, voor de trainingsagenda.
+function tempoHartRegel(rij, kms){
+  const blokken = (rij.workout||[]).flatMap(l=>l.blokken), delen = new Map();
+  for(const b of blokken){
+    const g = hartslagGrens(b, kms), tempo = blokTempo(b);
+    if(!g && !tempo) continue;
+    const naam = b.soort==='eigen' ? 'Tempo' : b.hs ? 'Z1' : PLAN_SOORT[b.soort].naam;
+    delen.set(`${naam}${tempo}${g ? g.max : ''}`, { naam, tekst:`${tempo ? `${tempo}/km` : ''}${g ? ` ${HART}${g.max}` : ''}` });
+  }
+  const l = [...delen.values()];
+  return l.map(d=>`<span class="day-doel">${l.length>1 ? `${d.naam} ` : ''}${d.tekst}</span>`).join('');
+}
+// Geplande training van vandaag: afstand, tempo, duur, hartslaggrens en bij meer blokken elk blok apart.
 function geplandBlok(plan, kcal){
   const kmTxt = plan.estimated_distance_km ? `, ongeveer ${String(plan.estimated_distance_km).replace('.',',')} km` : '';
   const weg = `<button class="row-x" onclick="dismissPlannedTraining('${plan.id}')">Weghalen</button>`;
@@ -2467,17 +2497,20 @@ function geplandBlok(plan, kcal){
   const RUSTIG = 300, sec = b => b.km*(b.keer||1)*(b.tempo || (b.soort==='versnelling' ? 220 : RUSTIG)) + (b.pauze||0)*((b.keer||1)-1)*RUSTIG;
   const min = Math.round(blokken.reduce((t,b)=>t+sec(b),0)/60);
   const metGrens = blokken.map(b=>({ b, g:hartslagGrens(b, plan.kms) }));
-  const kern = metGrens.filter(x=>x.g && x.b.soort!=='rustig').sort((x,y)=>y.g.max-x.g.max)[0] || metGrens.find(x=>x.g);
+  const kern = metGrens.filter(x=>x.b.soort!=='rustig' && x.b.tempo).sort((x,y)=>x.b.tempo-y.b.tempo)[0] || metGrens.find(x=>x.g);
   const g = kern && kern.g;
   return `
       <div class="gepland">
-        <div class="gepland-kop"><b>${escapeHtml(plan.description)}</b><span class="meal-meta">Gepland, ~${kcal} kcal</span></div>
-        <div class="triple">
-          <div><span class="cijfer">${planKmTekst(planKm(plan.workout))}</span><span>km</span></div>
-          <div><span class="cijfer">${Math.floor(min/60)}:${String(min%60).padStart(2,'0')}</span><span>uur, ongeveer</span></div>
-          <div><span class="cijfer">${g ? g.max : '\u2014'}</span><span>max. hartslag</span></div>
+        <div class="gepland-kop">
+          <span class="cijfer">${planKmTekst(planKm(plan.workout))}<small>km</small></span>
+          <span><b>${escapeHtml(plan.description)}</b><span class="meal-meta">Gepland, ~${kcal} kcal</span></span>
         </div>
-        ${blokken.length>1 ? `<ul class="gepland-blokken">${metGrens.map(x=>`<li><span>${escapeHtml(blokTekst(x.b))}</span><span>${x.g ? 'max. '+x.g.max : ''}</span></li>`).join('')}</ul>` : ''}
+        <div class="gepland-doel">
+          ${kern && blokTempo(kern.b) ? `<div><b>${blokTempo(kern.b)}</b><span>per km</span></div>` : ''}
+          <div><b>${KLOK}${Math.floor(min/60)}:${String(min%60).padStart(2,'0')}</b><span>uur, ongeveer</span></div>
+          ${g ? `<div><b>${HART}${g.max}</b><span>maximaal</span></div>` : ''}
+        </div>
+        ${blokken.length>1 ? `<ul class="gepland-blokken">${metGrens.map(x=>`<li><span>${escapeHtml(blokTekst(x.b))}</span><span>${x.b.soort==='rustig' ? RUSTIG_TEMPO+' ' : ''}${x.g ? HART+x.g.max : ''}</span></li>`).join('')}</ul>` : ''}
         ${g ? `<p>${g.normaal ? `Op ${planTempo(kern.b.tempo)} zat je de laatste 8 weken meestal rond ${g.normaal}. ` : ''}Kom je ${blokken.length>1 ? 'in een blok boven je grens' : `boven ${g.max}`}, loop dan 5 tot 10 seconden per km rustiger.</p>` : ''}
         ${weg}
       </div>`;
@@ -4231,7 +4264,7 @@ async function renderTrainingAgenda(owner){
     const end = new Date(monday);
     end.setDate(end.getDate() + (_plan.heel ? 7*30 : 14) - 1);
     const endStr = fmtDate(end);
-    const [plannedRes, weeksRes, actualRes] = await Promise.all([
+    const [plannedRes, weeksRes, actualRes, tempoKms] = await Promise.all([
       supabaseClient
         .from('planned_trainings')
         .select('id, training_date, description, estimated_distance_km, workout, garmin, herstel')
@@ -4251,7 +4284,8 @@ async function renderTrainingAgenda(owner){
         .select('training_date, km, activity_name')
         .eq('owner', owner)
         .gte('training_date', startStr)
-        .lte('training_date', endStr)
+        .lte('training_date', endStr),
+      laadTempoKms(owner, todayStr)
     ]);
     const data = plannedRes.data;
     if(plannedRes.error || !data || !data.length){ card.style.display = 'none'; return; }
@@ -4326,6 +4360,7 @@ async function renderTrainingAgenda(owner){
           <span class="day-body">${escapeHtml(row.description)}${km > 0 && !(row.workout && row.workout.length===1) ? ` <span class="soft">${String(km).replace('.',',')} km</span>` : ''}
             ${actual ? `<span class="day-done">${String(fmtKm(actual.km)).replace('.',',')} km gedaan${actual.namen.length>1 ? ` in ${actual.namen.length} keer` : ''}</span>` : ''}
             ${(row.workout||[]).map(planStappen).filter(Boolean).map(t=>`<span class="day-stappen">${escapeHtml(t)}</span>`).join('')}
+            ${row.training_date>=todayStr && !actual ? tempoHartRegel(row, tempoKms) : ''}
             ${herstelRegel(row, todayStr)}
             ${garminRegel(row, todayStr)}
           </span>
@@ -4599,9 +4634,9 @@ async function renderDashboard(){
       const hs = minHs ? metHs.reduce((x,a)=>x+Number(a.avgHeartrate)*Number(a.durationMinutes),0)/minHs : null;
       const tempo = kmD ? String(formatPace(kmD, min)||'').replace(/\s*\/km.*/, '') : '';
       triple = `<div class="triple">
-        <div><span class="cijfer">${km.toFixed(1).replace('.',',')}</span><span>km${runs.length>1 ? ` in ${runs.length} keer` : ''}</span></div>
+        <div><span class="cijfer">${km.toFixed(1).replace('.',',')}<small>km</small></span><span>${runs.length>1 ? `in ${runs.length} keer` : 'gelopen'}</span></div>
         <div><span class="cijfer">${tempo || '\u2014'}</span><span>per km</span></div>
-        <div><span class="cijfer">${hs ? Math.round(hs) : '\u2014'}</span><span>hartslag</span></div>
+        <div><span class="cijfer">${HART}${hs ? Math.round(hs) : '\u2014'}</span><span>gemiddeld</span></div>
       </div>`;
     }
     const losseRijen = (runs.length===1 && training.activities.length===1) ? '' : actRows;
