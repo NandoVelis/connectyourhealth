@@ -8,6 +8,7 @@ on:
       - 'supabase/functions/espn-fantasy-sync/**'
       - 'supabase/functions/trigger-garmin-sync/**'
       - 'supabase/functions/espn-weekly-digest/**'
+      - 'supabase/functions/espn-evening-price-alert/**'
       - 'supabase/functions/espn-sunday-report/**'
       - 'supabase/functions/espn-fdr-sync/**'
       - 'supabase/functions/espn-morning-digest/**'
@@ -36,6 +37,11 @@ jobs:
 
       - name: Deploy trigger-garmin-sync
         run: supabase functions deploy trigger-garmin-sync --project-ref mhvduufxeqyxgkkvwimx --no-verify-jwt --yes
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+
+      - name: Deploy espn-evening-price-alert
+        run: supabase functions deploy espn-evening-price-alert --project-ref mhvduufxeqyxgkkvwimx --no-verify-jwt --yes
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
 
