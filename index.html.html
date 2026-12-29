@@ -452,6 +452,9 @@
     font-size:var(--t-md);font-weight:600;text-align:left;text-decoration:none;cursor:pointer;
   }
   .menu-item:last-child{border-bottom:none;}
+  #tab-fantasy{position:fixed;left:0;right:0;top:0;bottom:calc(var(--nav-h) + env(safe-area-inset-bottom));z-index:25;margin:0!important;background:#000725;}
+  #tab-fantasy iframe{display:block;width:100%;height:100%;border:0;color-scheme:dark;}
+  @media(min-width:820px){#tab-fantasy{top:calc(74px + env(safe-area-inset-top));bottom:0;}}
   /* Zelfde woordmerk als de balk op de Fantasy-pagina. */
   .espn-merk{display:inline-flex;align-items:center;gap:8px;padding:6px 11px 6px 10px;border-radius:7px;background:#d00;color:#fff;font-family:"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-style:italic;font-weight:900;text-transform:uppercase;line-height:1;white-space:nowrap;}
   .espn-merk b{position:relative;font-size:19px;letter-spacing:-.02em;}
@@ -741,6 +744,8 @@
     .mainnav svg{width:20px;height:20px;flex:none;}
     .mainnav button:hover,.mainnav a:hover{background:#141A38;color:#F6F1E6;}
     .mainnav button.active{background:#96007A;color:#fff;box-shadow:none;}
+    .mainnav button[data-tab=fantasy].active{background:#262C4A;}
+    #tab-fantasy{left:224px;top:0;}
     .mainnav :focus-visible{outline-color:#E88BD4;}
     .nav-merk{color:#F6F1E6;font-weight:800;font-size:17px;padding:4px 14px 22px;}
     .nav-ruimte{flex:1;min-height:20px;}
@@ -830,7 +835,7 @@
       <button type="button" class="desk" data-tab="recepten" data-zoals="receptenTabBtn" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11"/></svg>Recepten</button>
       <button type="button" class="desk" data-tab="luisteren" data-zoals="luisterenTabBtn" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v6H5a1 1 0 0 1-1-1zM20 14h-3v6h2a1 1 0 0 0 1-1z"/></svg>Luisteren</button>
       <button type="button" class="desk" data-tab="prestaties"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3 20a6 6 0 0 1 12 0M16 5a3.5 3.5 0 0 1 0 6.5M18 14.5a6 6 0 0 1 3 5.5"/></svg>Team</button>
-      <a href="/overig" class="desk" data-zoals="overigNavLink" aria-label="Fantasy ESPN" hidden><span class="espn-merk" aria-hidden="true"><b>ESPN</b><span>Fantasy<br>Voetbal</span></span></a>
+      <button type="button" class="desk" data-tab="fantasy" data-zoals="overigNavLink" aria-label="Fantasy ESPN" hidden><span class="espn-merk" aria-hidden="true"><b>ESPN</b><span>Fantasy<br>Voetbal</span></span></button>
       <div class="desk nav-ruimte"></div>
       <button type="button" class="desk" data-klik="darkModeToggle"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 10z"/></svg><span>Weergave</span></button>
       <button type="button" class="desk" data-klik="gateLogoutBtn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h9"/></svg><span>Uitloggen</span></button>
@@ -1620,6 +1625,9 @@
     </div>
   </section>
 
+  <!-- FANTASY: de pagina /overig in een kader, het menu van de app blijft staan. -->
+  <section id="tab-fantasy" style="display:none;"><iframe id="fantasyKader" title="ESPN Fantasy Voetbal"></iframe></section>
+
   <!-- MEER -->
   <section id="tab-meer" style="display:none;">
     <div class="menu-label">Meer onderdelen</div>
@@ -1627,7 +1635,7 @@
       <button type="button" class="menu-item" data-tab="recepten" id="receptenTabBtn" style="display:none;">Recepten <svg class="ic" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
       <button type="button" class="menu-item" data-tab="luisteren" id="luisterenTabBtn" style="display:none;"><span>Luisteren<small>Samenvatting en advies per podcast of video</small></span><svg class="ic" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
       <button type="button" class="menu-item" data-tab="prestaties"><span>Team<small>Prestaties, teambord en je eigen naam</small></span><svg class="ic" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
-      <a href="/overig" class="menu-item" id="overigNavLink" aria-label="Fantasy ESPN" style="display:none;"><span class="espn-merk" aria-hidden="true"><b>ESPN</b><span>Fantasy<br>Voetbal</span></span> <svg class="ic" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></a>
+      <button type="button" class="menu-item" data-tab="fantasy" id="overigNavLink" aria-label="Fantasy ESPN" style="display:none;"><span class="espn-merk" aria-hidden="true"><b>ESPN</b><span>Fantasy<br>Voetbal</span></span> <svg class="ic" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
     </div>
     <div class="menu-label">App</div>
     <div class="card menu">
@@ -2071,7 +2079,7 @@ async function updateReceptenTabVisibility(){
   _nandoInlog = allowed;
   btn.style.display = allowed ? '' : 'none';
   document.getElementById('luisterenTabBtn').style.display = allowed ? '' : 'none';
-  if(!allowed && (state.tab === 'recepten' || state.tab === 'luisteren')) showTab('dashboard');
+  if(!allowed && (state.tab === 'recepten' || state.tab === 'luisteren' || state.tab === 'fantasy')) showTab('dashboard');
 }
 
 async function loadRecepten(force){
@@ -6174,11 +6182,12 @@ const TABS = {
   team:         { titel:'Team',       groep:'meer', terug:true, open:()=>renderAllTeamViews() },
   prestaties:   { titel:'Team', groep:'meer', terug:true, open:()=>renderAllTeamViews() },
   recepten:     { titel:'Recepten',   groep:'meer', terug:true, open:()=>renderRecepten() },
-  luisteren:    { titel:'Luisteren',  groep:'meer', terug:true, open:()=>openLuisteren() }
+  luisteren:    { titel:'Luisteren',  groep:'meer', terug:true, open:()=>openLuisteren() },
+  fantasy:      { titel:'Fantasy ESPN', groep:'meer', open:()=>{ const k = document.getElementById('fantasyKader'); if(!k.getAttribute('src')) k.src = '/overig?app=1'; } }
 };
 function showTab(tab, fromHistory){
-  // Recepten en Luisteren zijn alleen van Nando, ook via de terugknop.
-  if((tab==='recepten' || tab==='luisteren') && !_nandoInlog) tab = 'dashboard';
+  // Recepten, Luisteren en Fantasy zijn alleen van Nando, ook via de terugknop.
+  if((tab==='recepten' || tab==='luisteren' || tab==='fantasy') && !_nandoInlog) tab = 'dashboard';
   const def = TABS[tab];
   if(!def) return;
   const changed = state.tab !== tab;

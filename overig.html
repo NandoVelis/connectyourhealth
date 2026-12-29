@@ -51,6 +51,8 @@
   .merk span{font-size:15px;line-height:1.05;border-left:2px solid rgba(255,255,255,.6);padding-left:10px}
   .gate .merk{background:#d00;color:#fff;padding:14px 20px;border-radius:10px;margin-bottom:20px}
   body{overflow-x:clip}
+  .in-app #logoutBtn,.in-app .who{display:none}
+  .in-app header.top{padding-top:calc(14px + env(safe-area-inset-top))}
   .brand{font-weight:800;letter-spacing:.14em;text-transform:uppercase;font-size:13px}
   .brand span{color:var(--magenta)}
   h1{font-size:22px;margin:0;font-weight:700}
@@ -559,6 +561,9 @@ const dt = s => s ? new Date(s).toLocaleString('nl-NL',{day:'2-digit',month:'sho
 /* =========================================================================
    AUTH
    ========================================================================= */
+// Geopend binnen ConnectYourHealth: uitloggen en e-mailadres staan daar al.
+const IN_APP = window.self !== window.top;
+document.documentElement.classList.toggle('in-app', IN_APP);
 async function boot(){
   const { data:{ session } } = await sb.auth.getSession();
   if (!session) return showGate();
@@ -566,7 +571,7 @@ async function boot(){
   const email = (session.user.email || '').toLowerCase();
   if (!ALLOWED.includes(email)){
     // Niet uitloggen: de sessie wordt gedeeld met de gezondheidsapp.
-    return location.replace('/');
+    return IN_APP ? showGate('Geen toegang met dit account.') : location.replace('/');
   }
   start(email);
 }
