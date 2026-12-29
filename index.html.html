@@ -6902,11 +6902,11 @@ function restVanDeDag({ uur, gelogd, kcal, koolh, eiwit, tussendoor=true, brood=
   // Wat er na brood en aardappelen aan eiwit overblijft, komt van één of twee bronnen.
   const zet = (m, tekst, gram) => { let x = momenten.find(y=>y.moment===m); if(!x) momenten.push(x = { moment:m, gram:0, eiwit:0, delen:[] }); x.delen.push(tekst); x.eiwit += gram; eiwitOver -= gram; };
   const heeft = m => open.some(o=>o[0]===m);
-  if(herstel && heeft('Lunch')){
-    // Lunch is dan meteen de herstelmaaltijd: koolhydraten en ongeveer 25 g eiwit.
-    if(eiwitOver>=20) zet('Lunch', '250 g magere kwark', 25);
-    const l = momenten.find(x=>x.moment==='Lunch'); if(l) l.kop = 'Lunch, binnen 1 uur';
-  } else if(heeft('Lunch') && eiwitOver>=35) zet('Lunch', '2 eieren', 12);
+  if(heeft('Lunch') && (momenten.length || eiwitOver>=10)){
+    // Vaste lunch: 3 eieren. Na een training is dat met het brood erbij meteen de herstelmaaltijd.
+    zet('Lunch', '3 eieren', 18);
+    if(herstel) momenten.find(x=>x.moment==='Lunch').kop = 'Lunch, binnen 1 uur';
+  }
   if(heeft('Diner') && eiwitOver>=12){ const g = Math.min(175, Math.max(50, restRond(eiwitOver/0.31, 25))); zet('Diner', `${g} g kipfilet (bereid)`, g*0.31); }
   if(eiwitOver>=15){ const g = Math.min(400, restRond(eiwitOver/0.1, 50)); zet(heeft('Avond') ? 'Avond' : 'Tussendoor', `${g} g magere kwark`, g*0.1); }
   const laat = momenten.find(x=>x.moment==='Avond');
