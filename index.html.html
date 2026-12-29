@@ -412,6 +412,7 @@
   .vg-lijst div span:first-child{color:var(--ink-soft);} .vg-lijst div span:last-child{text-align:right;}
   .doel-km{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:10px;font-size:14px;color:var(--ink-soft);}
   .doel-km b{font-size:30px;line-height:1;color:var(--ink);margin-right:6px;}
+  .doel-km span:last-child{white-space:nowrap;}
   .macro-track+.doel-km{margin-top:14px;}
   #doelDagStappen{margin-top:14px;}
   .doel-tekst{margin:12px 0 0;font-size:14px;line-height:1.5;color:var(--ink-soft);}
@@ -7044,7 +7045,7 @@ async function renderDoelen(owner, dateStr){
     + (restKm ? rustigRij('Hele week volgens schema', Math.round((1-hard/heel)*100), `Ongeveer ${km(hard)} van ${km(heel)} km hard, doel: minstens 80% rustig`) : '');
   document.getElementById('doelDagStappen').innerHTML = stapBalk(sDag, stapDoel.dag, dateStr===vandaag ? 'vandaag' : 'deze dag');
   document.getElementById('doelWeek').innerHTML = balk(wNu, wDoel, rest(wNu, wDoel))
-    + stapBalk(sWeek, stapDoel.week, 'deze week') + stapBalk(sDag, stapDoel.dag, dateStr===vandaag ? 'vandaag' : 'deze dag')
+    + stapBalk(sWeek, stapDoel.week, '') + stapBalk(sDag, stapDoel.dag, dateStr===vandaag ? 'vandaag' : 'deze dag')
     + `<div class="doel-rijen">${rustigRijen}</div>`
     + (wTekst ? `<p class="doel-tekst"><b>Hoofddoel:</b> ${escapeHtml(wTekst)}</p>` : '');
   const M = (D.maanden||{})[maand];
