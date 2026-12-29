@@ -452,6 +452,11 @@
     font-size:var(--t-md);font-weight:600;text-align:left;text-decoration:none;cursor:pointer;
   }
   .menu-item:last-child{border-bottom:none;}
+  /* Zelfde woordmerk als de balk op de Fantasy-pagina. */
+  .espn-merk{display:inline-flex;align-items:center;gap:8px;padding:6px 11px 6px 10px;border-radius:7px;background:#d00;color:#fff;font-family:"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-style:italic;font-weight:900;text-transform:uppercase;line-height:1;white-space:nowrap;}
+  .espn-merk b{position:relative;font-size:19px;letter-spacing:-.02em;}
+  .espn-merk b::after{content:'';position:absolute;left:-1px;right:-1px;top:40%;height:1.5px;background:#d00;}
+  .espn-merk span{font-size:9.5px;line-height:1.05;text-align:left;border-left:1.5px solid rgba(255,255,255,.6);padding-left:8px;}
   .menu-item small{display:block;font-size:var(--t-xs);font-weight:400;color:var(--ink-soft);}
   .menu-item svg{width:18px;height:18px;color:var(--ink-soft);flex-shrink:0;}
   .menu-item:disabled{opacity:.6;}
@@ -825,7 +830,7 @@
       <button type="button" class="desk" data-tab="recepten" data-zoals="receptenTabBtn" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11"/></svg>Recepten</button>
       <button type="button" class="desk" data-tab="luisteren" data-zoals="luisterenTabBtn" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v6H5a1 1 0 0 1-1-1zM20 14h-3v6h2a1 1 0 0 0 1-1z"/></svg>Luisteren</button>
       <button type="button" class="desk" data-tab="prestaties"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3 20a6 6 0 0 1 12 0M16 5a3.5 3.5 0 0 1 0 6.5M18 14.5a6 6 0 0 1 3 5.5"/></svg>Team</button>
-      <a href="/overig" class="desk" data-zoals="overigNavLink" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg>Fantasy ESPN</a>
+      <a href="/overig" class="desk" data-zoals="overigNavLink" aria-label="Fantasy ESPN" hidden><span class="espn-merk" aria-hidden="true"><b>ESPN</b><span>Fantasy<br>Voetbal</span></span></a>
       <div class="desk nav-ruimte"></div>
       <button type="button" class="desk" data-klik="darkModeToggle"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 10z"/></svg><span>Weergave</span></button>
       <button type="button" class="desk" data-klik="gateLogoutBtn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h9"/></svg><span>Uitloggen</span></button>
@@ -1622,7 +1627,7 @@
       <button type="button" class="menu-item" data-tab="recepten" id="receptenTabBtn" style="display:none;">Recepten <svg class="ic" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
       <button type="button" class="menu-item" data-tab="luisteren" id="luisterenTabBtn" style="display:none;"><span>Luisteren<small>Samenvatting en advies per podcast of video</small></span><svg class="ic" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
       <button type="button" class="menu-item" data-tab="prestaties"><span>Team<small>Prestaties, teambord en je eigen naam</small></span><svg class="ic" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
-      <a href="/overig" class="menu-item" id="overigNavLink" style="display:none;">Fantasy ESPN <svg class="ic" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></a>
+      <a href="/overig" class="menu-item" id="overigNavLink" aria-label="Fantasy ESPN" style="display:none;"><span class="espn-merk" aria-hidden="true"><b>ESPN</b><span>Fantasy<br>Voetbal</span></span> <svg class="ic" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></a>
     </div>
     <div class="menu-label">App</div>
     <div class="card menu">
