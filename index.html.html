@@ -701,7 +701,6 @@
   .meal-group-macros:empty{display:none;}
   .meal-group b + .meal-tip-lbl{font-size:13px;font-weight:700;color:var(--accent-ink);}
   .meal-tip{font-size:15px;line-height:1.45;padding:4px 0 12px;border-bottom:1px solid var(--line);}
-  .meal-tip div + div{margin-top:8px;}
   .meal-tip span{display:block;font-size:var(--t-sm);color:var(--ink-soft);}
   .meal-kcal{font-size:16px;font-weight:400;}
   /* Totaal groot, onderdelen kleiner en gewoon. */
@@ -6883,7 +6882,7 @@ function restKoolh(moment, gram, maxBanaan=2){
   }
   return beste;
 }
-function restVanDeDag({ uur, gelogd, kcal, koolh, eiwit, tussendoor=true }){
+function restVanDeDag({ uur, gelogd, kcal, koolh, eiwit, tussendoor=true, brood=false, herstel=false }){
   const nogKoolh = Math.max(0, Math.round(Math.min(koolh, kcal/4.3))), nogEiwit = Math.max(0, Math.round(eiwit));
   const open = [];
   if(uur<15 && !gelogd.has('Lunch')) open.push(['Lunch',0.35]);
@@ -6891,20 +6890,26 @@ function restVanDeDag({ uur, gelogd, kcal, koolh, eiwit, tussendoor=true }){
   if(uur<22 && !gelogd.has('Diner')) open.push(['Diner',0.45]);
   if(uur>=17 || !open.length || gelogd.has('Diner')) open.push(['Avond',0.2]);
   // Laat op de avond niet alles nog inhalen: de rest schuift naar het ontbijt.
-  const som = open.reduce((s,[,d])=>s+d,0), max = { Lunch:150, Tussendoor:80, Diner:170, Avond:uur>=21 ? 80 : 110 };
+  const som = open.reduce((s,[,d])=>s+d,0), max = { Lunch:herstel ? 120 : 150, Tussendoor:80, Diner:170, Avond:uur>=21 ? 80 : 110 };
   let over = nogKoolh, eiwitOver = nogEiwit;
   const momenten = nogKoolh<20 ? [] : open.map(([m,d])=>{
     // Na de training al bananen: dan brood bij de lunch en hooguit 1 banaan later op de dag.
-    const k = restKoolh(m, Math.min(max[m], nogKoolh*d/som), tussendoor ? 2 : m==='Lunch' ? 0 : 1);
+    const k = restKoolh(m, Math.min(max[m], nogKoolh*d/som), !brood ? 2 : m==='Lunch' ? 0 : 1);
     over -= k.gram; eiwitOver -= k.eiwit;
     return { moment:m, ...k };
   });
   // Wat er na brood en aardappelen aan eiwit overblijft, komt van één of twee bronnen.
   const zet = (m, tekst, gram) => { let x = momenten.find(y=>y.moment===m); if(!x) momenten.push(x = { moment:m, gram:0, eiwit:0, delen:[] }); x.delen.push(tekst); x.eiwit += gram; eiwitOver -= gram; };
   const heeft = m => open.some(o=>o[0]===m);
-  if(heeft('Lunch') && eiwitOver>=35) zet('Lunch', '2 eieren', 12);
+  if(herstel && heeft('Lunch')){
+    // Lunch is dan meteen de herstelmaaltijd: koolhydraten en ongeveer 25 g eiwit.
+    if(eiwitOver>=20) zet('Lunch', '250 g magere kwark', 25);
+    const l = momenten.find(x=>x.moment==='Lunch'); if(l) l.kop = 'Lunch, binnen 1 uur';
+  } else if(heeft('Lunch') && eiwitOver>=35) zet('Lunch', '2 eieren', 12);
   if(heeft('Diner') && eiwitOver>=12){ const g = Math.min(175, Math.max(50, restRond(eiwitOver/0.31, 25))); zet('Diner', `${g} g kipfilet (bereid)`, g*0.31); }
   if(eiwitOver>=15){ const g = Math.min(400, restRond(eiwitOver/0.1, 50)); zet(heeft('Avond') ? 'Avond' : 'Tussendoor', `${g} g magere kwark`, g*0.1); }
+  const laat = momenten.find(x=>x.moment==='Avond');
+  if(laat && gelogd.has('Diner')) laat.kop = 'Vanavond, naast je diner';
   return { nogKoolh, nogEiwit, momenten, morgen:nogKoolh>=20 && over>=30 ? Math.round(over/10)*10 : 0 };
 }
 // Nog niet gelopen: eerst wat je vooraf eet, dan binnen een uur na je training en daarna de rest.
@@ -6917,10 +6922,15 @@ function etenRondTraining({ uur, gelogd, kcal, koolh, eiwit, kg, zwaar, ontbijtK
     if(p){ koolh -= p.gram; kcal -= p.gram*4.3; eiwit -= p.eiwit; }
   }
   if(zwaar && zwaar.gels){ koolh -= zwaar.gels*45; kcal -= zwaar.gels*180; }
+  // Nog niet geluncht: dan is de lunch de maaltijd na je training.
+  if(uur<15 && !gelogd.has('Lunch')){
+    const r = restVanDeDag({ uur, gelogd, kcal, koolh, eiwit, tussendoor:false, herstel:true });
+    return { ...r, momenten:[...voor, ...r.momenten] };
+  }
   // Herstel: ongeveer 1 g koolhydraten per kg en 25 g eiwit, zolang het dagdoel dat toelaat.
   const na = eiwit>=20 ? { gram:64, eiwit:27, delen:['250 g magere kwark','2 bananen'] } : restKoolh('Tussendoor', Math.min(65, Math.max(27, koolh)));
-  voor.push({ kop:'Binnen 1 uur na je training', na:true, ...na });
-  const r = restVanDeDag({ uur, gelogd, kcal:kcal-na.gram*4.3-na.eiwit*4, koolh:koolh-na.gram, eiwit:eiwit-na.eiwit, tussendoor:false });
+  voor.push({ kop:'Binnen 1 uur na je training', ...na });
+  const r = restVanDeDag({ uur, gelogd, kcal:kcal-na.gram*4.3-na.eiwit*4, koolh:koolh-na.gram, eiwit:eiwit-na.eiwit, tussendoor:false, brood:true });
   return { ...r, momenten:[...voor, ...r.momenten] };
 }
 /* rest:end */
@@ -6937,9 +6947,10 @@ async function renderRestVanDeDag(owner, dateStr, { getraind, totals, kg, verbra
   const doelEiwit = Math.round(kg*1.8), doelKoolh = Math.max((verbrand-doelEiwit*4-Math.round(kg)*9)/4, morgen ? kg*morgen.gram : 0);
   const kcal = Math.round(verbrand-(totals.kcal||0)), eiwit = doelEiwit-Math.round(totals.protein||0);
   const nu = new Date(), stand = { uur:nu.getHours()+nu.getMinutes()/60, gelogd, kcal, koolh:doelKoolh-(totals.carbs||0), eiwit };
-  const r = getraind ? restVanDeDag(stand) : etenRondTraining({ ...stand, kg, zwaar:trainingZwaarte(straks), ontbijtKoolh });
+  const r = getraind ? restVanDeDag({ ...stand, herstel:true }) : etenRondTraining({ ...stand, kg, zwaar:trainingZwaarte(straks), ontbijtKoolh });
   const nogKoolh = getraind ? r.nogKoolh : Math.max(0, Math.round(Math.min(stand.koolh, kcal/4.3)));
   const let_ = [];
+  if(gelogd.has('Diner') && nu.getHours()<17) let_.push('Je diner is al ingevuld en telt mee.');
   if(eiwit<=0) let_.push(`Eiwit is genoeg voor vandaag${eiwit<=-15 ? `, zelfs ${-eiwit} g boven je doel` : ''}. Geen extra vlees, eieren of kwark: haal de rest uit koolhydraten.`);
   else if(r.momenten.length) let_.push(`Houd het bij ${eiwit} g eiwit. Meer eiwit gaat ten koste van de koolhydraten die je benen nodig hebben.`);
   if(r.morgen>=60) let_.push(`Dit is te veel om vandaag nog in te halen. Neem morgen bij het ontbijt ongeveer ${Math.min(100, r.morgen)} g koolhydraten extra.`);
@@ -6956,11 +6967,10 @@ async function renderRestVanDeDag(owner, dateStr, { getraind, totals, kg, verbra
 // Zolang er geen lunch is gelogd: bij Maaltijden alvast wat je na je training en als lunch eet.
 function lunchTip(momenten, gelogd){
   if(!Array.isArray(momenten) || gelogd.has('Lunch')) return '';
-  const na = momenten.find(m=>m.na), lunch = momenten.find(m=>m.moment==='Lunch'), l = [na, lunch].filter(Boolean);
+  const lunch = momenten.find(m=>m.moment==='Lunch');
   if(!lunch) return '';
-  const som = k => Math.round(l.reduce((t,m)=>t+m[k],0));
-  return `<div class="meal-group"><b>Lunch</b><span class="meal-tip-lbl">Tip</span><span class="meal-group-macros">${[som('eiwit')>=5 ? som('eiwit')+'g eiwit' : '', som('gram')+'g koolh.'].filter(Boolean).join(' &middot; ')}</span></div>
-      <div class="meal-tip">${l.map(m=>`<div>${na ? `<span>${m.na ? 'Binnen 1 uur na je training' : 'Bij de lunch'}</span>` : ''}${escapeHtml(m.delen.join(', '))}</div>`).join('')}</div>`;
+  return `<div class="meal-group"><b>Lunch</b><span class="meal-tip-lbl">Tip</span><span class="meal-group-macros">${[lunch.eiwit>=5 ? Math.round(lunch.eiwit)+'g eiwit' : '', lunch.gram>=5 ? Math.round(lunch.gram)+'g koolh.' : ''].filter(Boolean).join(' &middot; ')}</span></div>
+      <div class="meal-tip">${lunch.kop ? '<span>Binnen 1 uur na je training</span>' : ''}${escapeHtml(lunch.delen.join(', '))}</div>`;
 }
 async function renderKoolhydratenPlan(owner, dateStr, totals, kg, training, dagDoel){
   const el = document.getElementById('koolhPlan');
