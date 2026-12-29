@@ -216,6 +216,7 @@
   .stat-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);}
   .stat-row:first-child{padding-top:0;}
   .stat-row:last-child{border-bottom:none;padding-bottom:0;}
+  #doelDagStappen .stat-row{border-top:1px solid var(--line);margin-top:10px;padding-top:10px;}
   .stat-label{font-size:var(--t-sm);color:var(--ink-soft);min-width:0;}
   .stat-val{font-size:var(--t-md);font-weight:700;white-space:nowrap;}
   .act-row .stat-label{font-size:var(--t-md);color:var(--ink);font-weight:600;}
@@ -413,8 +414,6 @@
   .doel-km{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:10px;font-size:14px;color:var(--ink-soft);}
   .doel-km b{font-size:30px;line-height:1;color:var(--ink);margin-right:6px;}
   .doel-km span:last-child{white-space:nowrap;}
-  .macro-track+.doel-km{margin-top:14px;}
-  #doelDagStappen{margin-top:14px;}
   .doel-tekst{margin:12px 0 0;font-size:14px;line-height:1.5;color:var(--ink-soft);}
   .doel-tekst b{color:var(--ink);}
   .doel-rijen{margin-top:16px;}
@@ -4269,7 +4268,6 @@ async function renderDashboard(){
   toonVoorstel(dateStr, meals);
   const training = await loadTraining(dateStr);
   const weightEntry = await loadWeight(dateStr);
-  renderDagcheck(owner, dateStr, totals, !!(weightEntry && weightEntry.kg));
   renderWeekoverzicht(owner, dateStr);
   renderStappen(owner, dateStr);
   let burned = training ? training.totalKcal : null;
@@ -4413,6 +4411,7 @@ async function renderDashboard(){
   if(targetKcal && targetProtein!=null && targetFat!=null){
     targetCarbs = Math.max(0, Math.round((targetKcal - targetProtein*4 - targetFat*9)/4));
   }
+  renderDagcheck(owner, dateStr, totals, !!(weightEntry && weightEntry.kg), stepsWeightKg, targetKcal);
 
   const intakeProgressEl = document.getElementById('intakeProgress');
   if(intakeProgressEl){
@@ -7028,8 +7027,8 @@ async function renderDoelen(owner, dateStr){
   const stappen = (stap.data||[]).filter(r=>r.steps_total!=null);
   const sWeek = stappen.reduce((s,r)=>s+Number(r.steps_total),0);
   const sDag = Number((stappen.find(r=>r.metric_date===dateStr)||{}).steps_total)||0;
-  const stapBalk = (nu, doel, per) => !doel ? '' : `<div class="doel-km"><span><b>${fmtInt(nu)}</b>van ${fmtInt(doel)} stappen ${per}</span><span>${nu>=doel ? 'gehaald' : 'nog '+fmtInt(doel-nu)}</span></div>
-    <div class="macro-track"><div class="macro-fill" style="width:${Math.min(100, nu/doel*100).toFixed(0)}%;"></div></div>`;
+  const stapRij = (naam, nu, doel) => !doel ? '' : `<div class="stat-row"><span class="stat-label">${naam}<span class="meal-meta" style="display:block;">Doel: ${fmtInt(doel)}${nu>=doel ? '' : `, nog ${fmtInt(doel-nu)}`}</span></span><span class="stat-val${nu>=doel ? ' st-ok' : ''}">${fmtInt(nu)}${nu>=doel ? ' \u2713' : ''}</span></div>`;
+  const dagStappen = stapRij(dateStr===vandaag ? 'Stappen vandaag' : 'Stappen deze dag', sDag, stapDoel.dag);
   // Rustig en hard op hartslag: wat gelopen is, en wat het met de rest van het schema wordt.
   const r = rustigVerdeling((runs.data||[]).filter(x=>x.training_date>=maandag && x.training_date<=zondag));
   const kms = (kmData.data||[]).flatMap(x=>x.kms||[]);
@@ -7043,10 +7042,9 @@ async function renderDoelen(owner, dateStr){
   const heel = r.km+restKm, hard = r.km-r.rustig+restHard;
   const rustigRijen = rustigRij('Rustig gelopen', r.pct, r.km ? `${km(r.rustig)} km rustig, ${km(r.km-r.rustig)} km hard` : 'Hartslag tot 141, doel: minstens 80%')
     + (restKm ? rustigRij('Hele week volgens schema', Math.round((1-hard/heel)*100), `Ongeveer ${km(hard)} van ${km(heel)} km hard, doel: minstens 80% rustig`) : '');
-  document.getElementById('doelDagStappen').innerHTML = stapBalk(sDag, stapDoel.dag, dateStr===vandaag ? 'vandaag' : 'deze dag');
+  document.getElementById('doelDagStappen').innerHTML = dagStappen;
   document.getElementById('doelWeek').innerHTML = balk(wNu, wDoel, rest(wNu, wDoel))
-    + stapBalk(sWeek, stapDoel.week, '') + stapBalk(sDag, stapDoel.dag, dateStr===vandaag ? 'vandaag' : 'deze dag')
-    + `<div class="doel-rijen">${rustigRijen}</div>`
+    + `<div class="doel-rijen">${stapRij('Stappen deze week', sWeek, stapDoel.week)}${dagStappen}${rustigRijen}</div>`
     + (wTekst ? `<p class="doel-tekst"><b>Hoofddoel:</b> ${escapeHtml(wTekst)}</p>` : '');
   const M = (D.maanden||{})[maand];
   const mNu = gelopen(eersteVdMaand, laatsteVdMaand), mDoel = M ? M.km : verwacht(eersteVdMaand, laatsteVdMaand);
@@ -7062,18 +7060,27 @@ async function renderDoelen(owner, dateStr){
   toonDoelVak(_doelVak);
   return planVan(dateStr);
 }
-async function renderDagcheck(owner, dateStr, totals, gewogen){
+async function renderDagcheck(owner, dateStr, totals, gewogen, kg, verbrand){
   const card = document.getElementById('cardDagcheck'), vandaag = fmtDate(new Date());
   if(owner!=='Nando' || dateStr>vandaag){ card.hidden = true; return; }
-  const [runs, slaap, plan] = await Promise.all([
+  const [runs, slaap, plan, volgende] = await Promise.all([
     supabaseClient.from('training').select('training_date, km').eq('owner', owner).eq('training_date', dateStr),
     supabaseClient.from('garmin_metrics').select('sleep_score').eq('owner', owner).eq('metric_date', dateStr).maybeSingle(),
-    renderDoelen(owner, dateStr)
+    renderDoelen(owner, dateStr),
+    loadPlannedTrainingForDate(owner, addDaysToDateStr(dateStr, 1))
   ]);
   if(fmtDate(state.currentDate)!==dateStr) return;
   const score = slaap.data && slaap.data.sleep_score!=null ? Math.round(slaap.data.sleep_score) : null;
   const eiwit = Math.round(totals.protein||0), loopt = dateStr===vandaag;
-  const eiwitKort = eiwit+'<i>g</i>';
+  // Zelfde doel als bij Eten: wat je verbrandt min eiwit en vet, en meer als er morgen een zware training staat.
+  const koolh = Math.round(totals.carbs||0), morgen = trainingZwaarte(volgende);
+  const koolhDoel = kg && verbrand ? Math.round(Math.max((verbrand-Math.round(kg*1.8)*4-Math.round(kg)*9)/4, morgen ? kg*morgen.gram : 0)/10)*10 : null;
+  let koolhStand;
+  if(!koolhDoel) koolhStand = [null, `${koolh} g`];
+  else if(koolh>=koolhDoel) koolhStand = [true, `${koolh} g`];
+  else if(loopt) koolhStand = [null, `Nog ${koolhDoel-koolh} g`];
+  else if(totals.kcal<1500) koolhStand = [null, 'Niet compleet gelogd'];
+  else koolhStand = [false, `${koolh} g`];
   let voeding;
   if(eiwit>130) voeding = [false, `${eiwit} g, boven je doel`];
   else if(eiwit>=100) voeding = [true, `${eiwit} g`];
@@ -7086,10 +7093,11 @@ async function renderDagcheck(owner, dateStr, totals, gewogen){
   const rijen = [
     ['Training', planKmDag ? `${fmtMacro(planKmDag,1)} km` : 'geen training gepland', klaar ? true : (planKmDag && !loopt ? false : null), planKmDag || dagKm ? `${fmtMacro(dagKm,1)} km` : 'Rust'],
     ['Slaapscore', 'minstens 75', score==null ? null : score>=75, score==null ? 'Geen data' : score],
-    ['Gewogen', 'elke dag', gewogen ? true : (loopt ? null : false), gewogen ? 'Ja' : (loopt ? 'Nog niet' : 'Nee')],
-    ['Eiwit', '100 tot 130 g', ...voeding]
+    ['Eiwit', '100 tot 130 g', ...voeding],
+    ['Koolhydraten', koolhDoel ? `minstens ${koolhDoel} g${morgen ? `, morgen ${morgen.naam}` : ''}` : 'nog niet bekend', ...koolhStand],
+    ['Gewogen', 'elke dag', gewogen ? true : (loopt ? null : false), gewogen ? 'Ja' : (loopt ? 'Nog niet' : 'Nee')]
   ];
-  const kort = [['Training', `${fmtMacro(dagKm,1)}<i>km</i>`], ['Slaap', score==null ? '\u2013' : score], ['Gewogen', gewogen ? 'Ja' : 'Nee'], ['Eiwit', eiwitKort]];
+  const kort = [['Training', `${fmtMacro(dagKm,1)}<i>km</i>`], ['Slaap', score==null ? '\u2013' : score], ['Eiwit', eiwit+'<i>g</i>'], ['Koolh.', koolh+'<i>g</i>']];
   document.getElementById('dagcheckRij').innerHTML = kort.map(([naam,waarde],i)=>
     `<span><b class="cijfer${rijen[i][2]===true ? ' st-ok' : rijen[i][2]===false ? ' st-let' : ''}">${waarde}</b><small>${naam}${rijen[i][2]===true?' \u2713':''}</small></span>`).join('');
   document.getElementById('dagcheckLijst').innerHTML = rijen.map(([naam,doel,ok,waarde])=>
