@@ -95,7 +95,7 @@ Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   try {
     const board: any[] = await sbGet(
-      "espn_price_board?select=id,web_name,team_short,now_cost,verwachting,progress,owners,basis&verwachting=neq.stabiel&verwachting=neq.onbekend",
+      "espn_price_board?select=id,web_name,team_short,now_cost,verwachting,progress,owners,basis&verwachting=neq.stabiel&verwachting=neq.onbekend&status=neq.u",
     );
     if (!board.length) {
       return new Response(JSON.stringify({ ok: true, skipped: true, reason: "Geen dreigende wijzigingen" }), {

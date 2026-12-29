@@ -201,9 +201,9 @@ Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
 
   try {
-    const momentum: any[] = await sbGet("espn_transfer_momentum?select=*&limit=1000");
+    const momentum: any[] = await sbGet("espn_transfer_momentum?select=*&status=neq.u&limit=1000");
     const board: any[] = await sbGet(
-      "espn_price_board?select=id,web_name,team_short,now_cost,verwachting,progress&progress=not.is.null",
+      "espn_price_board?select=id,web_name,team_short,now_cost,verwachting,progress&progress=not.is.null&status=neq.u",
     );
 
     const mostTransferred24h = [...momentum]

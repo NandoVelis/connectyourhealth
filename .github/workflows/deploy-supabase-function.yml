@@ -25,42 +25,42 @@ jobs:
           version: latest
 
       - name: Deploy sync-tredict
-        run: supabase functions deploy sync-tredict --project-ref mhvduufxeqyxgkkvwimx
+        run: supabase functions deploy sync-tredict --project-ref mhvduufxeqyxgkkvwimx --yes
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
 
       - name: Deploy espn-fantasy-sync
-        run: supabase functions deploy espn-fantasy-sync --project-ref mhvduufxeqyxgkkvwimx --no-verify-jwt
+        run: supabase functions deploy espn-fantasy-sync --project-ref mhvduufxeqyxgkkvwimx --no-verify-jwt --yes
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
 
       - name: Deploy trigger-garmin-sync
-        run: supabase functions deploy trigger-garmin-sync --project-ref mhvduufxeqyxgkkvwimx --no-verify-jwt
+        run: supabase functions deploy trigger-garmin-sync --project-ref mhvduufxeqyxgkkvwimx --no-verify-jwt --yes
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
 
       - name: Deploy espn-weekly-digest
-        run: supabase functions deploy espn-weekly-digest --project-ref mhvduufxeqyxgkkvwimx --no-verify-jwt
+        run: supabase functions deploy espn-weekly-digest --project-ref mhvduufxeqyxgkkvwimx --no-verify-jwt --yes
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
 
       - name: Deploy espn-sunday-report
-        run: supabase functions deploy espn-sunday-report --project-ref mhvduufxeqyxgkkvwimx --no-verify-jwt
+        run: supabase functions deploy espn-sunday-report --project-ref mhvduufxeqyxgkkvwimx --no-verify-jwt --yes
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
 
       - name: Deploy espn-fdr-sync
-        run: supabase functions deploy espn-fdr-sync --project-ref mhvduufxeqyxgkkvwimx --no-verify-jwt
+        run: supabase functions deploy espn-fdr-sync --project-ref mhvduufxeqyxgkkvwimx --no-verify-jwt --yes
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
 
       - name: Deploy espn-morning-digest
-        run: supabase functions deploy espn-morning-digest --project-ref mhvduufxeqyxgkkvwimx --no-verify-jwt
+        run: supabase functions deploy espn-morning-digest --project-ref mhvduufxeqyxgkkvwimx --no-verify-jwt --yes
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
 
       - name: Deploy govee-lights
-        run: supabase functions deploy govee-lights --project-ref mhvduufxeqyxgkkvwimx --no-verify-jwt
+        run: supabase functions deploy govee-lights --project-ref mhvduufxeqyxgkkvwimx --no-verify-jwt --yes
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
 
@@ -70,7 +70,7 @@ jobs:
       - name: Zet GOVEE_KEY secret in Supabase
         run: |
           if [ -n "$GOVEE_KEY" ]; then
-            supabase secrets set GOVEE_KEY="$GOVEE_KEY" --project-ref mhvduufxeqyxgkkvwimx
+            supabase secrets set GOVEE_KEY="$GOVEE_KEY" --project-ref mhvduufxeqyxgkkvwimx --yes
           else
             echo "GOVEE_KEY GitHub-secret niet gezet, overgeslagen"
           fi

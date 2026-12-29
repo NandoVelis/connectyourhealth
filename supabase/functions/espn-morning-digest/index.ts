@@ -156,7 +156,7 @@ Deno.serve(async (req: Request) => {
     // URL-encoderen binnen een in.()-lijst is foutgevoelig. espn_price_board
     // is met ~600 rijen klein genoeg om zonder filter op te halen.
     const boardAll: any[] = await sbGet(
-      `espn_price_board?select=id,web_name,team_short,now_cost,verwachting,progress,eta_at&order=progress.desc&limit=1000`,
+      `espn_price_board?select=id,web_name,team_short,now_cost,verwachting,progress,eta_at&status=neq.u&order=progress.desc&limit=1000`,
     );
     const RELEVANT_VERWACHTING = new Set(["stijgt", "stijgt bijna", "daalt", "daalt bijna"]);
     const expectedBeforeDeadline = boardAll

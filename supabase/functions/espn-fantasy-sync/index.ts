@@ -1370,7 +1370,7 @@ Deno.serve(async (req: Request) => {
     // verwachting-combinatie).
     try {
       const boardRes = await fetch(
-        `${SB_URL}/rest/v1/espn_price_board?select=id,web_name,team_short,now_cost,verwachting,progress,owners&progress=gte.0.9&owners=gt.0&basis=eq.gemeten`,
+        `${SB_URL}/rest/v1/espn_price_board?select=id,web_name,team_short,now_cost,verwachting,progress,owners&progress=gte.0.9&owners=gt.0&basis=eq.gemeten&status=neq.u`,
         { headers: sbHeaders() },
       );
       if (boardRes.ok) {
@@ -1416,7 +1416,7 @@ Deno.serve(async (req: Request) => {
     const MOMENTUM_THRESHOLD = 150;
     try {
       const momentumRes = await fetch(
-        `${SB_URL}/rest/v1/espn_transfer_momentum?select=id,web_name,team_short,now_cost,net_1h&net_1h=not.is.null`,
+        `${SB_URL}/rest/v1/espn_transfer_momentum?select=id,web_name,team_short,now_cost,net_1h&net_1h=not.is.null&status=neq.u`,
         { headers: sbHeaders() },
       );
       if (momentumRes.ok) {

@@ -8,7 +8,7 @@
 <link rel="manifest" href="/manifest-overig.json">
 <link rel="icon" href="/icon-overig-192.png" type="image/png">
 <link rel="apple-touch-icon" href="/icon-overig-192.png">
-<meta name="theme-color" content="#2c0f66">
+<meta name="theme-color" content="#dd0000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -37,9 +37,19 @@
 
   /* ---------- header ---------- */
   header.top{
-    display:flex;align-items:center;gap:14px;flex-wrap:wrap;
-    padding:16px 0 18px;border-bottom:1px solid var(--line);margin-bottom:20px;
+    display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;color:#fff;
+    background:#d00;margin:-20px calc(50% - 50vw) 20px;padding:14px max(16px, calc(50vw - 574px));
   }
+  header.top .who{color:rgba(255,255,255,.85)}
+  header.top button{color:#fff;border-color:rgba(255,255,255,.45)}
+  header.top button:hover{border-color:#fff}
+  /* Woordmerk in de stijl van ESPN Fantasy: schuin, zwaar, met de witte streep. */
+  .merk{display:inline-flex;align-items:center;gap:10px;font-style:italic;font-weight:900;text-transform:uppercase;line-height:1;white-space:nowrap}
+  .merk b{font-size:30px;letter-spacing:-.02em;color:#fff;position:relative}
+  .merk b::after{content:'';position:absolute;left:-2px;right:-2px;top:39%;height:2px;background:#d00}
+  .merk span{font-size:15px;line-height:1.05;border-left:2px solid rgba(255,255,255,.6);padding-left:10px}
+  .gate .merk{background:#d00;color:#fff;padding:14px 20px;border-radius:10px;margin-bottom:20px}
+  body{overflow-x:clip}
   .brand{font-weight:800;letter-spacing:.14em;text-transform:uppercase;font-size:13px}
   .brand span{color:var(--magenta)}
   h1{font-size:22px;margin:0;font-weight:700}
@@ -202,8 +212,7 @@
 
 <!-- ======================= LOGIN GATE ======================= -->
 <div id="gate" class="gate" hidden>
-  <div class="brand" style="margin-bottom:20px">CONNECT<span>YOU</span></div>
-  <h2>Fantasy ESPN</h2>
+  <h2 class="merk" aria-label="ESPN Fantasy Voetbal"><b>ESPN</b><span>Fantasy<br>Voetbal</span></h2>
   <p>Deze pagina is privé. Log in met je e-mailadres en wachtwoord.</p>
   <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
     <input type="email" id="emailInput" placeholder="jij@connectyou.nl" autocomplete="email"
@@ -228,8 +237,7 @@
 <!-- ======================= APP ======================= -->
 <div id="app" class="wrap" hidden>
   <header class="top">
-    <div class="brand">CONNECT<span>YOU</span></div>
-    <h1>Fantasy ESPN</h1>
+    <h1 class="merk" aria-label="ESPN Fantasy Voetbal"><b>ESPN</b><span>Fantasy<br>Voetbal</span></h1>
     <div class="spacer"></div>
     <div class="who" id="who"></div>
     <button class="ghost" id="syncNowBtn">&#8635; Sync nu</button>
@@ -718,7 +726,9 @@ $$('nav.tabs button').forEach(b => b.addEventListener('click', () => {
 /* =========================================================================
    DATA
    ========================================================================= */
-let ROWS = [], GAME = {}, SORT = { key:'progress_signed', dir:-1 };
+// ROWS = spelers die nog in het spel zitten; ALLE = ook vertrokken en verhuurde
+// spelers (status 'u'), alleen om namen op te zoeken, bv. in je eigen team.
+let ALLE = [], ROWS = [], GAME = {}, SORT = { key:'progress_signed', dir:-1 };
 let MY_ENTRY_ID = null;
 let CURRENT_EMAIL = null;
 let PITCH_STAT = 'price';
@@ -823,7 +833,7 @@ async function load(){
       api('espn_morning_digest?select=*&order=generated_at.desc&limit=1')
     ]);
     GAME = game[0] || {};
-    ROWS = board.map(r => {
+    ALLE = board.map(r => {
       const n = r.net_since_change;
       const p = r.progress === null ? null : Number(r.progress);
       // Bij "wacht op meting" (n === null) is er geen betrouwbare telling
@@ -844,12 +854,13 @@ async function load(){
         approx_progress: approxProgress
       };
     });
+    ROWS = ALLE.filter(r => r.status !== 'u');
     FIXTURES = fixtures;
     TEAMS = Object.fromEntries(teams.map(t => [t.id, t]));
     FDR_BY_TEAM = buildFdrByTeam(fdrRows);
     ALL_TEAMS = myTeam;
     MY_TEAM = myTeam.find(t => t.entry_id === MY_ENTRY_ID) || null;
-    MOMENTUM = momentum;
+    MOMENTUM = momentum.filter(r => r.status !== 'u');
     attachXgToPlayers(xgSnapshot);
     renderTiles(); renderWatch(); renderTable(); renderPointsStats();
     renderTransfers(); renderEvents(events); renderLogs(logs);
@@ -894,7 +905,7 @@ function renderMyTeam(team){
     <div class="tile"><div class="label">Speelronde</div><div class="value">${team.current_event||'—'}</div>
       <div class="sub">${dt(team.updated_at)}</div></div>`;
 
-  const byId = Object.fromEntries(ROWS.map(r => [r.id, r]));
+  const byId = Object.fromEntries(ALLE.map(r => [r.id, r]));
   const picks = team.picks || [];
   const rows = picks.map(p => {
     const pl = byId[p.element];
@@ -1032,7 +1043,7 @@ const fdrPillFor = (pl) => {
 function renderNextRoundAdvice(team){
   const el = $('#nextRoundAdviceCard');
   if (!team || !team.picks || !team.picks.length || !FIXTURES.length){ el.innerHTML = ''; return; }
-  const byId = Object.fromEntries(ROWS.map(r => [r.id, r]));
+  const byId = Object.fromEntries(ALLE.map(r => [r.id, r]));
   const squad = team.picks.map(p => ({ ...p, pl: byId[p.element] })).filter(r => r.pl);
   const starters = squad.filter(r => r.multiplier > 0);
   if (!squad.length || !starters.length){ el.innerHTML = ''; return; }
@@ -1082,7 +1093,7 @@ function renderNextRoundAdvice(team){
 function renderBenchAnalysis(team){
   const el = $('#benchAnalysis');
   if (!team || !team.picks || !team.picks.length){ el.innerHTML = ''; return; }
-  const byId = Object.fromEntries(ROWS.map(r => [r.id, r]));
+  const byId = Object.fromEntries(ALLE.map(r => [r.id, r]));
   const squad = team.picks.map(p => ({ ...p, pl: byId[p.element] })).filter(r => r.pl);
   const actualStarters = squad.filter(r => r.multiplier > 0);
   if (!squad.length || !actualStarters.length){ el.innerHTML = ''; return; }
@@ -1170,7 +1181,7 @@ function renderChipAdvice(){
   const el = $('#chipAdvice');
   $('#chipAdviceEvent').textContent = GAME.next_event ?? '—';
   if (!MY_TEAM || !MY_TEAM.picks || !MY_TEAM.picks.length || !FIXTURES.length){ el.innerHTML = '<div class="empty">Nog geen data.</div>'; return; }
-  const byId = Object.fromEntries(ROWS.map(r => [r.id, r]));
+  const byId = Object.fromEntries(ALLE.map(r => [r.id, r]));
   const squad = MY_TEAM.picks.map(p => ({ ...p, pl: byId[p.element] })).filter(r => r.pl);
   const starters = squad.filter(r => r.multiplier > 0);
   if (!starters.length){ el.innerHTML = '<div class="empty">Nog geen data.</div>'; return; }
@@ -1299,7 +1310,7 @@ function renderTransferSuggestions(){
   const expWindowPts = r => (Number(r.ep_next) || 0) * Math.max(1, r.weightedFixtures || 0);
 
   const ownedIds = new Set(MY_TEAM.picks.map(p => p.element));
-  const byId = Object.fromEntries(ROWS.map(r => [r.id, r]));
+  const byId = Object.fromEntries(ALLE.map(r => [r.id, r]));
   // ESPN Fantasy staat max. 3 spelers per club toe in je team -- bijgehouden
   // zodat suggesties en combinaties nooit een 4e speler van dezelfde club
   // voorstellen.
@@ -1683,7 +1694,7 @@ function normalizeName(s){
 function attachXgToPlayers(xgSnapshot){
   if (!xgSnapshot || !xgSnapshot.length) return;
   const byFullName = {}, bySecondName = {}, byWebName = {};
-  for(const r of ROWS){
+  for(const r of [...ALLE.filter(r => r.status === 'u'), ...ROWS]){
     byFullName[normalizeName(`${r.first_name} ${r.second_name}`)] = r;
     bySecondName[normalizeName(r.second_name)] = r;
     byWebName[normalizeName(r.web_name)] = r;
@@ -1705,7 +1716,7 @@ function attachXgToPlayers(xgSnapshot){
 // "stijgt", of na een echte wijziging weer "daalt bijna" wordt).
 function checkOwnedPriceAlerts(){
   if (!MY_TEAM || !MY_TEAM.picks || !MY_TEAM.picks.length || !CURRENT_EMAIL) return;
-  const byId = Object.fromEntries(ROWS.map(r => [r.id, r]));
+  const byId = Object.fromEntries(ALLE.map(r => [r.id, r]));
   const threatened = MY_TEAM.picks
     .map(p => byId[p.element])
     .filter(pl => pl && pl.verwachting && pl.verwachting !== 'stabiel' && pl.verwachting !== 'onbekend');
@@ -1747,7 +1758,7 @@ function showPriceAlertPopup(players){
 // nieuwe wijzigingen sinds de vorige keer getoond worden.
 function checkPriceChanges(events){
   if (!CURRENT_EMAIL || !events || !events.length) return;
-  const byId = Object.fromEntries(ROWS.map(r => [r.id, r]));
+  const byId = Object.fromEntries(ALLE.map(r => [r.id, r]));
   const seenKey = `priceChangesSeen:${CURRENT_EMAIL}`;
   let lastSeen = null;
   try { lastSeen = localStorage.getItem(seenKey); } catch(e){}
@@ -2026,7 +2037,7 @@ function renderXgSnapshot(rows){
     tbody.innerHTML = '<tr><td colspan="9" class="empty">Nog geen snapshot.</td></tr>';
     return;
   }
-  const byId = new Map(ROWS.filter(r => r.xg_snap).map(r => [r.xg_snap, r]));
+  const byId = new Map(ALLE.filter(r => r.xg_snap).map(r => [r.xg_snap, r]));
   const snapshotDate = rows[0]?.snapshot_date;
   const hintEl = $('#xgSnapshotHint');
   if(hintEl && snapshotDate){
@@ -2034,7 +2045,7 @@ function renderXgSnapshot(rows){
     hintEl.textContent = `Eenmalige, handmatig aangeleverde momentopname van ${dateLabel} (top 100 op doelpunten, bron: gettingbluefingers.com) -- wordt niet automatisch bijgewerkt.`;
   }
   const fmt2 = v => v!=null ? Number(v).toFixed(2) : '—';
-  tbody.innerHTML = rows.map(r => {
+  tbody.innerHTML = rows.filter(r => byId.get(r)?.status !== 'u').map(r => {
     const match = byId.get(r);
     const team = match ? match.team_short : '—';
     return `<tr>
@@ -2149,7 +2160,7 @@ function renderKnownManagers(managers, transfers){
     return;
   }
   const nameByEntry = Object.fromEntries(managers.map(m => [m.entry_id, m.name]));
-  const byId = Object.fromEntries(ROWS.map(r => [r.id, r]));
+  const byId = Object.fromEntries(ALLE.map(r => [r.id, r]));
   const header = `<div class="hint" style="margin-bottom:10px">Gevolgd: ${managers.map(m => m.name + (m.note ? ' ('+m.note+')' : '')).join(', ')}</div>`;
   if (!transfers.length){
     el.innerHTML = header + '<div class="empty">Nog geen transfers waargenomen.</div>';
@@ -2172,7 +2183,7 @@ function renderKnownManagers(managers, transfers){
 
 /* ---------- metingen ---------- */
 function renderEvents(events){
-  const byId = Object.fromEntries(ROWS.map(r => [r.id, r]));
+  const byId = Object.fromEntries(ALLE.map(r => [r.id, r]));
   $('#evtTbl tbody').innerHTML = events.length ? events.map(e => {
     const p = byId[e.player_id];
     const ratio = e.owners_estimate ? (e.net_since_prev / e.owners_estimate) : null;
