@@ -411,6 +411,8 @@
   .vg-lijst div span:first-child{color:var(--ink-soft);} .vg-lijst div span:last-child{text-align:right;}
   .doel-km{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:10px;font-size:14px;color:var(--ink-soft);}
   .doel-km b{font-size:30px;line-height:1;color:var(--ink);margin-right:6px;}
+  .macro-track+.doel-km{margin-top:14px;}
+  #doelDagStappen{margin-top:14px;}
   .doel-tekst{margin:12px 0 0;font-size:14px;line-height:1.5;color:var(--ink-soft);}
   .doel-tekst b{color:var(--ink);}
   .doel-rijen{margin-top:16px;}
@@ -859,7 +861,7 @@
           <div class="doel-keuze" id="doelKeuze" role="group" aria-label="Periode">
             <button type="button" data-doel="dag">Dag</button><button type="button" data-doel="week">Week</button><button type="button" data-doel="maand">Maand</button><button type="button" data-doel="jaar">2027</button>
           </div>
-          <div data-doelvak="dag"><div class="dc-rij" id="dagcheckRij"></div><div id="dagcheckLijst"></div></div>
+          <div data-doelvak="dag"><div class="dc-rij" id="dagcheckRij"></div><div id="dagcheckLijst"></div><div id="doelDagStappen"></div></div>
           <div data-doelvak="week" id="doelWeek" hidden></div>
           <div data-doelvak="maand" id="doelMaand" hidden></div>
           <div data-doelvak="jaar" id="doelJaar" hidden></div>
@@ -6873,28 +6875,40 @@ function toonDoelVak(vak){
   document.querySelectorAll('[data-doelvak]').forEach(e=>{ e.hidden = e.dataset.doelvak!==vak; });
 }
 document.getElementById('doelKeuze').addEventListener('click', e=>{ const b = e.target.closest('[data-doel]'); if(b) toonDoelVak(b.dataset.doel); });
+const STAPPEN_DOEL_DAG = 20000, STAPPEN_DOEL_WEEK = 150000;
 async function renderStappen(owner, dateStr){
   const el = document.getElementById('stappenBlok'), maandag = fmtDate(getMonday(new Date(dateStr+'T12:00')));
-  const { data } = await supabaseClient.from('garmin_metrics').select('metric_date, steps_total')
-    .eq('owner', owner).gte('metric_date', addDaysToDateStr(maandag, -7)).lte('metric_date', dateStr);
+  const vorigeMaandag = addDaysToDateStr(maandag, -7);
+  const [{ data }, { data: loopjes }] = await Promise.all([
+    supabaseClient.from('garmin_metrics').select('metric_date, steps_total').eq('owner', owner).gte('metric_date', vorigeMaandag).lte('metric_date', dateStr),
+    supabaseClient.from('training').select('training_date, km').eq('owner', owner).gte('training_date', vorigeMaandag).lte('training_date', dateStr).gt('km', 0)
+  ]);
   if(fmtDate(state.currentDate)!==dateStr) return;
+  const vandaag = dateStr===fmtDate(new Date());
+  const kmVan = l => l.reduce((s,r)=>s+Number(r.km),0), km = n => n.toLocaleString('nl-NL', { maximumFractionDigits:1 });
+  const lopen = loopjes||[];
   const rijen = (data||[]).filter(r=>r.steps_total!=null), som = l => l.reduce((s,r)=>s+Number(r.steps_total),0);
   const dag = rijen.find(r=>r.metric_date===dateStr), vorig = rijen.filter(r=>r.metric_date<maandag);
-  el.hidden = !rijen.length;
-  el.innerHTML = `<div class="stappen"><div><b>${dag ? fmtInt(dag.steps_total) : '\u2013'}</b><span>stappen ${dateStr===fmtDate(new Date()) ? 'vandaag' : 'deze dag'}</span></div>
+  el.hidden = !rijen.length && !lopen.length;
+  const stappen = !rijen.length ? '' : `<div class="stappen"><div><b>${dag ? fmtInt(dag.steps_total) : '\u2013'}</b><span>stappen ${vandaag ? 'vandaag' : 'deze dag'}</span></div>
     <div><b>${fmtInt(som(rijen.filter(r=>r.metric_date>=maandag)))}</b><span>deze week</span></div>
     <div><b>${vorig.length ? fmtInt(Math.round(som(vorig)/vorig.length)) : '\u2013'}</b><span>per dag vorige week</span></div></div>`;
+  const hardlopen = !lopen.length ? '' : `<div class="stappen"${rijen.length ? ' style="margin-top:10px;"' : ''}><div><b>${km(kmVan(lopen.filter(r=>r.training_date===dateStr)))}</b><span>km hardlopen ${vandaag ? 'vandaag' : 'deze dag'}</span></div>
+    <div><b>${km(kmVan(lopen.filter(r=>r.training_date>=maandag)))}</b><span>km deze week</span></div>
+    <div><b>${km(kmVan(lopen.filter(r=>r.training_date<maandag)))}</b><span>km vorige week</span></div></div>`;
+  el.innerHTML = stappen + hardlopen;
 }
 // Tekent de vakken week, maand en jaar en geeft de geplande km van de dag terug.
 async function renderDoelen(owner, dateStr){
   const vandaag = fmtDate(new Date()), dag = new Date(dateStr+'T12:00'), maandag = fmtDate(getMonday(dag)), zondag = addDaysToDateStr(maandag, 6);
   const maand = dateStr.slice(0,7), eersteVdMaand = maand+'-01', laatsteVdMaand = fmtDate(new Date(dag.getFullYear(), dag.getMonth()+1, 0, 12));
   const jaarVan = dateStr>='2027-01-01' ? '2027-01-01' : eersteVdMaand, van = [maandag, jaarVan].sort()[0], tot = [zondag, laatsteVdMaand].sort()[1];
-  const [runs, plannen, week, schema] = await Promise.all([
+  const [runs, plannen, week, schema, stap] = await Promise.all([
     supabaseClient.from('training').select('training_date, km').eq('owner', owner).gte('training_date', van).lte('training_date', tot).gt('km', 0),
     supabaseClient.from('planned_trainings').select('training_date, description, estimated_distance_km, workout, herstel').eq('owner', owner).gte('training_date', [maandag, eersteVdMaand].sort()[0]).lte('training_date', tot).order('training_date', { ascending:true }),
     supabaseClient.from('training_plan_weeks').select('week_goal').eq('owner', owner).eq('week_start', maandag).maybeSingle(),
-    supabaseClient.from('training_plan').select('doelen:plan_json->doelen_2027').eq('owner', owner).maybeSingle()
+    supabaseClient.from('training_plan').select('doelen:plan_json->doelen_2027').eq('owner', owner).maybeSingle(),
+    supabaseClient.from('garmin_metrics').select('metric_date, steps_total').eq('owner', owner).gte('metric_date', maandag).lte('metric_date', zondag)
   ]);
   const plan = plannen.data||[], planVan = d => plan.filter(r=>r.training_date===d).reduce((s,r)=>s+(Number(r.estimated_distance_km)||0),0);
   if(fmtDate(state.currentDate)!==dateStr) return planVan(dateStr);
@@ -6910,7 +6924,14 @@ async function renderDoelen(owner, dateStr){
   const weekRijen = plan.filter(r=>r.training_date>=maandag && r.training_date<=zondag);
   const wNu = gelopen(maandag, zondag), wDoel = verwacht(maandag, zondag);
   const wTekst = weekRijen.some(r=>r.herstel && r.herstel.eigen) ? weekDoelTekst(weekRijen) : week.data && week.data.week_goal;
+  const stappen = (stap.data||[]).filter(r=>r.steps_total!=null);
+  const sWeek = stappen.reduce((s,r)=>s+Number(r.steps_total),0);
+  const sDag = Number((stappen.find(r=>r.metric_date===dateStr)||{}).steps_total)||0;
+  const stapBalk = (nu, doel, per) => `<div class="doel-km"><span><b>${fmtInt(nu)}</b>van ${fmtInt(doel)} stappen ${per}</span><span>${nu>=doel ? 'gehaald' : 'nog '+fmtInt(doel-nu)}</span></div>
+    <div class="macro-track"><div class="macro-fill" style="width:${Math.min(100, nu/doel*100).toFixed(0)}%;"></div></div>`;
+  document.getElementById('doelDagStappen').innerHTML = stapBalk(sDag, STAPPEN_DOEL_DAG, dateStr===vandaag ? 'vandaag' : 'deze dag');
   document.getElementById('doelWeek').innerHTML = balk(wNu, wDoel, rest(wNu, wDoel))
+    + stapBalk(sWeek, STAPPEN_DOEL_WEEK, 'deze week') + stapBalk(sDag, STAPPEN_DOEL_DAG, dateStr===vandaag ? 'vandaag' : 'deze dag')
     + `<div class="doel-rijen"><div class="stat-row"><span class="stat-label">Rustige km<span class="meal-meta" style="display:block;">Doel: minstens 80%</span></span><span class="stat-val" id="doelRustig"></span></div></div>`
     + (wTekst ? `<p class="doel-tekst"><b>Hoofddoel:</b> ${escapeHtml(wTekst)}</p>` : '');
   const D = (schema.data && schema.data.doelen) || {}, M = (D.maanden||{})[maand];
