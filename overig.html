@@ -26,7 +26,8 @@
     --line:rgba(224,216,195,.14);
     --card:rgba(255,255,255,.045);
   }
-  *{box-sizing:border-box}
+  *{box-sizing:border-box;scrollbar-width:thin;scrollbar-color:rgba(224,216,195,.28) transparent}
+  html{color-scheme:dark}
   body{
     margin:0;background:var(--navy);color:var(--cream);
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
@@ -165,7 +166,7 @@
   #tsTbl tbody tr:hover td:first-child, #tbl tbody tr:hover td:first-child{background:#131c4d}
   /* Tot 50 stijgers/dalers tonen i.p.v. maar top 8 -- scrollbaar houden
      zodat een lange lijst niet de hele pagina uitrekt. */
-  #risers, #fallers{max-height:420px;overflow-y:auto}
+  #risers, #fallers{max-height:420px;overflow-y:auto;padding-right:14px;margin-right:-10px;scrollbar-gutter:stable}
   td.num{font-variant-numeric:tabular-nums}
   .pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600}
   .pill.up{background:rgba(47,191,113,.16);color:var(--up)}
@@ -1474,10 +1475,9 @@ function renderCombo(combo, transfers, startEvent, endEvent){
 
 /* ---------- tiles ---------- */
 function renderTiles(){
-  // Tegel heet "(bijna)", dus telt alleen die tier -- niet ook "zeker"
-  // (stijgt/daalt) erbij op, anders klopt het label niet met het getal.
-  const soonUp   = ROWS.filter(r => r.verwachting === 'stijgt bijna').length;
-  const soonDown = ROWS.filter(r => r.verwachting === 'daalt bijna').length;
+  // Alle spelers met een verwachte wijziging; de lijsten eronder laten weinig gekozen spelers weg.
+  const soonUp   = ROWS.filter(r => r.verwachting === 'stijgt' || r.verwachting === 'stijgt bijna').length;
+  const soonDown = ROWS.filter(r => r.verwachting === 'daalt'  || r.verwachting === 'daalt bijna').length;
   const seizoenUp   = ROWS.filter(r => r.cost_change_start > 0).length;
   const seizoenDown = ROWS.filter(r => r.cost_change_start < 0).length;
   const deadline = GAME.next_deadline ? new Date(GAME.next_deadline) : null;
@@ -1486,9 +1486,9 @@ function renderTiles(){
   $('#tiles').innerHTML = `
     <div class="tile"><div class="label">Managers</div><div class="value">${nf.format(GAME.total_players||0)}</div>
       <div class="sub">${GAME.current_event_name || ''}</div></div>
-    <div class="tile up clickable" onclick="document.getElementById('risers').scrollIntoView({behavior:'smooth',block:'center'})"><div class="label">Stijgt (bijna)</div><div class="value">${soonUp}</div>
+    <div class="tile up clickable" onclick="document.getElementById('risers').scrollIntoView({behavior:'smooth',block:'center'})"><div class="label">Stijgt binnenkort</div><div class="value">${soonUp}</div>
       <div class="sub">${seizoenUp} dit seizoen gestegen</div></div>
-    <div class="tile down clickable" onclick="document.getElementById('fallers').scrollIntoView({behavior:'smooth',block:'center'})"><div class="label">Daalt (bijna)</div><div class="value">${soonDown}</div>
+    <div class="tile down clickable" onclick="document.getElementById('fallers').scrollIntoView({behavior:'smooth',block:'center'})"><div class="label">Daalt binnenkort</div><div class="value">${soonDown}</div>
       <div class="sub">${seizoenDown} dit seizoen gedaald</div></div>
     <div class="tile"><div class="label">Deadline</div><div class="value">${uur !== null ? uur + 'u' : '—'}</div>
       <div class="sub">${deadline ? deadline.toLocaleString('nl-NL',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}) : ''}</div></div>
