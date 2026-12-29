@@ -456,10 +456,10 @@
   #tab-fantasy iframe{display:block;width:100%;height:100%;border:0;color-scheme:dark;}
   @media(min-width:820px){#tab-fantasy{top:calc(74px + env(safe-area-inset-top));bottom:0;}}
   /* Zelfde woordmerk als de balk op de Fantasy-pagina. */
-  .espn-merk{display:inline-flex;align-items:center;gap:8px;padding:6px 11px 6px 10px;border-radius:7px;background:#d00;color:#fff;font-family:"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-style:italic;font-weight:900;text-transform:uppercase;line-height:1;white-space:nowrap;}
-  .espn-merk b{position:relative;font-size:19px;letter-spacing:-.02em;}
-  .espn-merk b::after{content:'';position:absolute;left:-1px;right:-1px;top:40%;height:1.5px;background:#d00;}
-  .espn-merk span{font-size:9.5px;line-height:1.05;text-align:left;border-left:1.5px solid rgba(255,255,255,.6);padding-left:8px;}
+  .espn-merk{display:inline-flex;align-items:center;gap:8px;color:inherit;font-family:"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-style:italic;font-weight:900;text-transform:uppercase;line-height:1;white-space:nowrap;}
+  /* De streep door de letters is een uitsparing, zodat hij op elke achtergrond klopt. */
+  .espn-merk b{font-size:19px;letter-spacing:-.02em;padding-right:2px;-webkit-mask:linear-gradient(#000 40%,transparent 40% 48%,#000 48%);mask:linear-gradient(#000 40%,transparent 40% 48%,#000 48%);}
+  .espn-merk span{font-size:9.5px;line-height:1.05;text-align:left;border-left:1.5px solid currentColor;padding-left:8px;}
   .menu-item small{display:block;font-size:var(--t-xs);font-weight:400;color:var(--ink-soft);}
   .menu-item svg{width:18px;height:18px;color:var(--ink-soft);flex-shrink:0;}
   .menu-item:disabled{opacity:.6;}
@@ -751,7 +751,6 @@
     .mainnav svg{width:20px;height:20px;flex:none;}
     .mainnav button:hover,.mainnav a:hover{background:#141A38;color:#F6F1E6;}
     .mainnav button.active{background:#96007A;color:#fff;box-shadow:none;}
-    .mainnav button[data-tab=fantasy].active{background:#262C4A;}
     #tab-fantasy{left:224px;top:0;}
     .mainnav :focus-visible{outline-color:#E88BD4;}
     .nav-merk{color:#F6F1E6;font-weight:800;font-size:17px;padding:4px 14px 22px;}
