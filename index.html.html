@@ -394,6 +394,9 @@
   .doel-keuze button{min-height:44px;border:0;border-radius:9px;background:none;color:var(--ink-soft);font:600 14px/1 inherit;font-family:inherit;cursor:pointer;}
   .doel-keuze button.active{background:var(--card);color:var(--ink);}
   .vg-keuze{grid-template-columns:1fr 1fr;margin-bottom:6px;}
+  .vb-rij{display:grid;grid-template-columns:1fr 1fr;gap:0 10px;margin-bottom:14px;}
+  .vb-rij .doel-keuze{grid-template-columns:1fr 1fr;margin:12px 0 0;}
+  .vb-rij .vb-zones{grid-column:1/-1;grid-template-columns:repeat(5,1fr);margin-top:10px;}
   .vg-rij{border-bottom:1px solid var(--line);}
   .vg-rij summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:6px 8px;align-items:end;padding:14px 0;}
   .vg-rij summary::-webkit-details-marker{display:none;}
@@ -1587,6 +1590,12 @@
       <div id="actWeken"></div>
       <div id="actLijst"></div>
       <button type="button" class="btn-secondary" id="actMeer" style="width:100%;margin-top:14px;">Meer tonen</button>
+    </div>
+    <div class="card" id="cardVerband" hidden>
+      <h3>Afstand, tempo en hartslag</h3>
+      <div class="vb-rij" id="vbKeuze"></div>
+      <div class="chart-box"><canvas id="vbChart" role="img" aria-label="Elke run als punt"></canvas></div>
+      <div id="vbUitleg"></div>
     </div>
     <div class="card">
       <h3>Tempo per hartslagzone</h3>
@@ -3196,8 +3205,55 @@ function vgTeken(){
     + `<p class="doel-tekst">Laatste ${_vgDagen} dagen, op gemiddelde hartslag van de hele run. Een training met blokken telt dus inclusief in- en uitlopen. De pijl gaat van de eerste helft van je runs in die zone naar de laatste helft. Tik op een zone voor de losse runs.${zonder ? ` ${zonder} ${zonder===1 ? 'run' : 'runs'} zonder hartslag ${zonder===1 ? 'telt' : 'tellen'} niet mee.` : ''}</p>`;
   el.querySelectorAll('[data-vg]').forEach(k=>k.addEventListener('click', ()=>{ _vgVak = k.dataset.vg; vgTeken(); el.querySelector(`[data-vg="${_vgVak}"]`).focus(); }));
 }
+// ---- Grafiek: elke run als punt, afstand of duur tegen tempo of hartslag ----
+// De lijn is het gemiddelde per groep van minstens 3 runs. Dit vergelijkt runs
+// met elkaar; het verloop per km binnen een run geeft de Garmin-koppeling niet.
+const VB_GROEPEN = { km:[0,8,12,16,22,Infinity], minutes:[0,40,55,75,100,Infinity] };
+let _vbRuns = [], _vbChart = null; const _vb = { x:'km', y:'tempo', zone:-1 };
+function vbGroepen(runs, x){
+  const g = VB_GROEPEN[x];
+  return g.slice(0,-1).map((van,i)=>{
+    const l = runs.filter(r=>r[x]>=van && r[x]<g[i+1]);
+    return l.length<3 ? null : { van, tot:g[i+1], n:l.length, x:l.reduce((s,r)=>s+r[x],0)/l.length, ...vgGemiddeld(l) };
+  }).filter(Boolean);
+}
+function vbTeken(){
+  const card = document.getElementById('cardVerband'), alle = _vbRuns.filter(r=>r.avgHeartrate>0 && r.km>=3);
+  card.hidden = alle.length<5 || !window.Chart;
+  if(card.hidden) return;
+  const knoppen = (veld, opties, label, klas='') => `<div class="doel-keuze ${klas}" role="group" aria-label="${label}">${opties.map(([w,n])=>`<button type="button" data-vb="${veld}" data-w="${w}" class="${String(_vb[veld])===String(w) ? 'active' : ''}" aria-pressed="${String(_vb[veld])===String(w)}">${n}</button>`).join('')}</div>`;
+  const keuze = document.getElementById('vbKeuze');
+  keuze.innerHTML = knoppen('y',[['tempo','Tempo'],['hartslag','Hartslag']],'Wat') + knoppen('x',[['km','Km'],['minutes','Minuten']],'Per km of per minuut')
+    + knoppen('zone',[[-1,'Alle'],...VG_ZONES.map((z,i)=>[i,z[0]])],'Zone','vb-zones');
+  keuze.querySelectorAll('button').forEach(k=>k.addEventListener('click', ()=>{
+    _vb[k.dataset.vb] = k.dataset.vb==='zone' ? Number(k.dataset.w) : k.dataset.w; vbTeken();
+    keuze.querySelector(`[data-vb="${k.dataset.vb}"][data-w="${k.dataset.w}"]`).focus();
+  }));
+  const runs = _vb.zone<0 ? alle : alle.filter(r=>vgZone(r.avgHeartrate)===_vb.zone), tempo = _vb.y==='tempo';
+  const waarde = r => tempo ? r.minutes*60/r.km : r.avgHeartrate, mmss = t => formatPaceMinPerKm(t/60).replace('/km','');
+  const groepen = vbGroepen(runs, _vb.x), eenheid = _vb.x==='km' ? 'km' : 'min';
+  const stijl = getComputedStyle(document.documentElement), kleur = n => stijl.getPropertyValue(n).trim();
+  const opties = lijnOpties(kleur('--ink-soft'), kleur('--line'));
+  Object.assign(opties.scales.x, { type:'linear', min:0, title:{ display:true, text:_vb.x==='km' ? 'km per run' : 'minuten per run', color:kleur('--ink-soft') } });
+  // Tempo op een omgekeerde as: hoger is sneller.
+  if(tempo){ opties.scales.y.reverse = true; Object.assign(opties.scales.y.ticks, { stepSize:30, callback:mmss }); }
+  opties.plugins.tooltip = { callbacks:{ title:()=>'', label:c => { const q = c.raw.run; return q
+    ? `${new Date(q.date+'T12:00:00').toLocaleDateString('nl-NL',{day:'numeric',month:'short'})}: ${fmtMacro(q.km,1)} km in ${Math.round(q.minutes)} min, ${mmss(q.minutes*60/q.km)}, hartslag ${Math.round(q.avgHeartrate)}`
+    : `Gemiddeld: ${tempo ? mmss(c.parsed.y) : Math.round(c.parsed.y)}`; } } };
+  const datasets = [{ type:'line', label:'Gemiddeld', data:groepen.map(g=>({ x:g.x, y:tempo ? g.tempo*60 : g.hs })), borderColor:kleur('--ink'), backgroundColor:kleur('--ink'), borderWidth:3, pointRadius:4, tension:0.3, fill:false, order:0 }]
+    .concat(VG_ZONES.map(([naam,,,k],i)=>({ type:'scatter', label:naam, order:1, pointRadius:4, pointHitRadius:10, borderWidth:0, backgroundColor:kleur('--zone-'+k)+(i===0 ? '80' : 'CC'),
+      data:runs.filter(r=>vgZone(r.avgHeartrate)===i).map(r=>({ x:r[_vb.x], y:waarde(r), run:r })) })));
+  if(_vbChart) _vbChart.destroy();
+  _vbChart = new Chart(document.getElementById('vbChart'), { data:{ datasets }, options:opties });
+  const naam = g => g.van===0 ? `Tot ${g.tot} ${eenheid}` : g.tot===Infinity ? `Vanaf ${g.van} ${eenheid}` : `${g.van} tot ${g.tot} ${eenheid}`;
+  document.getElementById('vbUitleg').innerHTML = (groepen.length ? `<div class="vg-lijst" style="padding-top:12px">${groepen.map(g=>`<div><span>${naam(g)}</span><span>${mmss(g.tempo*60)}/km</span><span>${Math.round(g.hs)} bpm</span><span>${g.n}x</span></div>`).join('')}</div>` : '<div class="empty">Te weinig runs in deze zone voor een gemiddelde.</div>')
+    + `<p class="doel-tekst">Laatste half jaar. Elk punt is een run, de lijn is het gemiddelde per groep vanaf 3 runs. Tik op een punt voor de details.</p>`;
+}
 function renderTrainingProgressTable(activities, days){
-  _vgRuns = (activities||[]).filter(a=>a.type==='hardlopen' && a.km>0 && a.minutes>0).sort((a,b)=>a.date.localeCompare(b.date));
+  const runs = (activities||[]).filter(a=>a.type==='hardlopen' && a.km>0 && a.minutes>0).sort((a,b)=>a.date.localeCompare(b.date));
+  const vanaf = addDaysToDateStr(fmtDate(new Date()), -days);
+  _vbRuns = runs; vbTeken();
+  _vgRuns = runs.filter(r=>r.date>=vanaf);
   _vgDagen = days;
   if(!_vgRuns.length){ document.getElementById('trainingProgressTable').innerHTML = '<div class="empty">Nog geen hardloopdata om voortgang te tonen.</div>'; return; }
   vgTeken();
@@ -4655,7 +4711,7 @@ async function renderDashboard(){
   // verzoek 4 nov 2026 -- het weekschema erin stond dubbel met de
   // Trainingsagenda-kaart hieronder, die de echte planning toont.
   const progressDays = 90;
-  const recentTrainingForProgress = await loadRecentTrainingForTip(progressDays);
+  const recentTrainingForProgress = await loadRecentTrainingForTip(182);
   renderTrainingProgressTable(recentTrainingForProgress, progressDays);
 
   syncTeamEntry(dateStr, {
@@ -8021,6 +8077,7 @@ function applyDarkMode(enabled){
 document.getElementById('darkModeToggle').addEventListener('click', ()=>{
   const nowDark = !document.documentElement.classList.contains('dark');
   applyDarkMode(nowDark);
+  vbTeken();
   saveDarkMode(nowDark);
   if(_trendChartInstance) renderTrendChart();
 });
