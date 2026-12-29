@@ -540,6 +540,10 @@
   .rcp-body{padding:0 14px 14px;border-top:1px solid var(--line);}
   .rcp-body h4{margin:16px 0 6px;font-size:var(--t-sm);font-weight:700;color:var(--accent-ink);}
   .rcp-text{white-space:pre-wrap;font-size:14px;line-height:1.55;}
+  .lst-kolommen h3{margin-bottom:14px;}
+  .lst-kop{margin:0;padding:18px 0 12px;border-top:1px solid var(--line);font-size:var(--t-md);}
+  .lst-kop + .lst-item{border-top:0;padding-top:0;}
+  #lstInzichten > .lst-item:first-child{border-top:0;padding-top:0;}
   .lst-row{display:flex;gap:8px;margin-top:6px;}
   .lst-row input{flex:1;min-width:0;}
   .lst-row .btn-primary{width:auto;flex:none;margin:0;padding-left:16px;padding-right:16px;}
@@ -789,7 +793,9 @@
     .trend-grid .card-head{margin-bottom:16px;}
     .trend-now .cijfer{font-size:52px;}
     .chart-box{height:240px;}
-    #tab-meer,#tab-luisteren{max-width:860px;margin:0;}
+    #tab-meer{max-width:860px;margin:0;}
+    .lst-kolommen{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start;}
+    .lst-kolommen > .card + .card{margin-top:0;}
     .toast{left:calc(50% + 112px);}
   }
   @media(min-width:1360px){
@@ -1873,13 +1879,20 @@
 
   <!-- LUISTEREN -->
   <section id="tab-luisteren" style="display:none;">
-    <div class="card">
-      <form id="lstForm">
-        <label for="lstLink">YouTube-link</label>
-        <div class="lst-row"><input type="text" id="lstLink" inputmode="url" autocapitalize="off" autocomplete="off" placeholder="https://www.youtube.com/watch?v=…" required><button type="submit" class="btn-primary" id="lstBtn">Vat samen</button></div>
-        <div class="lst-status" id="lstStatus" role="status"></div>
-      </form>
-      <div id="lstList"><div class="empty">Laden…</div></div>
+    <div class="lst-kolommen">
+      <div class="card">
+        <h3>Nog te luisteren</h3>
+        <form id="lstForm">
+          <label for="lstLink">YouTube-link</label>
+          <div class="lst-row"><input type="text" id="lstLink" inputmode="url" autocapitalize="off" autocomplete="off" placeholder="https://www.youtube.com/watch?v=…" required><button type="submit" class="btn-primary" id="lstBtn">Vat samen</button></div>
+          <div class="lst-status" id="lstStatus" role="status"></div>
+        </form>
+        <div id="lstOpen"><div class="empty">Laden…</div></div>
+      </div>
+      <div class="card">
+        <h3>Inzichten en beluisterd</h3>
+        <div id="lstInzichten"></div>
+      </div>
     </div>
   </section>
 
@@ -4960,6 +4973,8 @@ function lstDuur(sec){
   return m < 60 ? m + ' min' : Math.floor(m / 60) + ' u' + (m % 60 ? ' ' + (m % 60) + ' min' : '');
 }
 function lstHttps(u){ return /^https:\/\//.test(u || '') ? encodeURI(decodeURI(u)).replace(/"|'/g, '') : ''; }
+// Rechts: beluisterd, of de samenvatting is genoeg. Links: nog samen te vatten of te beluisteren.
+function lstKlaar(r){ return !!r.done_at || (!!r.summary && r.advice === 'overslaan'); }
 function lstKaart(r){
   const meta = [r.show, r.published_at && new Date(r.published_at).toLocaleDateString('nl-NL', { day:'numeric', month:'short' }), lstDuur(r.duration_seconds)].filter(Boolean).join(' · ');
   let href = '';
@@ -4972,7 +4987,7 @@ function lstKaart(r){
   const voorJou = (r.personal || []).map(t => '<li>' + escapeHtml(t) + '</li>').join('');
   const punten = (r.takeaways || []).map(t => '<li>' + escapeHtml(t) + '</li>').join('');
   return '<article class="lst-item">'
-    + '<div class="lst-advies ' + (LST_ADVIES[r.advice] ? r.advice : '') + '">' + (LST_ADVIES[r.advice] || (r.transcript_source ? 'Nog geen samenvatting' : 'Tekst wordt opgehaald')) + '</div>'
+    + '<div class="lst-advies ' + (LST_ADVIES[r.advice] && !r.done_at ? r.advice : '') + '">' + (r.done_at ? 'Beluisterd' : r.advice === 'overslaan' ? 'Samenvatting is genoeg' : LST_ADVIES[r.advice] || (r.transcript_source ? 'Nog geen samenvatting' : 'Tekst wordt opgehaald')) + '</div>'
     + '<h4>' + escapeHtml(r.title) + '</h4><div class="lst-meta">' + escapeHtml(meta) + '</div>'
     + (r.reason ? '<p>' + escapeHtml(r.reason) + '</p>' : '')
     + (voorJou ? '<h5>Voor jou</h5><ul>' + voorJou + '</ul>' : '')
@@ -4980,19 +4995,27 @@ function lstKaart(r){
     + '<div class="lst-acties">'
     + (r.summary || !r.transcript_source ? '' : '<button type="button" class="btn-primary" data-lst-vat="' + r.id + '">Vat samen</button>')
     + (href ? '<a class="btn-secondary" href="' + href + '" target="_blank" rel="noopener">' + (r.url ? 'Bekijk' : 'Luister') + '</a>' : '')
-    + '<button type="button" class="btn-secondary" data-lst-klaar="' + r.id + '" data-aan="' + (r.done_at ? '' : '1') + '">' + (r.done_at ? 'Zet terug' : 'Klaar') + '</button>'
+    + (lstKlaar(r) && !r.done_at ? '' : '<button type="button" class="btn-secondary" data-lst-klaar="' + r.id + '" data-aan="' + (r.done_at ? '' : '1') + '">' + (r.done_at ? 'Zet terug' : 'Beluisterd') + '</button>')
     + '</div></article>';
 }
 async function renderLuisteren(){
-  const el = document.getElementById('lstList');
+  const el = document.getElementById('lstOpen'), rechts = document.getElementById('lstInzichten');
   const { data, error } = await supabaseClient.from('podcast_episodes')
     .select('id,show,title,published_at,duration_seconds,url,audio_url,summary,advice,reason,takeaways,personal,parts,done_at,created_at,transcript_source')
     .order('published_at', { ascending:false, nullsFirst:true }).limit(100);
   if(error){ el.innerHTML = '<div class="empty">Laden lukte niet. Ververs de app en probeer het opnieuw.</div>'; return; }
-  const open = (data || []).filter(r => !r.done_at), klaar = (data || []).filter(r => r.done_at);
-  const wasOpen = !!el.querySelector('.lst-klaar[open]');
-  el.innerHTML = (open.length ? open.map(lstKaart).join('') : '<div class="empty">Niets meer te beluisteren. Plak hierboven een link om iets toe te voegen.</div>')
-    + (klaar.length ? '<details class="lst-klaar"' + (wasOpen ? ' open' : '') + '><summary class="more-summary">Klaar (' + klaar.length + ')</summary>' + klaar.map(lstKaart).join('') + '</details>' : '');
+  const moment = r => r.done_at || r.published_at || r.created_at || '';
+  const open = (data || []).filter(r => !lstKlaar(r));
+  const klaar = (data || []).filter(lstKlaar).sort((a, b) => new Date(moment(b)) - new Date(moment(a)));
+  const wasOpen = !!rechts.querySelector('.lst-klaar[open]'), meerOpen = !!el.querySelector('.lst-klaar[open]');
+  // Eerst wat het luisteren waard is, daarna wat nog samengevat moet worden.
+  const nieuw = open.filter(r => !r.summary), meer = nieuw.slice(4);
+  el.innerHTML = open.length ? open.filter(r => r.summary).map(lstKaart).join('')
+    + (nieuw.length ? '<h4 class="lst-kop">Nog te analyseren (' + nieuw.length + ')</h4>' + nieuw.slice(0, 4).map(lstKaart).join('') : '')
+    + (meer.length ? '<details class="lst-klaar"' + (meerOpen ? ' open' : '') + '><summary class="more-summary">Nog ' + meer.length + ' tonen</summary>' + meer.map(lstKaart).join('') + '</details>' : '') : '<div class="empty">Niets meer te beluisteren. Plak hierboven een link om iets toe te voegen.</div>';
+  const eerder = klaar.slice(6);
+  rechts.innerHTML = (klaar.length ? klaar.slice(0, 6).map(lstKaart).join('') : '<div class="empty">Hier komen de inzichten uit wat je hebt beluisterd of kunt overslaan.</div>')
+    + (eerder.length ? '<details class="lst-klaar"' + (wasOpen ? ' open' : '') + '><summary class="more-summary">Eerder (' + eerder.length + ')</summary>' + eerder.map(lstKaart).join('') + '</details>' : '');
 }
 let _lstBezig = false;
 async function lstVatSamen(body){
@@ -5037,7 +5060,7 @@ document.getElementById('lstForm').addEventListener('submit', async e => {
   const veld = document.getElementById('lstLink');
   if(await lstVatSamen({ link: veld.value.trim() })) veld.value = '';
 });
-document.getElementById('lstList').addEventListener('click', async e => {
+document.querySelector('#tab-luisteren .lst-kolommen').addEventListener('click', async e => {
   const vat = e.target.closest('[data-lst-vat]'), klaar = e.target.closest('[data-lst-klaar]');
   if(vat){ vat.disabled = true; if(!await lstVatSamen({ id: Number(vat.dataset.lstVat) })) vat.disabled = false; window.scrollTo(0, 0); }
   if(klaar){
