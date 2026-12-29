@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Haalt per run de tijd en hartslag per kilometer op uit Garmin Connect.
 
-Voor de grafiek "Marathontempo" in de app. De Personal API (sync_garmin.py) geeft
+Voor de pagina Voortgang in de app (hartslag per km, marathontempo). De Personal API (sync_garmin.py) geeft
 geen verloop binnen een run; de gewone Garmin-login van plan_naar_garmin.py wel.
 
 Resultaat: training_kilometers.kms = [{"s": seconden, "hs": hartslag}, ...], een
@@ -22,7 +22,6 @@ from create_garmin_workout import SUPABASE_URL, login, supabase_headers
 DAGEN_TERUG = 182
 PER_KEER = 40       # rest volgt bij de volgende keer, spaart de Garmin-login
 MIN_KM = 5
-MIN_MAX_HS = 150    # rustige runs bevatten geen marathontempo
 
 
 def haal(tabel, params):
@@ -35,9 +34,9 @@ def nieuwe_runs(owner):
     vanaf = (date.today() - timedelta(days=DAGEN_TERUG)).isoformat()
     runs = haal("training", {
         "owner": f"eq.{owner}", "activity_type": "eq.hardlopen", "training_date": f"gte.{vanaf}", "km": f"gte.{MIN_KM}",
-        "select": "training_date,km,max_heartrate,id:raw->>activityId", "order": "training_date.desc"})
+        "select": "training_date,km,id:raw->>activityId", "order": "training_date.desc"})
     klaar = {r["activity_id"] for r in haal("training_kilometers", {"owner": f"eq.{owner}", "select": "activity_id"})}
-    return [r for r in runs if r["id"] and r["id"] not in klaar and float(r["max_heartrate"] or 999) >= MIN_MAX_HS]
+    return [r for r in runs if r["id"] and r["id"] not in klaar]
 
 
 def per_kilometer(details, km_totaal):

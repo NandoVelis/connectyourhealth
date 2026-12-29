@@ -367,30 +367,6 @@
   .qa-add:disabled{opacity:.4;}
   :root{--zone-rustig:#4F6BB8;--zone-3:#B0329A;--zone-4:#D9482B;}
   .dark{--zone-rustig:#7F9BE8;--zone-3:#D257B8;--zone-4:#FF7A5C;}
-  .act-week{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;height:150px;margin:14px 0 6px;}
-  .act-week div{display:flex;flex-direction:column;justify-content:flex-end;text-align:center;font-size:12px;color:var(--ink-soft);min-width:0;}
-  .act-week b{color:var(--ink);font-size:13px;margin-bottom:4px;}
-  .act-week i,.act-zones i{display:block;}
-  .act-week i{display:flex;align-items:center;justify-content:center;flex:none;font-style:normal;font-size:11px;font-weight:700;letter-spacing:-.2px;color:#fff;}
-  .dark .act-week i{color:#000725;}
-  .act-week u{display:flex;align-items:flex-end;justify-content:center;flex:none;text-decoration:none;border:1.5px dashed var(--ink-soft);border-bottom:0;border-radius:4px 4px 0 0;box-sizing:border-box;}
-  .act-week u ~ i:first-of-type{border-radius:0;}
-  .act-week .act-vol{color:var(--ink-soft);}
-  .act-week em{white-space:nowrap;font-style:normal;font-size:11px;font-weight:700;color:var(--zone-rustig);margin-bottom:3px;}
-  .act-week i:first-of-type{border-radius:4px 4px 0 0;}
-  .act-week span{margin-top:6px;white-space:nowrap;}
-  .act-legenda{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--ink-soft);margin-bottom:10px;}
-  .act-legenda i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;}
-  .act-legenda .act-stip{background:none;border:1.5px dashed var(--ink-soft);box-sizing:border-box;}
-  .act-item{border-top:1px solid var(--line);}
-  .act-item summary{list-style:none;cursor:pointer;padding:14px 0;display:block;}
-  .act-item summary::-webkit-details-marker{display:none;}
-  .act-kop{display:flex;justify-content:space-between;gap:10px;font-size:14px;}
-  .act-kop span{color:var(--ink-soft);white-space:nowrap;}
-  .act-cijfers{display:grid;grid-template-columns:1.2fr 1fr 1fr;margin:8px 0 10px;font-size:24px;}
-  .act-cijfers small{font-size:12px;font-weight:400;color:var(--ink-soft);letter-spacing:0;font-stretch:100%;margin-left:4px;}
-  .act-zones{display:flex;gap:2px;height:6px;border-radius:3px;overflow:hidden;}
-  .act-item .stat-row:first-child{padding-top:10px;}
   .doel-keuze{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:12px 0 18px;padding:4px;border-radius:12px;background:var(--pine-soft);}
   .doel-keuze button{min-height:44px;border:0;border-radius:9px;background:none;color:var(--ink-soft);font:600 14px/1 inherit;font-family:inherit;cursor:pointer;}
   .doel-keuze button.active{background:var(--card);color:var(--ink);}
@@ -837,6 +813,56 @@
   @media(min-width:1360px){
     .dash{grid-template-columns:repeat(3,minmax(0,1fr));}
   }
+  /* Voortgang: cijferstrook, weekomvang, marathontempo, tijden en trainingen. */
+  .vg{display:grid;gap:12px;margin-bottom:20px;}
+  .vg-kaart{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px;min-width:0;}
+  .vg-kaart h3{margin:0;font-size:19px;}
+  .vg-sub{margin:2px 0 12px;font-size:14px;color:var(--ink-soft);}
+  .vg-periode{display:flex;justify-self:end;gap:2px;padding:3px;background:var(--card);border:1px solid var(--line);border-radius:12px;}
+  .vg-periode button{min-height:44px;padding:0 16px;border:0;border-radius:9px;background:none;color:var(--ink-soft);font:inherit;font-size:14px;font-weight:600;cursor:pointer;}
+  .vg-periode button[aria-pressed=true]{background:var(--cta);color:#fff;}
+  .vg-kpi{display:flex;padding:18px 0;}
+  .vg-kpi > div{flex:1;min-width:0;padding:0 20px;}
+  .vg-kpi > div + div{border-left:1px solid var(--line);}
+  .vg-kpi .n{font-size:14px;color:var(--ink-soft);}
+  .vg-kpi .w{font-size:34px;font-weight:700;letter-spacing:-.03em;line-height:1.25;white-space:nowrap;}
+  .vg-kpi .w small{margin-left:4px;font-size:15px;font-weight:500;letter-spacing:0;color:var(--ink-soft);}
+  .vg-kpi p{display:flex;flex-wrap:wrap;align-items:center;gap:4px 7px;margin:4px 0 0;font-size:12.5px;color:var(--ink-soft);}
+  .vg-b{padding:2px 7px;border-radius:6px;background:var(--paper);font-weight:700;white-space:nowrap;}
+  .vg-b.st-ok{background:color-mix(in srgb,var(--st-ok) 14%,var(--card));} .vg-b.st-rust{background:color-mix(in srgb,var(--st-rust) 14%,var(--card));}
+  .vg-drie{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;}
+  .vg-kaart details{margin-top:8px;} .vg-kaart .more-summary{display:flex;justify-content:space-between;align-items:center;width:100%;}
+  .vg-leg{display:flex;flex-wrap:wrap;gap:4px 14px;margin-bottom:6px;font-size:13px;color:var(--ink-soft);}
+  .vg-leg i{display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:3px;}
+  .vg-leg .vg-stip{border:1.5px dashed var(--ink-soft);}
+  .vg-plot{min-height:230px;}
+  .vg-plot svg{display:block;width:100%;overflow:visible;}
+  .vg-plot text{font-family:inherit;font-size:12px;fill:var(--ink-soft);}
+  .vg-plot .v{font-size:13px;font-weight:700;fill:var(--ink);} .vg-plot .s{font-size:11px;}
+  .vg-plot .hit{fill:transparent;}
+  #vgTip{position:fixed;z-index:60;max-width:230px;padding:8px 11px;border-radius:9px;background:var(--ink);color:var(--card);font-size:13px;line-height:1.4;pointer-events:none;}
+  .vg-tijd{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:14px;}
+  .vg-tijd small{display:block;font-size:13px;color:var(--ink-soft);} .vg-tijd > span:last-child{text-align:right;white-space:nowrap;}
+  .vg-tabel{width:100%;border-collapse:collapse;font-size:14px;}
+  .vg-tabel th{padding:0 10px 9px 0;font-size:13px;font-weight:500;text-align:left;color:var(--ink-soft);}
+  .vg-tabel td{height:52px;padding:0 10px 0 0;border-top:1px solid var(--line);}
+  .vg-run{cursor:pointer;}
+  .vg-run button{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;}
+  .vg-run button::before{content:'';flex:none;width:7px;height:7px;margin-left:2px;border:solid var(--ink-soft);border-width:0 2px 2px 0;transform:rotate(-45deg);transition:transform .15s;}
+  .vg-run button[aria-expanded=true]::before{transform:rotate(45deg);}
+  .vg-run small{display:block;font-size:13px;color:var(--ink-soft);}
+  .vg-tabel .vg-meer td{height:auto;padding:0 0 14px;border:0;}
+  .vg-ins{margin:0;padding:11px 14px;border-radius:10px;background:var(--amber-soft);font-size:14px;line-height:1.5;} .vg-ins b{color:var(--accent-ink);}
+  .vg-details{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:0 28px;margin-top:6px;}
+  .vg-details .stat-row,.vg-details .stat-row:first-child{padding:9px 0;}
+  .vg-mini{display:flex;align-items:flex-end;gap:2px;height:28px;} .vg-mini i{width:4px;border-radius:1.5px 1.5px 0 0;background:var(--zone-rustig);} .vg-mini i.h{background:var(--zone-3);}
+  @media(max-width:1099px){
+    .vg-kpi{flex-wrap:wrap;row-gap:18px;} .vg-kpi > div{flex:1 0 50%;} .vg-kpi > div:nth-child(odd){border-left:0;} .vg-kpi .w{font-size:28px;}
+    .vg-periode{justify-self:stretch;} .vg-periode button{flex:1;}
+  }
+  @media(max-width:599px){.vg-breed{display:none;} .vg-kaart{padding:16px;} .vg-kpi{padding:16px 0;} .vg-kpi > div{padding:0 16px;} .vg-tabel td,.vg-tabel th{padding-right:6px;} .vg-run button{gap:9px;}}
+  @media(min-width:760px){.vg-drie{grid-template-columns:repeat(2,minmax(0,1fr));} #vgTijden{grid-column:1/-1;}}
+  @media(min-width:1100px){.vg-drie{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);} #vgTijden{grid-column:auto;}}
   @media(prefers-reduced-motion:reduce){*{transition:none!important;}}
 </style>
 </head>
@@ -1623,6 +1649,21 @@
     <button type="button" data-tab="team">Teambord</button>
   </div>
   <section id="tab-trend" style="display:none;">
+    <div class="vg" id="vgDash">
+      <div class="vg-periode" id="vgPeriode" role="group" aria-label="Periode van de cijfers"><button type="button" data-p="7" aria-pressed="true">7 dagen</button><button type="button" data-p="28" aria-pressed="false">4 weken</button></div>
+      <div class="vg-kaart vg-kpi" id="vgKpi"><div class="empty">Laden&hellip;</div></div>
+      <div class="vg-drie">
+        <div class="vg-kaart" id="vgWeekKaart" hidden><h3>Kilometers per week</h3><p class="vg-sub">Percentage is wat rustig was</p>
+          <div class="vg-leg"><span><i style="background:var(--zone-rustig)"></i>Rustig, Z1 en Z2</span><span><i style="background:var(--zone-3)"></i>Hard, vanaf Z3</span><span id="vgVolLeg" hidden><i class="vg-stip"></i>Volle week</span></div><div class="vg-plot" id="vgWeek"></div></div>
+        <div class="vg-kaart" id="vgMtKaart" hidden><h3>Hartslag op marathontempo</h3><p class="vg-sub">Omgerekend naar 4:06, lager is fitter</p>
+          <div class="vg-leg"><span><i style="background:var(--zone-3)"></i>Vanaf 8 km</span><span><i style="background:var(--zone-rustig)"></i>3 tot 7 km</span></div><div class="vg-plot" id="vgMt"></div>
+          <details><summary class="more-summary">Hoe is dit berekend?</summary><div class="meal-meta" id="vgMtUitleg"></div></details></div>
+        <div class="vg-kaart" id="vgTijden" hidden></div>
+      </div>
+      <div class="vg-kaart" id="vgRunKaart" hidden><h3>Trainingen</h3><p class="vg-sub">Tik op een training voor het inzicht</p>
+        <table class="vg-tabel"><thead><tr><th>Training</th><th>Km</th><th>Tempo</th><th>Hartslag</th><th class="vg-breed">Hartslag per km</th></tr></thead><tbody id="vgRuns"></tbody></table>
+        <button type="button" class="btn-secondary" id="actMeer" style="width:100%;margin-top:14px;">Meer tonen</button></div>
+    </div>
     <div class="trend-grid">
     <div class="card">
       <div class="card-head">
@@ -1646,18 +1687,6 @@
       <div id="trendEmpty" class="empty" style="display:none;">Nog niet genoeg data om een trend te tonen.</div>
     </div>
     <div class="card" id="cardPrognose" hidden></div>
-    <div class="card" id="cardActiviteiten" hidden>
-      <h3>Activiteiten</h3>
-      <div id="actWeken"></div>
-      <div id="actLijst"></div>
-      <button type="button" class="btn-secondary" id="actMeer" style="width:100%;margin-top:14px;">Meer tonen</button>
-    </div>
-    <div class="card" id="cardMarathon" hidden>
-      <h3>Marathontempo</h3>
-      <div class="trend-now" id="mtNu"></div>
-      <div class="chart-box"><canvas id="mtChart" role="img" aria-label="Hartslag per blok op marathontempo"></canvas></div>
-      <div id="mtUitleg"></div>
-    </div>
     <div class="card" id="cardVerband" hidden>
       <h3>Afstand, tempo en hartslag</h3>
       <div class="vb-rij" id="vbKeuze"></div>
@@ -3533,7 +3562,6 @@ function vbTeken(){
 // het blok en de vierde van de run: daarvoor loopt hij nog op. Lange en korte blokken apart, want in een lang
 // blok loopt de hartslag vanzelf hoger op.
 const MT = { van:240, tot:255, kmVan:235, kmTot:260, doel:246, min:3, lang:8 };
-let _mtBlokken = [], _mtTijd = 0, _mtOwner = '', _mtChart = null;
 function mtBlokken(kms){
   let beste = null;
   for(let i=0;i<kms.length;i++) for(let j=i, som=0; j<kms.length; j++){
@@ -3549,49 +3577,7 @@ function mtBlokken(kms){
   const blok = hs.length ? [{ km:beste.km, tempo:beste.tempo, gemeten:gem, hs:hsOpTempo(gem, beste.tempo, MT.doel) }] : [];
   return [...mtBlokken(kms.slice(0,beste.i)), ...blok, ...mtBlokken(kms.slice(beste.j+1))];
 }
-async function renderMarathontempo(){
-  const owner = currentOwner(), card = document.getElementById('cardMarathon');
-  if(owner!=='Nando'){ card.hidden = true; return; }
-  if(_mtOwner!==owner || Date.now()-_mtTijd > 5*60000){
-    const { data, error } = await supabaseClient.from('training_kilometers').select('training_date, kms').eq('owner', owner)
-      .gte('training_date', addDaysToDateStr(fmtDate(new Date()), -182)).order('training_date');
-    if(currentOwner()!==owner) return;
-    if(!error){
-      _mtBlokken = (data||[]).flatMap(r=>mtBlokken((r.kms||[]).map((k,nr)=>({ ...k, nr }))).map(b=>({ ...b, date:r.training_date }))).sort((a,b)=>a.date.localeCompare(b.date));
-      _mtOwner = owner; _mtTijd = Date.now();
-    }
-  }
-  mtTeken();
-}
-function mtTeken(){
-  const card = document.getElementById('cardMarathon'), l = _mtBlokken;
-  card.hidden = !l.length || !window.Chart || currentOwner()!=='Nando';
-  if(card.hidden) return;
-  const mmss = t => formatPaceMinPerKm(t/60).replace('/km',''), isLang = b => b.km>=MT.lang;
-  const dag = d => new Date(d+'T12:00:00').toLocaleDateString('nl-NL',{ day:'numeric', month:'short' });
-  const nu = l[l.length-1], eerder = l.slice(0,-1).filter(b=>isLang(b)===isLang(nu) && b.date<nu.date).slice(-3);
-  let tekst = `<b>${isLang(nu) ? 'Eerste lange blok' : 'Eerste korte blok'}</b>nog niets om mee te vergelijken`;
-  if(eerder.length){
-    const v = Math.round(nu.hs)-Math.round(eerder.reduce((s,b)=>s+b.hs,0)/eerder.length);
-    tekst = `<b${v<=-2 ? ' class="st-ok"' : v>=2 ? ' class="st-let"' : ''}>${v===0 ? 'Gelijk' : `${Math.abs(v)} ${Math.abs(v)===1 ? 'slag' : 'slagen'} ${v<0 ? 'lager' : 'hoger'}`}</b>dan ${eerder.length===1 ? 'je vorige' : `je vorige ${eerder.length}`} ${isLang(nu) ? 'lange' : 'korte'} ${eerder.length===1 ? 'blok' : 'blokken'}`;
-  }
-  document.getElementById('mtNu').innerHTML = `<span class="cijfer" style="white-space:nowrap">${Math.round(nu.hs)}<small>bpm op ${mmss(MT.doel)}</small></span><p>${tekst}</p>`;
-  const stijl = getComputedStyle(document.documentElement), kleur = n => stijl.getPropertyValue(n).trim();
-  const opties = lijnOpties(kleur('--ink-soft'), kleur('--line')), x = b => Date.parse(b.date+'T12:00:00Z'), week = 7*864e5;
-  Object.assign(opties.scales.x, { type:'linear', min:Math.min(x(l[0]), x(nu)-3*week)-week/2, max:x(nu)+week/2 });
-  Object.assign(opties.scales.x.ticks, { callback:v=>dag(new Date(v).toISOString().slice(0,10)) });
-  Object.assign(opties.scales.y, { suggestedMin:Math.min(...l.map(b=>b.hs))-3, suggestedMax:Math.max(...l.map(b=>b.hs))+3 });
-  opties.scales.y.ticks.precision = 0;
-  opties.plugins.tooltip = { callbacks:{ title:()=>'', label:c=>{ const b = c.raw.blok; return `${dag(b.date)}: ${b.km} km op ${mmss(b.tempo)}, hartslag ${Math.round(b.gemeten)}, op ${mmss(MT.doel)} is dat ${Math.round(b.hs)}`; } } };
-  const reeks = (label, blokken, k) => ({ type:'line', label, data:blokken.map(b=>({ x:x(b), y:b.hs, blok:b })), borderColor:kleur(k), backgroundColor:kleur(k), borderWidth:3, pointRadius:5, pointHitRadius:12, tension:0, fill:false });
-  if(_mtChart) _mtChart.destroy();
-  _mtChart = new Chart(document.getElementById('mtChart'), { data:{ datasets:[reeks('Lang', l.filter(isLang), '--zone-3'), reeks('Kort', l.filter(b=>!isLang(b)), '--zone-rustig')] }, options:opties });
-  document.getElementById('mtUitleg').innerHTML = `<div class="mt-legenda"><span><i style="background:var(--zone-3)"></i>Vanaf ${MT.lang} km</span><span><i style="background:var(--zone-rustig)"></i>${MT.min} tot ${MT.lang-1} km</span></div>
-    <div class="vg-lijst" style="padding-top:12px">${l.slice(-6).reverse().map(b=>`<div><span>${dag(b.date)}</span><span>${mmss(b.tempo)}/km</span><span>${Math.round(b.gemeten)} \u2192 <b>${Math.round(b.hs)}</b></span><span>${b.km} km</span></div>`).join('')}</div>
-    <p class="doel-tekst">Blokken van minstens ${MT.min} km op 4:00 tot 4:15, laatste half jaar. De hartslag achter de pijl is omgerekend naar ${mmss(MT.doel)}, zodat je blokken te vergelijken zijn: 10 seconden per km sneller kost jou ongeveer ${Math.round(HART_PER_SEC*10)} slagen. Zakt dat cijfer, dan word je fitter. De eerste km's tellen niet mee, omdat je hartslag dan nog oploopt. Warmte, wind en vermoeidheid schelen ook een paar slagen.</p>`;
-}
 function renderTrainingProgressTable(activities, days){
-  renderMarathontempo();
   const runs = (activities||[]).filter(a=>a.type==='hardlopen' && a.km>0 && a.minutes>0).sort((a,b)=>a.date.localeCompare(b.date));
   const vanaf = addDaysToDateStr(fmtDate(new Date()), -days);
   _vbRuns = runs; vbTeken();
@@ -3884,72 +3870,202 @@ async function computeTrendDataAggregated(mode){
   };
 }
 
-// ---- Activiteiten: weekomvang en laatste trainingen, uit de Garmin-sync ----
-let _actData = null, _actTijd = 0, _actAantal = 5;
-const ACT_ZONES = [['Z1','rustig'],['Z2','rustig'],['Z3','3'],['Z4','4'],['Z5','4']];
-async function renderActiviteiten(ververs){
-  const card = document.getElementById('cardActiviteiten'), owner = currentOwner();
-  if(ververs || !_actData || Date.now()-_actTijd > 5*60000){
-    const van = getMonday(new Date()); van.setDate(van.getDate()-49);
-    const { data, error } = await supabaseClient.from('training')
+// ---- Voortgang: cijfers, weekomvang, marathontempo, tijden en trainingen ----
+let _vg = null, _vgLaadt = null, _vgPeriode = 7, _actAantal = 6;
+const _vgOpen = new Set();
+const vgSom = z => z.reduce((x,y)=>x+y,0), vgDag = d => new Date(d+'T12:00').toLocaleDateString('nl-NL',{ day:'numeric', month:'short' });
+async function vgLaad(owner){
+  const nando = owner==='Nando', nu = fmtDate(new Date()), van = addDaysToDateStr(fmtDate(getMonday(new Date())), -56), half = addDaysToDateStr(nu, -182), niets = { data:[] };
+  const [act, gm, kg, km, plan, schema] = await Promise.all([
+    supabaseClient.from('training')
       .select('id, training_date, activity_type, activity_name, km, duration_minutes, avg_heartrate, max_heartrate, elevation_gain_m, avg_cadence, training_effect_aerobic, z1:raw->>hrTimeInZone_1, z2:raw->>hrTimeInZone_2, z3:raw->>hrTimeInZone_3, z4:raw->>hrTimeInZone_4, z5:raw->>hrTimeInZone_5, garmin_id:raw->>activityId, start:raw->>startTimeLocal, plaats:raw->>locationName, zwaarte:raw->>directWorkoutRpe, gevoel:raw->>directWorkoutFeel')
-      .eq('owner', owner).gte('training_date', fmtDate(van)).not('activity_name', 'is', null);
-    if(error){ if(!_actData) card.hidden = true; return; }
-    _actData = (data||[]).map(a=>({ ...a, zones:[a.z1,a.z2,a.z3,a.z4,a.z5].map(z=>Number(z)||0) }))
-      .sort((a,b)=>((b.start||b.training_date)+'').localeCompare((a.start||a.training_date)+''));
-    _actTijd = Date.now();
+      .eq('owner', owner).gte('training_date', van).not('activity_name', 'is', null),
+    supabaseClient.from('garmin_metrics').select('metric_date, resting_hr, hrv').eq('owner', owner).gte('metric_date', van),
+    supabaseClient.from('weight').select('weight_date, kg').eq('owner', owner).gte('weight_date', van),
+    nando ? supabaseClient.from('training_kilometers').select('activity_id, training_date, kms').eq('owner', owner).gte('training_date', half).order('training_date') : niets,
+    nando ? supabaseClient.from('planned_trainings').select('training_date, workout').eq('owner', owner).gte('training_date', van).lte('training_date', nu) : niets,
+    nando ? supabaseClient.from('training_plan').select('doelen:plan_json->doelen_2027').eq('owner', owner).maybeSingle() : niets
+  ]);
+  const fout = act.error || gm.error || kg.error || km.error || plan.error || schema.error;
+  if(fout) console.error('Laden Voortgang', fout);
+  if(act.error) return null;
+  return { owner, tijd:Date.now(),
+    act:(act.data||[]).map(a=>({ ...a, zones:[a.z1,a.z2,a.z3,a.z4,a.z5].map(z=>Number(z)||0) })).sort((a,b)=>((b.start||b.training_date)+'').localeCompare((a.start||a.training_date)+'')),
+    gm:gm.data||[], kg:kg.data||[], kms:km.data||[], plan:(plan.data||[]).filter(p=>p.workout && p.workout.length),
+    jaar:((schema.data && schema.data.doelen && schema.data.doelen.jaar)||[]).filter(j=>j.nu && j.doel && racemeters(j.naam)),
+    prog:nando ? await laadPrognose() : null };
+}
+async function renderVoortgang(ververs){
+  const owner = currentOwner();
+  if(ververs || !_vg || _vg.owner!==owner || Date.now()-_vg.tijd > 5*60000){
+    _vgLaadt = _vgLaadt || vgLaad(owner).finally(()=>{ _vgLaadt = null; });
+    const nieuw = await _vgLaadt;
+    if(currentOwner()!==owner) return;
+    if(nieuw && nieuw.owner===owner) _vg = nieuw;
+    else if(!_vg || _vg.owner!==owner){ document.getElementById('vgKpi').innerHTML = '<div class="empty">Laden is niet gelukt. Ververs de pagina om het opnieuw te proberen.</div>'; return; }
   }
-  card.hidden = !_actData.length;
-  if(card.hidden) return;
-  const som = z => z.reduce((x,y)=>x+y,0);
-  // Km per week, verdeeld naar de tijd die in elke zone is gelopen.
-  const weken = [];
-  for(let i=7;i>=0;i--){
-    const ma = getMonday(new Date()); ma.setDate(ma.getDate()-7*i);
-    const zo = new Date(ma); zo.setDate(ma.getDate()+6);
-    const runs = _actData.filter(a=>a.activity_type==='hardlopen' && a.training_date>=fmtDate(ma) && a.training_date<=fmtDate(zo));
-    const w = { ma, km:0, rustig:0, z3:0, z4:0, geen:0 };
+  vgKpi(); vgWeek(); vgMt(); vgTijden(); vgRuns();
+}
+function vgKpi(){
+  const p = _vgPeriode, nu = fmtDate(new Date()), a = addDaysToDateStr(nu, 1-p), b = addDaysToDateStr(nu, 1-2*p);
+  const nieuw = d => d>=a && d<=nu, oud = d => d>=b && d<a;
+  const gem = l => { l = l.map(Number).filter(x=>x>0); return l.length ? vgSom(l)/l.length : null; };
+  const km = f => vgSom(_vg.act.filter(x=>x.activity_type==='hardlopen' && f(x.training_date)).map(x=>Number(x.km)||0));
+  const meet = (rijen, dag, veld) => [gem(rijen.filter(r=>nieuw(r[dag])).map(r=>r[veld])), gem(rijen.filter(r=>oud(r[dag])).map(r=>r[veld]))];
+  // richting: 1 = hoger is beter, -1 = lager is beter, 0 = geen oordeel. Kleine schommelingen krijgen geen kleur.
+  const tegel = (naam, [v, vo], eenheid, toon, verschil, richting, drempel) => {
+    if(v==null) return `<div><div class="n">${naam}</div><div class="w">\u2014</div><p>Nog geen metingen</p></div>`;
+    const d = vo==null ? null : v-vo, t = d==null ? '' : verschil(Math.abs(d)), nul = /^0(,0)?( |$)/.test(t);
+    const st = d==null || nul || !richting || Math.abs(d)<drempel ? '' : (d>0)===(richting>0) ? ' st-ok' : ' st-rust';
+    return `<div><div class="n">${naam}</div><div class="w">${toon(v)}<small>${eenheid}</small></div><p>${d==null ? 'Nog niets om mee te vergelijken' : `<span class="vg-b${st}">${nul ? 'gelijk' : `${d>0 ? '\u25B2' : '\u25BC'} ${t}`}</span>${nul ? 'aan' : 'dan'} ${p===7 ? 'de week' : 'de 4 weken'} ervoor`}</p></div>`;
+  };
+  const heel = n => fmtInt(n), een = n => n.toFixed(1).replace('.',',');
+  const prog = d => { const x = _vg.prog && marathonPrognose(_vg.prog.runs, d); return x ? Math.round(x.sec/60)*60 : null; };
+  document.getElementById('vgKpi').innerHTML = [
+    tegel('Kilometers', [km(nieuw), km(oud)], 'km', heel, d=>heel(d)+' km', 0, 0),
+    _vg.prog ? tegel('Marathonprognose', [prog(nu), prog(addDaysToDateStr(nu, -p))], 'uur', uurMin, d=>heel(d/60)+' min', -1, 60) : '',
+    tegel('Rusthartslag', meet(_vg.gm, 'metric_date', 'resting_hr'), 'bpm', heel, heel, -1, 1.5),
+    tegel('HRV', meet(_vg.gm, 'metric_date', 'hrv'), 'ms', heel, heel, 1, 4),
+    tegel('Gewicht', meet(_vg.kg, 'weight_date', 'kg'), 'kg', een, d=>een(d)+' kg', 0, 0)
+  ].join('');
+}
+// Km per week, verdeeld naar de tijd die in elke zone is gelopen.
+function vgWeken(){
+  const weken = [], nu = getMonday(new Date());
+  for(let i=8;i>=0;i--){
+    const ma = new Date(nu); ma.setDate(ma.getDate()-7*i);
+    const van = fmtDate(ma), tot = addDaysToDateStr(van, 6), runs = _vg.act.filter(a=>a.activity_type==='hardlopen' && a.training_date>=van && a.training_date<=tot);
+    const w = { van, km:0, rustig:0, hard:0, geen:0, loopt:i===0 };
     for(const a of runs){
-      const km = Number(a.km)||0, t = som(a.zones);
+      const km = Number(a.km)||0, t = vgSom(a.zones);
       w.km += km;
-      if(!t){ w.geen += km; continue; }
-      w.rustig += km*(a.zones[0]+a.zones[1])/t; w.z3 += km*a.zones[2]/t; w.z4 += km*(a.zones[3]+a.zones[4])/t;
+      if(!t) w.geen += km; else { w.rustig += km*(a.zones[0]+a.zones[1])/t; w.hard += km*(a.zones[2]+a.zones[3]+a.zones[4])/t; }
     }
     // Korte week (3 of 4 loopdagen, al voorbij): gemiddelde per loopdag doorgerekend naar 7 dagen.
     const dagen = new Set(runs.filter(a=>Number(a.km)>0).map(a=>a.training_date)).size;
     if(i>0 && (dagen===3 || dagen===4)) w.vol = w.km/dagen*7;
     weken.push(w);
   }
-  const max = Math.max(...weken.map(w=>w.vol||w.km), 1), dezeKm = weken[7].km, vorig = weken[6];
-  const deel = (km,kleur,tekst='') => km>0 ? `<i style="height:${(km/max*96).toFixed(1)}px;background:var(${kleur})">${km/max*96>=16 ? tekst : ''}</i>` : '';
-  // Aandeel rustig, over de kilometers waarvan de zones bekend zijn.
-  const pct = w => { const t = w.rustig+w.z3+w.z4; return t ? Math.round(w.rustig/t*100)+'%' : ''; };
-  document.getElementById('actWeken').innerHTML = `
-    <div class="trend-now"><span class="cijfer" style="white-space:nowrap">${fmtMacro(dezeKm,1)}<small>km deze week</small></span>
-      <p><b>${fmtMacro(vorig.km,1)} km</b>vorige week</p></div>
-    <div class="act-week" role="img" aria-label="Kilometers per week: ${weken.map(w=>Math.round(w.km)+(pct(w) ? ` (${pct(w)} rustig)` : '')+(w.vol ? `, volle week ongeveer ${Math.round(w.vol)}` : '')).join(', ')}">${weken.map(w=>`<div>${w.vol ? `<em class="act-vol">±${Math.round(w.vol)}</em><u style="height:${((w.vol-w.km)/max*96).toFixed(1)}px"><b>${Math.round(w.km)}</b></u>` : `<b>${w.km ? Math.round(w.km) : ''}</b>`}${w.rustig/max*96<16 && pct(w) ? `<em>${pct(w)}</em>` : ''}${deel(w.z4,'--zone-4')}${deel(w.z3,'--zone-3')}${deel(w.rustig,'--zone-rustig',pct(w))}${deel(w.geen,'--line')}<span>${w.ma.getDate()}/${w.ma.getMonth()+1}</span></div>`).join('')}</div>
-    <div class="act-legenda"><span><i style="background:var(--zone-rustig)"></i>Z1 en Z2 (% rustig)</span><span><i style="background:var(--zone-3)"></i>Z3</span><span><i style="background:var(--zone-4)"></i>Z4 en Z5</span>${weken.some(w=>w.vol) ? '<span><i class="act-stip"></i>± doorgerekend naar 7 loopdagen</span>' : ''}</div>`;
-  const lijst = document.getElementById('actLijst');
-  const open = new Set([...lijst.querySelectorAll('details[open]')].map(d=>d.dataset.id));
-  lijst.innerHTML = _actData.slice(0,_actAantal).map(a=>{
-    const t = som(a.zones), km = Number(a.km)||0, min = Number(a.duration_minutes)||0, loopt = a.activity_type==='hardlopen';
-    const soort = (a.activity_type||'activiteit'), titel = !loopt ? soort.charAt(0).toUpperCase()+soort.slice(1)
-      : /loopband/i.test(a.activity_name) ? 'Loopband' : (a.plaats || 'Hardlopen');
-    const tijd = a.start ? ' ' + a.start.slice(11,16) : '';
-    const rij = (n,v) => v ? `<div class="stat-row"><span class="stat-label">${n}</span><span class="stat-val">${v}</span></div>` : '';
-    const cijfers = [km ? `${fmtMacro(km,1)}<small>km</small>` : `${formatMinutes(min)||''}`,
-      loopt && km ? `${(formatPace(km,min)||'').replace('/km','')}<small>/km</small>` : (km ? formatMinutes(min)||'' : ''),
-      a.avg_heartrate ? `${Math.round(a.avg_heartrate)}<small>hartslag</small>` : ''];
-    return `<details class="act-item" data-id="${a.id}"${open.has(String(a.id))?' open':''}><summary>
-      <div class="act-kop"><b>${escapeHtml(titel)}</b><span>${vsDagLabel(a.training_date)}${escapeHtml(tijd)}</span></div>
-      <div class="act-cijfers">${cijfers.map(c=>`<span class="cijfer">${c}</span>`).join('')}</div>
-      ${t ? `<div class="act-zones">${a.zones.map((z,i)=>z/t>0.005 ? `<i style="flex:${z.toFixed(0)};background:var(--zone-${ACT_ZONES[i][1]});${i===0?'opacity:.6;':''}"></i>` : '').join('')}</div>` : ''}</summary>
-      <div style="padding-bottom:14px;">${rij('Jouw cijfer voor zwaarte', a.zwaarte ? fmtMacro(a.zwaarte/10,1)+' van 10' : '')}${rij('Gevoel', a.gevoel==null ? '' : ['Heel zwak','Zwak','Normaal','Sterk','Heel sterk'][Math.round(a.gevoel/25)]||'')}${rij('Tijd', formatMinutes(min))}${rij('Hoogste hartslag', a.max_heartrate ? Math.round(a.max_heartrate) : '')}${a.zones.map((z,i)=>z>=30 ? rij('Tijd in '+ACT_ZONES[i][0], `${Math.round(z/60)} min`) : '').join('')}${rij('Hoogtemeters', a.elevation_gain_m!=null ? Math.round(a.elevation_gain_m)+' m' : '')}${rij('Passen per minuut', a.avg_cadence ? Math.round(a.avg_cadence) : '')}${rij('Trainingseffect', a.training_effect_aerobic ? fmtMacro(a.training_effect_aerobic,1)+' van 5' : '')}
-      ${/^\d+$/.test(a.garmin_id||'') ? `<a class="btn-secondary" style="display:block;text-align:center;margin-top:12px;text-decoration:none;" href="https://connect.garmin.com/modern/activity/${a.garmin_id}" target="_blank" rel="noopener">Open in Garmin</a>` : ''}</div></details>`;
-  }).join('');
-  document.getElementById('actMeer').hidden = _actData.length<=_actAantal;
+  return weken;
 }
-document.getElementById('actMeer').addEventListener('click', ()=>{ _actAantal += 10; renderActiviteiten(); });
+function vgWeek(){
+  const kaart = document.getElementById('vgWeekKaart'), el = document.getElementById('vgWeek'), l = vgWeken();
+  kaart.hidden = !l.some(w=>w.km);
+  if(kaart.hidden) return;
+  document.getElementById('vgVolLeg').hidden = !l.some(w=>w.vol);
+  const W = Math.max(250, el.clientWidth), H = 230, bodem = H-24, max = Math.max(...l.map(w=>w.vol||w.km)), y = v => v/max*(bodem-36), stap = W/l.length, br = Math.min(34, stap-8), km1 = n => fmtMacro(n,1);
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="Kilometers per week: ${l.map(w=>`${vgDag(w.van)} ${Math.round(w.km)}${w.vol ? `, volle week ongeveer ${Math.round(w.vol)}` : ''}`).join('; ')}"><line x1="0" x2="${W}" y1="${bodem}" y2="${bodem}" stroke="var(--line)"/>${l.map((w,i)=>{
+    const m = stap*i+stap/2, x = m-br/2, hr = y(w.rustig+w.geen), hh = y(w.hard), top = bodem-hr-hh, t = w.rustig+w.hard, pct = t ? Math.round(w.rustig/t*100) : null, boven = w.vol ? bodem-y(w.vol) : top;
+    const kap = (yy,h,k) => { const q = Math.min(4,h); return `<path d="M${x} ${yy+h}V${yy+q}Q${x} ${yy} ${x+q} ${yy}H${x+br-q}Q${x+br} ${yy} ${x+br} ${yy+q}V${yy+h}Z" fill="var(${k})"/>`; };
+    return (w.vol ? `<path d="M${x+.75} ${top-2}V${boven}H${x+br-.75}V${top-2}" fill="none" stroke="var(--ink-soft)" stroke-width="1.5" stroke-dasharray="4 3"/>` : '')
+      + (!w.km ? '' : hh>3 ? `<rect x="${x}" y="${bodem-hr}" width="${br}" height="${hr}" fill="var(--zone-rustig)"/>${kap(top, hh-2, '--zone-3')}` : kap(top, hr+hh, '--zone-rustig'))
+      + (w.km ? `<text class="v" x="${m}" y="${boven-(pct==null ? 6 : 19)}" text-anchor="middle">${w.vol ? '±'+Math.round(w.vol) : Math.round(w.km)}</text>${pct==null ? '' : `<text class="s" x="${m}" y="${boven-6}" text-anchor="middle">${pct}%</text>`}` : '')
+      + `${stap<34 && i%2 ? '' : `<text class="s" x="${m}" y="${H-6}" text-anchor="middle">${+w.van.slice(8)}/${+w.van.slice(5,7)}</text>`}
+      <rect class="hit" x="${stap*i}" y="0" width="${stap}" height="${H}" data-tip="Week van ${vgDag(w.van)}: ${km1(w.km)} km|${km1(w.rustig)} km rustig, ${km1(w.hard)} km hard${w.geen ? `|${km1(w.geen)} km zonder hartslag` : ''}${w.vol ? `|Volle week: ongeveer ${Math.round(w.vol)} km` : ''}${w.loopt ? '|Deze week loopt nog' : ''}"/>`;
+  }).join('')}</svg>`;
+}
+const vgBlokken = () => _vg.kms.flatMap(r=>mtBlokken((r.kms||[]).map((k,nr)=>({ ...k, nr }))).map(b=>({ ...b, date:r.training_date })));
+function vgMt(){
+  const kaart = document.getElementById('vgMtKaart'), el = document.getElementById('vgMt'), l = vgBlokken(), op = planTempo(MT.doel);
+  kaart.hidden = !l.length;
+  if(kaart.hidden) return;
+  const W = Math.max(250, el.clientWidth), H = 230, L = 30, R = 34, T = 12, B = H-26, tijd = d => Date.parse(d+'T12:00Z'), t0 = tijd(l[0].date), t1 = Math.max(tijd(l[l.length-1].date), t0+864e5);
+  const lo = Math.floor((Math.min(...l.map(b=>b.hs))-1)/5)*5, hi = Math.ceil((Math.max(...l.map(b=>b.hs))+1)/5)*5, x = d => L+8+(tijd(d)-t0)/(t1-t0)*(W-L-R-8), y = v => B-(v-lo)/(hi-lo)*(B-T);
+  let as = '';
+  for(let v=lo; v<=hi; v+=hi-lo>25 ? 10 : 5) as += `<line x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="0" y="${y(v)+4}">${v}</text>`;
+  const eind = [], reeks = (r, k) => { if(!r.length) return ''; const e = r[r.length-1]; eind.push(e);
+    return `<polyline points="${r.map(b=>x(b.date)+','+y(b.hs)).join(' ')}" fill="none" stroke="var(${k})" stroke-width="2" stroke-linejoin="round"/>${r.map(b=>`<circle cx="${x(b.date)}" cy="${y(b.hs)}" r="5" fill="var(${k})" stroke="var(--card)" stroke-width="2"/>`).join('')}`; };
+  const lijnen = reeks(l.filter(b=>b.km<MT.lang), '--zone-rustig')+reeks(l.filter(b=>b.km>=MT.lang), '--zone-3');
+  // Alleen de laatste meting krijgt een getal; van de andere reeks als die er los van staat.
+  const laatste = eind.sort((a,b)=>b.date.localeCompare(a.date))[0], tekst = eind.filter(e=>e===laatste || !l.some(b=>b!==e && x(b.date)>x(e.date)-2 && x(b.date)<x(e.date)+44 && Math.abs(y(b.hs)-y(e.hs))<16));
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="Hartslag op ${op}: ${l.map(b=>`${vgDag(b.date)} ${Math.round(b.hs)}`).join(', ')}">${as}${lijnen}${tekst.map(e=>`<text class="v" x="${x(e.date)+9}" y="${y(e.hs)+4}">${Math.round(e.hs)}</text>`).join('')}
+    <text x="${L}" y="${H-6}">${vgDag(l[0].date)}</text>${l.length>1 ? `<text x="${W-R+8}" y="${H-6}" text-anchor="end">${vgDag(l[l.length-1].date)}</text>` : ''}${l.map(b=>`<circle class="hit" cx="${x(b.date)}" cy="${y(b.hs)}" r="14" data-tip="${vgDag(b.date)}: ${b.km} km op ${planTempo(b.tempo)}|Gemeten ${Math.round(b.gemeten)}, op ${op} is dat ${Math.round(b.hs)}"/>`).join('')}</svg>`;
+  document.getElementById('vgMtUitleg').innerHTML = `<p>Blokken van minstens ${MT.min} km op 4:00 tot 4:15, laatste half jaar. 10 seconden per km sneller kost jou ongeveer ${Math.round(HART_PER_SEC*10)} slagen; daarmee is elk blok omgerekend naar ${op}. De eerste km's tellen niet mee, omdat je hartslag dan nog oploopt. Warmte, wind en vermoeidheid schelen ook een paar slagen.</p>
+    <div class="vg-lijst">${l.slice(-6).reverse().map(b=>`<div><span>${vgDag(b.date)}</span><span>${planTempo(b.tempo)}/km</span><span>${Math.round(b.gemeten)} \u2192 <b>${Math.round(b.hs)}</b></span><span>${b.km} km</span></div>`).join('')}</div>`;
+}
+// Afstand in meters uit de naam van een doel, en de VDOT (Daniels) die bij een tijd hoort.
+const racemeters = naam => /^halve/i.test(naam) ? 21097.5 : /^marathon/i.test(naam) ? 42195 : (Number((/^(\d+) km$/.exec(naam)||[])[1])||0)*1000;
+const tijdSec = t => String(t).split(':').reduce((s,x)=>s*60+Number(x), 0);
+function vdot(m, sec){
+  const t = sec/60, v = m/t;
+  return (-4.6+.182258*v+.000104*v*v)/(.8+.1894393*Math.exp(-.012778*t)+.2989558*Math.exp(-.1932605*t));
+}
+function vgTijden(){
+  const el = document.getElementById('vgTijden'), l = _vg.jaar;
+  el.hidden = !l.length;
+  if(el.hidden) return;
+  el.innerHTML = `<h3>Tijden voor 2027</h3><p class="vg-sub">Je record tegenover je doel</p>${l.map(j=>{
+    const m = racemeters(j.naam), a = tijdSec(j.nu), d = tijdSec(j.doel), v = s => vdot(m, s).toFixed(1).replace('.',',');
+    return `<div class="vg-tijd"><span><b>${escapeHtml(j.naam)}</b><small>Record ${escapeHtml(j.nu)}${j.datum ? ', '+new Date(j.datum+'T12:00').toLocaleDateString('nl-NL',{ month:'short', year:'numeric' }) : ''}</small><small>VDOT ${v(a)}, doel ${v(d)}</small></span><span><b>${escapeHtml(j.doel)}</b><small>${a>d ? `nog ${planTempo(a-d)}` : 'gehaald'}</small></span></div>`;
+  }).join('')}`;
+}
+// Eén zin over een run: tegenover het plan als dat er is, anders het marathontempoblok of de zones.
+function vgInzicht(a, kms){
+  const t = vgSom(a.zones), hs = Math.round(Number(a.avg_heartrate)||0), hard = t ? (a.zones[2]+a.zones[3]+a.zones[4])/t : null, nando = _vg.owner==='Nando';
+  if(a.activity_type!=='hardlopen') return '';
+  const plan = _vg.plan.find(p=>p.training_date===a.training_date), dag = _vg.act.filter(x=>x.activity_type==='hardlopen' && x.training_date===a.training_date);
+  const tempo = x => Number(x.duration_minutes)/Number(x.km)||99, snelste = dag.every(x=>tempo(x)>=tempo(a));
+  if(plan){
+    const eerder = _vg.kms.filter(k=>k.training_date<a.training_date && k.training_date>=addDaysToDateStr(a.training_date, -56)).flatMap(k=>(k.kms||[]).slice(3)).filter(k=>Number(k.s) && Number(k.hs));
+    const u = uitvoering({ workout:plan.workout, kms:eerder }, kms ? [kms] : [], hs);
+    if(u && u.rustig) return u.hs<=u.max ? `Rustig, zoals gepland: hartslag ${u.hs}, je grens was ${u.max}.` : `Harder dan een rustige training: hartslag ${u.hs}, je grens was ${u.max}.`;
+    if(u && snelste){
+      const v = Math.abs(u.sneller), op = planTempo(u.plan);
+      return `${v<=5 ? 'Tempo volgens plan' : `${v} seconden per km ${u.sneller>0 ? 'harder' : 'rustiger'} dan gepland`}. Je hartslag was ${u.hs}, je grens ${u.max}.${v ? ` Omgerekend naar ${op} is dat ${u.om}${u.normaal ? `, normaal zit je op ${u.normaal}` : ''}.` : ''}`;
+    }
+  }
+  const b = kms && mtBlokken(kms.map((k,nr)=>({ ...k, nr }))).sort((x,y)=>y.km-x.km)[0];
+  if(b) return `Blok van ${b.km} km op ${planTempo(b.tempo)} met hartslag ${Math.round(b.gemeten)}. Omgerekend naar ${planTempo(MT.doel)} is dat ${Math.round(b.hs)}.`;
+  if(hard==null) return hs ? `Gemiddelde hartslag ${hs}.` : 'Geen hartslag gemeten.';
+  if(hard<.1) return nando ? (hs<=124 ? `Echt rustig: hartslag ${hs}, je Z1-grens is 124.` : `Rustig gelopen, maar met hartslag ${hs} zat je ${hs-124} ${hs===125 ? 'slag' : 'slagen'} boven Z1.`) : `Rustig gelopen: ${Math.round((1-hard)*100)}% van de tijd in Z1 en Z2.`;
+  return `${Math.round(hard*100)}% van de tijd in Z3 of hoger, gemiddelde hartslag ${hs}.`;
+}
+function vgRuns(){
+  const kaart = document.getElementById('vgRunKaart'), l = _vg.act;
+  kaart.hidden = !l.length;
+  if(kaart.hidden) return;
+  const rij = (n,v) => v ? `<div class="stat-row"><span class="stat-label">${n}</span><span class="stat-val">${v}</span></div>` : '';
+  document.getElementById('vgRuns').innerHTML = l.slice(0,_actAantal).map(a=>{
+    const t = vgSom(a.zones), km = Number(a.km)||0, min = Number(a.duration_minutes)||0, loopt = a.activity_type==='hardlopen', id = String(a.id), open = _vgOpen.has(id);
+    const kms = (_vg.kms.find(k=>k.activity_id && String(k.activity_id)===String(a.garmin_id))||{}).kms, hard = t ? (a.zones[2]+a.zones[3]+a.zones[4])/t : 0, soort = a.activity_type||'activiteit';
+    const naam = !loopt ? soort.charAt(0).toUpperCase()+soort.slice(1) : (km>=20 ? 'Lange duurloop' : hard>.5 ? 'Tempo' : 'Rustig')+(/loopband/i.test(a.activity_name) ? ', loopband' : '');
+    const ins = vgInzicht(a, kms);
+    return `<tr class="vg-run"><td><button type="button" data-id="${escapeHtml(id)}" aria-expanded="${open}"><span><b>${vsDagLabel(a.training_date)}</b><small>${escapeHtml(naam)}</small></span></button></td><td>${km ? km.toFixed(1).replace('.',',') : '\u2014'}</td><td>${loopt && km && min ? (formatPace(km,min)||'').replace(/\s*\/km.*/,'') : formatMinutes(min)||'\u2014'}</td><td>${a.avg_heartrate ? Math.round(a.avg_heartrate) : '\u2014'}</td>
+      <td class="vg-breed">${kms ? `<div class="vg-mini" role="img" aria-label="Hartslag per km: ${kms.map(k=>Math.round(k.hs)).join(', ')}">${kms.map(k=>`<i${Number(k.hs)>141 ? ' class="h"' : ''} style="height:${Math.min(28, Math.max(3, (Number(k.hs)-105)/65*28)).toFixed(0)}px"></i>`).join('')}</div>` : ''}</td></tr>
+      ${open ? `<tr class="vg-meer"><td colspan="5">${ins ? `<p class="vg-ins"><b>Inzicht:</b> ${ins}</p>` : ''}<div class="vg-details">${rij('Jouw cijfer voor zwaarte', a.zwaarte ? fmtMacro(a.zwaarte/10,1)+' van 10' : '')}${rij('Gevoel', a.gevoel==null ? '' : ['Heel zwak','Zwak','Normaal','Sterk','Heel sterk'][Math.round(a.gevoel/25)]||'')}${rij('Plaats', escapeHtml(a.plaats||''))}${rij('Begonnen om', escapeHtml((a.start||'').slice(11,16)))}${rij('Tijd', formatMinutes(min))}${rij('Hoogste hartslag', a.max_heartrate ? Math.round(a.max_heartrate) : '')}${a.zones.map((z,i)=>z>=30 ? rij('Tijd in Z'+(i+1), `${Math.round(z/60)} min`) : '').join('')}${rij('Hoogtemeters', a.elevation_gain_m!=null ? Math.round(a.elevation_gain_m)+' m' : '')}${rij('Passen per minuut', a.avg_cadence ? Math.round(a.avg_cadence) : '')}${rij('Trainingseffect', a.training_effect_aerobic ? fmtMacro(a.training_effect_aerobic,1)+' van 5' : '')}</div>
+      ${/^\d+$/.test(a.garmin_id||'') ? `<a class="btn-secondary" style="display:block;text-align:center;margin-top:12px;text-decoration:none;" href="https://connect.garmin.com/modern/activity/${a.garmin_id}" target="_blank" rel="noopener">Open in Garmin</a>` : ''}</td></tr>` : ''}`;
+  }).join('');
+  document.getElementById('actMeer').hidden = l.length<=_actAantal;
+}
+document.getElementById('actMeer').addEventListener('click', ()=>{ _actAantal += 10; vgRuns(); });
+document.getElementById('vgRuns').addEventListener('click', e=>{
+  const rij = e.target.closest('.vg-run'); if(!rij) return;
+  const id = rij.querySelector('button').dataset.id;
+  if(!_vgOpen.delete(id)) _vgOpen.add(id);
+  vgRuns();
+  [...document.querySelectorAll('#vgRuns button')].find(b=>b.dataset.id===id)?.focus({ preventScroll:true });
+});
+document.getElementById('vgPeriode').addEventListener('click', e=>{
+  const knop = e.target.closest('button'); if(!knop) return;
+  _vgPeriode = Number(knop.dataset.p);
+  document.querySelectorAll('#vgPeriode button').forEach(b=>b.setAttribute('aria-pressed', b===knop));
+  if(_vg) vgKpi();
+});
+// Uitleg bij een staaf of punt: volgt de muis, en op de telefoon na een tik.
+(()=>{
+  const tip = document.createElement('div'); tip.id = 'vgTip'; tip.hidden = true; document.body.append(tip);
+  const toon = e => {
+    const doel = e.target.closest && e.target.closest('#vgDash [data-tip]');
+    if(!doel){ tip.hidden = true; return; }
+    tip.innerHTML = doel.dataset.tip.split('|').map(escapeHtml).join('<br>'); tip.hidden = false;
+    const b = tip.getBoundingClientRect();
+    tip.style.left = Math.max(8, Math.min(innerWidth-b.width-8, e.clientX-b.width/2))+'px'; tip.style.top = Math.max(8, e.clientY-b.height-14)+'px';
+  };
+  document.addEventListener('pointermove', toon); document.addEventListener('pointerdown', toon);
+  window.addEventListener('scroll', ()=>{ tip.hidden = true; }, { passive:true });
+  let breed = 0;
+  new ResizeObserver(()=>{ const w = document.getElementById('vgDash').clientWidth; if(w && w!==breed && _vg && _vg.owner===currentOwner()){ breed = w; vgWeek(); vgMt(); } }).observe(document.getElementById('vgDash'));
+})();
 
 let _trendChartInstance = null;
 let _trendDataCache = null;
@@ -3961,7 +4077,7 @@ async function renderTrendChart(forceRefresh){
   if(!owner || !canvas) return;
   // De grafiek staat op een eigen tab; pas laden als die open is.
   if(state.tab !== 'trend'){ if(forceRefresh) _trendDataCache = null; return; }
-  renderActiviteiten(forceRefresh);
+  renderVoortgang(forceRefresh);
   renderPrognose(forceRefresh);
 
   const periodSel = document.getElementById('trendPeriodSelect');
@@ -7395,7 +7511,7 @@ async function renderDoelen(owner, dateStr){
   const jNu = dateStr>='2027-01-01' ? gelopen('2027-01-01', dateStr) : 0;
   const totStart = Math.round((new Date('2027-01-01T12:00')-dag)/864e5);
   document.getElementById('doelJaar').innerHTML = D.km ? balk(jNu, D.km, totStart>0 ? `start over ${totStart} ${totStart===1 ? 'dag' : 'dagen'}` : rest(jNu, D.km))
-    + `<div class="doel-rijen">${(D.jaar||[]).map(x=>`<div class="stat-row"><span class="stat-label">${escapeHtml(x.naam)}${x.nu || x.let ? `<span class="meal-meta" style="display:block;">${escapeHtml(x.nu ? 'Nu '+x.nu : x.let)}</span>` : ''}</span><span class="stat-val">${escapeHtml(x.doel)}</span></div>`).join('')}</div>`
+    + `<div class="doel-rijen">${(D.jaar||[]).map(x=>`<div class="stat-row"><span class="stat-label">${escapeHtml(x.naam)}${x.nu || x.let ? `<span class="meal-meta" style="display:block;">${escapeHtml(x.nu ? 'Record '+x.nu : x.let)}</span>` : ''}</span><span class="stat-val">${escapeHtml(x.doel)}</span></div>`).join('')}</div>`
     : '<p class="doel-tekst">Er staan nog geen doelen voor 2027.</p>';
   toonDoelVak(_doelVak);
   return planVan(dateStr);
@@ -8556,7 +8672,6 @@ document.getElementById('darkModeToggle').addEventListener('click', ()=>{
   const nowDark = !document.documentElement.classList.contains('dark');
   applyDarkMode(nowDark);
   vbTeken();
-  mtTeken();
   saveDarkMode(nowDark);
   if(_trendChartInstance) renderTrendChart();
 });
