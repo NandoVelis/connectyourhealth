@@ -6862,7 +6862,8 @@ function trainingZwaarte(t){
 const REST_KH = {
   Lunch:  [[39,'broodje met appelstroop','broodjes met appelstroop',4],[27,'banaan','bananen',2]],
   Tussendoor: [[39,'broodje met jam','broodjes met jam',2],[27,'banaan','bananen',2]],
-  Avond:  [[39,'broodje met appelstroop','broodjes met appelstroop',2],[27,'banaan','bananen',2]]
+  // Het diner is de warme maaltijd: 's avonds geen brood meer, wel fruit.
+  Avond:  [[25,'peer','peren',2,1],[27,'banaan','bananen',1]]
 };
 const REST_NAAM = { Lunch:'Lunch', Tussendoor:'Tussendoor', Diner:'Avondeten', Avond:'Vanavond' };
 const restRond = (n, stap) => Math.round(n/stap)*stap;
@@ -6878,7 +6879,7 @@ function restKoolh(moment, gram, maxBanaan=2){
   const [a,b] = REST_KH[moment]; let beste = null;
   for(let i=0;i<=a[3];i++) for(let j=0;j<=Math.min(b[3], maxBanaan);j++){
     const g = i*a[0]+j*b[0], af = Math.abs(g-gram)+(i+j)*2;
-    if(i+j && (!beste || af<beste.af)) beste = { af, gram:g, eiwit:i*5+j, delen:[[i,a],[j,b]].filter(x=>x[0]).map(([n,x])=>`${n} ${n===1 ? x[1] : x[2]}`) };
+    if(i+j && (!beste || af<beste.af)) beste = { af, gram:g, eiwit:i*(a[4]||5)+j, delen:[[i,a],[j,b]].filter(x=>x[0]).map(([n,x])=>`${n} ${n===1 ? x[1] : x[2]}`) };
   }
   return beste;
 }
@@ -6890,7 +6891,7 @@ function restVanDeDag({ uur, gelogd, kcal, koolh, eiwit, tussendoor=true, brood=
   if(uur<22 && !gelogd.has('Diner')) open.push(['Diner',0.45]);
   if(uur>=17 || !open.length || gelogd.has('Diner')) open.push(['Avond',0.2]);
   // Laat op de avond niet alles nog inhalen: de rest schuift naar het ontbijt.
-  const som = open.reduce((s,[,d])=>s+d,0), max = { Lunch:herstel ? 120 : 150, Tussendoor:80, Diner:170, Avond:uur>=21 ? 80 : 110 };
+  const som = open.reduce((s,[,d])=>s+d,0), max = { Lunch:herstel ? 120 : 150, Tussendoor:80, Diner:170, Avond:77 };
   let over = nogKoolh, eiwitOver = nogEiwit;
   const momenten = nogKoolh<20 ? [] : open.map(([m,d])=>{
     // Na de training al bananen: dan brood bij de lunch en hooguit 1 banaan later op de dag.
@@ -6924,7 +6925,7 @@ function etenRondTraining({ uur, gelogd, kcal, koolh, eiwit, kg, zwaar, ontbijtK
   if(zwaar && zwaar.gels){ koolh -= zwaar.gels*45; kcal -= zwaar.gels*180; }
   // Nog niet geluncht: dan is de lunch de maaltijd na je training.
   if(uur<15 && !gelogd.has('Lunch')){
-    const r = restVanDeDag({ uur, gelogd, kcal, koolh, eiwit, tussendoor:false, herstel:true });
+    const r = restVanDeDag({ uur, gelogd, kcal, koolh, eiwit, herstel:true });
     return { ...r, momenten:[...voor, ...r.momenten] };
   }
   // Herstel: ongeveer 1 g koolhydraten per kg en 25 g eiwit, zolang het dagdoel dat toelaat.
