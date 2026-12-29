@@ -770,7 +770,10 @@
     .hero-num{font-size:104px;}
     .triple .cijfer{font-size:32px;}
     .triple > div:first-child .cijfer{font-size:54px;}
-    #vitalsDetail .stat-val{font-size:32px;}
+    #vitalsDetail{gap:10px 16px;}
+    #vitalsDetail .stat-val{font-size:26px;line-height:1.2;}
+    #cardHerstel .dagscore{margin:12px 0 0;}
+    #cardHerstel .vitals-more{margin-top:8px;}
     /* Aftellen: twee gelijke helften, getallen in een vaste kolom zodat de strepen onder elkaar staan. */
     .race-next{grid-auto-rows:1fr;gap:0;padding-top:0;padding-bottom:0;}
     .race-rij{padding:20px 0;}
@@ -6246,15 +6249,15 @@ function showTab(tab, fromHistory){
 // ---- Browserversie: blokken over de kolommen verdelen en het zijmenu gelijk houden ----
 const DESK = matchMedia('(min-width:1100px)'), DESK3 = matchMedia('(min-width:1360px)');
 const KOLOMMEN_BASIS = [...document.querySelectorAll('.dash-col')].map(k=>[...k.children].map(e=>e.id));
-// Links voeding, midden training en agenda, rechts aftellen, doelen en herstel.
+// Links voeding, midden training en agenda, rechts herstel, aftellen en doelen.
 const KOLOMMEN_BREED = [
   ['cardVoeding','cardRest','cardMacros','cardMaaltijden','cardAdvies'],
   ['cardTraining','trainingAgendaCard','cardWeek','trainingPaceZonesCard','raceGoalsCard'],
-  ['raceNext','cardDagcheck','cardHerstel']
+  ['cardHerstel','raceNext','cardDagcheck']
 ];
 const KOLOMMEN_TWEE = [
-  ['cardVoeding','cardRest','cardMacros','cardMaaltijden','cardAdvies','cardHerstel'],
-  ['cardTraining','trainingAgendaCard','raceNext','cardDagcheck','cardWeek','raceGoalsCard','trainingPaceZonesCard']
+  ['cardVoeding','cardRest','cardMacros','cardMaaltijden','cardAdvies'],
+  ['cardHerstel','cardTraining','trainingAgendaCard','raceNext','cardDagcheck','cardWeek','raceGoalsCard','trainingPaceZonesCard']
 ];
 let _indeling = '';
 function deelBlokkenIn(){
@@ -6267,11 +6270,13 @@ function deelBlokkenIn(){
   if(etenBreed) document.querySelector('.eten-l').append(document.getElementById('cardMaaltijden'));
 }
 // Bovenste rij even hoog, zodat de blokken eronder op dezelfde lijn beginnen.
-const BOVENRIJ = ['cardVoeding','cardTraining','raceNext'].map(id=>document.getElementById(id));
+const BOVENRIJ = ['cardVoeding','cardTraining','cardHerstel'].map(id=>document.getElementById(id));
 function lijnBovenrijUit(){
   BOVENRIJ.forEach(e=>{ e.style.minHeight = ''; });
   const rij = DESK.matches ? BOVENRIJ.filter(e=>e.offsetHeight && e===[...e.parentElement.children].find(x=>x.offsetHeight)) : [];
-  const hoog = Math.max(0, ...rij.map(e=>e.offsetHeight));
+  // Een opengeklapt blok telt niet mee, anders rekken de andere twee mee uit.
+  const dicht = rij.filter(e=>!e.querySelector('details[open]'));
+  const hoog = Math.max(0, ...dicht.map(e=>e.offsetHeight));
   if(rij.length>1) rij.forEach(e=>{ e.style.minHeight = hoog+'px'; });
 }
 const bovenrijKijker = new ResizeObserver(()=>requestAnimationFrame(lijnBovenrijUit));
