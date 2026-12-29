@@ -481,7 +481,10 @@
   .day-body{flex:1;min-width:0;}
   .day-stappen,.day-garmin{display:block;font-size:var(--t-xs);font-weight:400;color:var(--ink-soft);margin-top:2px;}
   .day-garmin.fout,.plan-fout{color:var(--fout);}
-  .day-knop{flex-shrink:0;align-self:flex-start;padding:10px 0;margin:-10px 0;}
+  .day-knop{flex-shrink:0;align-self:flex-start;display:inline-flex;align-items:center;justify-content:center;width:44px;height:40px;padding:0;margin:-10px -12px -10px 0;}
+  .day-knop svg{width:17px;height:17px;}
+  .eerder summary{padding:10px 0;font-size:13px;color:var(--ink-soft);cursor:pointer;}
+  .eerder summary{text-decoration:underline;list-style:none;} .eerder summary::-webkit-details-marker{display:none;}
   #trainingAgendaList > .plan-plus{margin-top:14px;}
   #planEditor{padding:14px 12px;margin:0 0 12px;border-radius:12px;background:var(--paper);}
   .plan-titel{display:block;font-size:var(--t-md);outline:none;}
@@ -3991,11 +3994,16 @@ function stuurPlanNaarGarmin(){
     .then(r => !(r && (r.error || (r.data && r.data.ok===false))), () => false);
 }
 // Alleen de dagen die het script verstuurt: vandaag t/m 7 dagen vooruit.
+// Dagen die al voorbij zijn staan ingeklapt, zodat vandaag bovenaan begint.
+function dagenBlok(rijen, vandaag, teken){
+  const voorbij = rijen.filter(r=>r.training_date<vandaag), rest = rijen.filter(r=>r.training_date>=vandaag);
+  return (voorbij.length && rest.length ? `<details class="eerder"><summary>Eerder deze week tonen</summary>${voorbij.map(teken).join('')}</details>` : voorbij.map(teken).join('')) + rest.map(teken).join('');
+}
 function garminRegel(rij, vandaag){
   if(!rij.workout || rij.training_date<vandaag || rij.training_date>addDaysToDateStr(vandaag, 7)) return '';
   const g = rij.garmin || {};
   if(!rij.workout.length && !(g.ids||[]).length) return '';
-  if(JSON.stringify(g.workout)===JSON.stringify(rij.workout)) return rij.workout.length ? '<span class="day-garmin">Staat in Garmin</span>' : '';
+  if(JSON.stringify(g.workout)===JSON.stringify(rij.workout)) return '';
   return g.fout
     ? `<span class="day-garmin fout">Niet op Garmin gezet (${g.fout==='inloggen' ? 'inloggen mislukt' : 'versturen mislukt'}). Wordt opnieuw geprobeerd.</span>`
     : '<span class="day-garmin">Wordt naar Garmin gestuurd</span>';
@@ -4234,7 +4242,7 @@ async function renderTrainingAgenda(owner){
       <details class="week" data-week="${block.start}" ${(eerder ? openWeken.has(block.start) : isCurrentWeek) ? 'open' : ''}>
         <summary class="more-summary"><span><span class="week-name">${isCurrentWeek ? 'Deze week' : 'Week ' + weekLabel}</span><span class="meal-meta" style="display:block;">${block.start>todayStr ? `${String(fmtKm(plannedTotal)).replace('.',',')} km gepland` : `${String(fmtKm(actualTotal)).replace('.',',')} van ${String(fmtKm(weekTotal)).replace('.',',')} km gedaan`}</span></span></summary>
         ${doel ? `<div class="week-goal">${escapeHtml(doel)}</div>` : ''}
-        ${rows.map(row=>{
+        ${dagenBlok(rows, todayStr, row=>{
           const d = new Date(row.training_date + 'T00:00:00');
           const actual = actualByDate[row.training_date];
           const km = Number(row.estimated_distance_km);
@@ -4247,9 +4255,9 @@ async function renderTrainingAgenda(owner){
             ${herstelRegel(row, todayStr)}
             ${garminRegel(row, todayStr)}
           </span>
-          ${row.training_date >= todayStr ? `<button type="button" class="row-x day-knop" data-plan="${row.training_date}" onclick="planOpen('${row.training_date}')" aria-label="Aanpassen, ${dagNamen[d.getDay()]} ${d.getDate()}">Aanpassen</button>` : ''}
+          ${row.training_date >= todayStr ? `<button type="button" class="row-x day-knop" data-plan="${row.training_date}" onclick="planOpen('${row.training_date}')" aria-label="Aanpassen, ${dagNamen[d.getDay()]} ${d.getDate()}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg></button>` : ''}
         </div>`;
-        }).join('')}
+        })}
       </details>`;
     }).join('') + `<button type="button" class="plan-plus" onclick="_plan.heel=!_plan.heel;renderTrainingAgenda('Nando')">${_plan.heel ? 'Toon alleen de komende 2 weken' : 'Toon het hele schema'}</button>`;
     card.style.display = '';
@@ -6215,14 +6223,15 @@ function showTab(tab, fromHistory){
 // ---- Browserversie: blokken over de kolommen verdelen en het zijmenu gelijk houden ----
 const DESK = matchMedia('(min-width:1100px)'), DESK3 = matchMedia('(min-width:1360px)');
 const KOLOMMEN_BASIS = [...document.querySelectorAll('.dash-col')].map(k=>[...k.children].map(e=>e.id));
+// Links voeding, midden training, rechts doelen, agenda en herstel.
 const KOLOMMEN_BREED = [
   ['cardVoeding','cardRest','cardMacros','cardMaaltijden','cardAdvies'],
-  ['cardTraining','trainingAgendaCard','cardWeek','trainingPaceZonesCard'],
-  ['raceNext','cardDagcheck','cardHerstel','raceGoalsCard']
+  ['cardTraining','raceNext','cardWeek','trainingPaceZonesCard','raceGoalsCard'],
+  ['cardDagcheck','trainingAgendaCard','cardHerstel']
 ];
 const KOLOMMEN_TWEE = [
-  ['cardVoeding','cardRest','raceNext','cardDagcheck','cardMacros','cardMaaltijden','cardAdvies'],
-  ['cardTraining','cardHerstel','trainingAgendaCard','cardWeek','raceGoalsCard','trainingPaceZonesCard']
+  ['cardVoeding','cardRest','cardMacros','cardMaaltijden','cardAdvies','cardHerstel'],
+  ['cardTraining','raceNext','cardDagcheck','trainingAgendaCard','cardWeek','raceGoalsCard','trainingPaceZonesCard']
 ];
 let _indeling = '';
 function deelBlokkenIn(){
@@ -6235,7 +6244,7 @@ function deelBlokkenIn(){
   if(etenBreed) document.querySelector('.eten-l').append(document.getElementById('cardMaaltijden'));
 }
 // Bovenste rij even hoog, zodat de blokken eronder op dezelfde lijn beginnen.
-const BOVENRIJ = ['cardVoeding','cardTraining','raceNext'].map(id=>document.getElementById(id));
+const BOVENRIJ = ['cardVoeding','cardTraining'].map(id=>document.getElementById(id));
 function lijnBovenrijUit(){
   BOVENRIJ.forEach(e=>{ e.style.minHeight = ''; });
   const rij = DESK.matches ? BOVENRIJ.filter(e=>e.offsetHeight && e===[...e.parentElement.children].find(x=>x.offsetHeight)) : [];
