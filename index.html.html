@@ -6801,6 +6801,35 @@ async function renderKoolhydratenPlan(owner, dateStr, totals, kg, training){
   el.hidden = !delen.length;
 }
 // ---- Weekoverzicht: op zondag deze week, op maandag de week ervoor ----
+// Rustig = hartslag tot en met 141 (zone 1 en 2). Een run telt mee naar de tijd in elke zone,
+// net als in de staafjes bij Activiteiten. Zonder zonetijden telt een run niet mee.
+const ZONE_VELDEN = 'z1:raw->>hrTimeInZone_1, z2:raw->>hrTimeInZone_2, z3:raw->>hrTimeInZone_3, z4:raw->>hrTimeInZone_4, z5:raw->>hrTimeInZone_5';
+function rustigVerdeling(runs){
+  let km = 0, rustig = 0;
+  for(const a of runs){
+    if(a.activity_type!=='hardlopen') continue;
+    const z = [a.z1,a.z2,a.z3,a.z4,a.z5].map(x=>Number(x)||0), t = z.reduce((x,y)=>x+y,0);
+    if(!t) continue;
+    km += Number(a.km); rustig += Number(a.km)*(z[0]+z[1])/t;
+  }
+  return { km, rustig, pct:km ? Math.round(rustig/km*100) : null };
+}
+// Welk deel van een geplande training boven hartslag 141 uitkomt, volgens eigen eerdere km's op dat tempo.
+function hardDeel(workout, kms){
+  const opTempo = tempo => {
+    for(const marge of [5,10]){
+      const l = kms.filter(k=>Math.abs(Number(k.s)-tempo)<=marge);
+      if(l.length>=5) return l.filter(k=>Number(k.hs)>141).length/l.length;
+    }
+    return tempo<270 ? 1 : 0;
+  };
+  let km = 0, hard = 0;
+  for(const b of workout.flatMap(l=>l.blokken)){
+    km += blokKm(b);
+    if(b.soort!=='rustig') hard += b.km*(b.keer||1)*(b.tempo ? opTempo(Number(b.tempo)) : 1);
+  }
+  return km ? hard/km : 0;
+}
 async function renderWeekoverzicht(owner, dateStr){
   const card = document.getElementById('cardWeek'), d = new Date(dateStr+'T12:00'), dag = d.getDay();
   if(owner!=='Nando' || dag>1 || dateStr>fmtDate(new Date())){ card.hidden = true; return; }
@@ -6808,7 +6837,7 @@ async function renderWeekoverzicht(owner, dateStr){
   const plus = n => { const x = new Date(zo); x.setDate(x.getDate()+n); return fmtDate(x); };
   const van = plus(-6), tot = plus(0), vorigVan = plus(-13), vierVan = plus(-34);
   const [t, g, w, m] = await Promise.all([
-    supabaseClient.from('training').select('training_date, activity_type, km, avg_heartrate, zwaarte:raw->>directWorkoutRpe').eq('owner', owner).gte('training_date', vierVan).lte('training_date', tot).gt('km', 0),
+    supabaseClient.from('training').select(`training_date, activity_type, km, zwaarte:raw->>directWorkoutRpe, ${ZONE_VELDEN}`).eq('owner', owner).gte('training_date', vierVan).lte('training_date', tot).gt('km', 0),
     supabaseClient.from('garmin_metrics').select('metric_date, sleep_score').eq('owner', owner).gte('metric_date', van).lte('metric_date', tot),
     supabaseClient.from('weight').select('weight_date, kg').eq('owner', owner).gte('weight_date', vorigVan).lte('weight_date', tot),
     supabaseClient.from('meals').select('meal_date, kcal, protein').eq('owner', owner).gte('meal_date', van).lte('meal_date', tot)
@@ -6820,8 +6849,7 @@ async function renderWeekoverzicht(owner, dateStr){
   const som = l => l.reduce((a,r)=>a+Number(r.km),0);
   const week = runs.filter(r=>r.training_date>=van), km = som(week), gemKm = som(runs.filter(r=>r.training_date<van))/4;
   const vorigeKm = som(runs.filter(r=>r.training_date>=vorigVan && r.training_date<van));
-  const metHr = week.filter(r=>r.avg_heartrate!=null), kmHr = som(metHr);
-  const rustig = kmHr ? Math.round(som(metHr.filter(r=>Number(r.avg_heartrate)<=141))/kmHr*100) : null;
+  const rustig = rustigVerdeling(week).pct;
   const slaap = gem((g.data||[]).filter(r=>r.sleep_score!=null).map(r=>Number(r.sleep_score)));
   // Middelste waarde: een losse uitschieter op de weegschaal telt dan niet mee.
   const kgs = l => { const k = l.map(r=>Number(r.kg)).filter(Boolean).sort((a,b)=>a-b), h = k.length>>1; return k.length ? (k.length%2 ? k[h] : (k[h-1]+k[h])/2) : null; };
@@ -6835,7 +6863,7 @@ async function renderWeekoverzicht(owner, dateStr){
   // Een aandachtspunt: het eerste dat duidelijk buiten je doel valt.
   let punt;
   if(gemKm>20 && km>gemKm*1.3) punt = `Je liep ${Math.round((km/gemKm-1)*100)}% meer dan gemiddeld in de 4 weken ervoor. Houd de komende week gelijk of iets lager.`;
-  else if(rustig!=null && rustig<70) punt = `Loop meer kilometers rustig: ${rustig}% bleef gemiddeld onder hartslag 142, je doel is 80%.`;
+  else if(rustig!=null && rustig<70) punt = `Loop meer kilometers rustig: ${rustig}% liep je met hartslag tot 141, je doel is 80%.`;
   else if(verschil!=null && verschil<-0.8) punt = `Je bent ${fmtMacro(-verschil,1)} kg lichter dan de week ervoor. Eet iets meer op je zware dagen.`;
   else if(slaap!=null && slaap<75) punt = `Je slaapscore was gemiddeld ${Math.round(slaap)}, je doel is 75. Ga een paar avonden eerder naar bed.`;
   else if(compleet.length<4) punt = `Je eten is ${compleet.length} van de 7 dagen compleet gelogd. Met 5 dagen kloppen je kcal en eiwit pas echt.`;
@@ -6845,7 +6873,7 @@ async function renderWeekoverzicht(owner, dateStr){
   const rij = (n,v,meta,ok) => `<div class="stat-row"><span class="stat-label">${n}<span class="meal-meta" style="display:block;">${meta}</span></span><span class="stat-val${ok?' st-ok':''}">${v}</span></div>`;
   card.innerHTML = `<div class="card-head"><h3>${dag===0 ? 'Je week' : 'Vorige week'}</h3><span class="meal-meta">${vsDagLabel(van)} tot ${vsDagLabel(tot)}</span></div>`
     + rij('Kilometers', `${fmtMacro(km,1)} km`, `${fmtMacro(vorigeKm,1)} km de week ervoor`)
-    + (rustig==null ? '' : rij('Rustig gelopen', rustig+'%', 'Doel: 80%', rustig>=80))
+    + (rustig==null ? '' : rij('Rustig gelopen', rustig+'%', 'Hartslag tot 141, doel: 80%', rustig>=80))
     + (zwaarte==null ? '' : rij('Zwaarte', fmtMacro(zwaarte/10,1), 'Jouw cijfer in Garmin, van 1 tot 10'))
     + (slaap==null ? '' : rij('Slaapscore', Math.round(slaap), 'Doel: 75', slaap>=75))
     + (kg==null ? '' : rij('Gewicht', `${fmtMacro(kg,1)} kg`, verschil==null ? 'Middelste meting' : `${verschil>0.05?'+':''}${fmtMacro(verschil,1)} kg met de week ervoor`))
@@ -6972,12 +7000,13 @@ async function renderDoelen(owner, dateStr){
   const vandaag = fmtDate(new Date()), dag = new Date(dateStr+'T12:00'), maandag = fmtDate(getMonday(dag)), zondag = addDaysToDateStr(maandag, 6);
   const maand = dateStr.slice(0,7), eersteVdMaand = maand+'-01', laatsteVdMaand = fmtDate(new Date(dag.getFullYear(), dag.getMonth()+1, 0, 12));
   const jaarVan = dateStr>='2027-01-01' ? '2027-01-01' : eersteVdMaand, van = [maandag, jaarVan].sort()[0], tot = [zondag, laatsteVdMaand].sort()[1];
-  const [runs, plannen, week, schema, stap] = await Promise.all([
-    supabaseClient.from('training').select('training_date, km').eq('owner', owner).gte('training_date', van).lte('training_date', tot).gt('km', 0),
+  const [runs, plannen, week, schema, stap, kmData] = await Promise.all([
+    supabaseClient.from('training').select(`training_date, activity_type, km, ${ZONE_VELDEN}`).eq('owner', owner).gte('training_date', van).lte('training_date', tot).gt('km', 0),
     supabaseClient.from('planned_trainings').select('training_date, description, estimated_distance_km, workout, herstel').eq('owner', owner).gte('training_date', [maandag, eersteVdMaand].sort()[0]).lte('training_date', tot).order('training_date', { ascending:true }),
     supabaseClient.from('training_plan_weeks').select('week_goal').eq('owner', owner).eq('week_start', maandag).maybeSingle(),
     supabaseClient.from('training_plan').select('doelen:plan_json->doelen_2027').eq('owner', owner).maybeSingle(),
-    supabaseClient.from('garmin_metrics').select('metric_date, steps_total').eq('owner', owner).gte('metric_date', maandag).lte('metric_date', zondag)
+    supabaseClient.from('garmin_metrics').select('metric_date, steps_total').eq('owner', owner).gte('metric_date', maandag).lte('metric_date', zondag),
+    supabaseClient.from('training_kilometers').select('kms').eq('owner', owner).gte('training_date', addDaysToDateStr(vandaag, -56))
   ]);
   const plan = plannen.data||[], planVan = d => plan.filter(r=>r.training_date===d).reduce((s,r)=>s+(Number(r.estimated_distance_km)||0),0);
   if(fmtDate(state.currentDate)!==dateStr) return planVan(dateStr);
@@ -7000,10 +7029,23 @@ async function renderDoelen(owner, dateStr){
   const sDag = Number((stappen.find(r=>r.metric_date===dateStr)||{}).steps_total)||0;
   const stapBalk = (nu, doel, per) => !doel ? '' : `<div class="doel-km"><span><b>${fmtInt(nu)}</b>van ${fmtInt(doel)} stappen ${per}</span><span>${nu>=doel ? 'gehaald' : 'nog '+fmtInt(doel-nu)}</span></div>
     <div class="macro-track"><div class="macro-fill" style="width:${Math.min(100, nu/doel*100).toFixed(0)}%;"></div></div>`;
+  // Rustig en hard op hartslag: wat gelopen is, en wat het met de rest van het schema wordt.
+  const r = rustigVerdeling((runs.data||[]).filter(x=>x.training_date>=maandag && x.training_date<=zondag));
+  const kms = (kmData.data||[]).flatMap(x=>x.kms||[]);
+  let restKm = 0, restHard = 0;
+  for(const x of weekRijen) if(x.training_date>=vandaag && x.workout && x.workout.length){
+    const over = Math.max(0, (Number(x.estimated_distance_km)||0)-(per[x.training_date]||0));
+    if(over<0.5) continue;
+    restKm += over; restHard += over*hardDeel(x.workout, kms);
+  }
+  const rustigRij = (naam, pct, meta) => `<div class="stat-row"><span class="stat-label">${naam}<span class="meal-meta" style="display:block;">${meta}</span></span><span class="stat-val">${pct==null ? 'Nog geen km' : `<span class="${pct>=80 ? 'st-ok' : 'st-let'}">${pct}%</span>`}</span></div>`;
+  const heel = r.km+restKm, hard = r.km-r.rustig+restHard;
+  const rustigRijen = rustigRij('Rustig gelopen', r.pct, r.km ? `${km(r.rustig)} km rustig, ${km(r.km-r.rustig)} km hard` : 'Hartslag tot 141, doel: minstens 80%')
+    + (restKm ? rustigRij('Hele week volgens schema', Math.round((1-hard/heel)*100), `Ongeveer ${km(hard)} van ${km(heel)} km hard, doel: minstens 80% rustig`) : '');
   document.getElementById('doelDagStappen').innerHTML = stapBalk(sDag, stapDoel.dag, dateStr===vandaag ? 'vandaag' : 'deze dag');
   document.getElementById('doelWeek').innerHTML = balk(wNu, wDoel, rest(wNu, wDoel))
     + stapBalk(sWeek, stapDoel.week, 'deze week') + stapBalk(sDag, stapDoel.dag, dateStr===vandaag ? 'vandaag' : 'deze dag')
-    + `<div class="doel-rijen"><div class="stat-row"><span class="stat-label">Rustige km<span class="meal-meta" style="display:block;">Doel: minstens 80%</span></span><span class="stat-val" id="doelRustig"></span></div></div>`
+    + `<div class="doel-rijen">${rustigRijen}</div>`
     + (wTekst ? `<p class="doel-tekst"><b>Hoofddoel:</b> ${escapeHtml(wTekst)}</p>` : '');
   const M = (D.maanden||{})[maand];
   const mNu = gelopen(eersteVdMaand, laatsteVdMaand), mDoel = M ? M.km : verwacht(eersteVdMaand, laatsteVdMaand);
@@ -7022,17 +7064,12 @@ async function renderDoelen(owner, dateStr){
 async function renderDagcheck(owner, dateStr, totals, gewogen){
   const card = document.getElementById('cardDagcheck'), vandaag = fmtDate(new Date());
   if(owner!=='Nando' || dateStr>vandaag){ card.hidden = true; return; }
-  const maandag = fmtDate(getMonday(new Date(dateStr+'T12:00')));
   const [runs, slaap, plan] = await Promise.all([
-    supabaseClient.from('training').select('training_date, km, avg_heartrate').eq('owner', owner).gte('training_date', maandag).lte('training_date', dateStr),
+    supabaseClient.from('training').select('training_date, km').eq('owner', owner).eq('training_date', dateStr),
     supabaseClient.from('garmin_metrics').select('sleep_score').eq('owner', owner).eq('metric_date', dateStr).maybeSingle(),
     renderDoelen(owner, dateStr)
   ]);
   if(fmtDate(state.currentDate)!==dateStr) return;
-  const metHr = (runs.data||[]).filter(r=>Number(r.km)>0 && r.avg_heartrate!=null);
-  const km = metHr.reduce((s,r)=>s+Number(r.km),0);
-  const rustig = metHr.filter(r=>Number(r.avg_heartrate)<=141).reduce((s,r)=>s+Number(r.km),0);
-  const pct = km ? Math.round(rustig/km*100) : null;
   const score = slaap.data && slaap.data.sleep_score!=null ? Math.round(slaap.data.sleep_score) : null;
   const eiwit = Math.round(totals.protein||0), loopt = dateStr===vandaag;
   const eiwitKort = eiwit+'<i>g</i>';
@@ -7045,7 +7082,6 @@ async function renderDagcheck(owner, dateStr, totals, gewogen){
   // Rustig hoort bij de week; hier telt of de training van de dag gedaan is.
   const dagKm = (runs.data||[]).filter(r=>r.training_date===dateStr).reduce((s,r)=>s+(Number(r.km)||0),0), planKmDag = plan||0;
   const klaar = planKmDag ? dagKm>=planKmDag*0.9 : dagKm>0;
-  document.getElementById('doelRustig').innerHTML = pct==null ? 'Nog geen km' : `<span class="${pct>=80 ? 'st-ok' : 'st-let'}">${pct}%</span>`;
   const rijen = [
     ['Training', planKmDag ? `${fmtMacro(planKmDag,1)} km` : 'geen training gepland', klaar ? true : (planKmDag && !loopt ? false : null), planKmDag || dagKm ? `${fmtMacro(dagKm,1)} km` : 'Rust'],
     ['Slaapscore', 'minstens 75', score==null ? null : score>=75, score==null ? 'Geen data' : score],
