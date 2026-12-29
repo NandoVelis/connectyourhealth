@@ -665,6 +665,12 @@
   .day-doel{display:block;font-size:13px;font-weight:400;margin-top:3px;}
   .gepland p{margin:0;font-size:var(--t-sm);line-height:1.5;color:var(--ink-soft);}
   .gepland .row-x{padding-bottom:0;}
+  .uitv{border-top:1px solid var(--line);padding:14px 0 16px;}
+  .uitv > b{display:block;margin-bottom:12px;}
+  .uitv .gepland-doel b{font-size:20px;}
+  .uitv .gepland-doel{margin-bottom:10px;}
+  .uitv p{margin:0;font-size:var(--t-sm);line-height:1.5;color:var(--ink-soft);}
+  .uitv p:empty{display:none;}
   .gepland-blokken{list-style:none;margin:0 0 12px;padding:0;font-size:14px;}
   .gepland-blokken li{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid var(--line);}
   .gepland-blokken li span:last-child{white-space:nowrap;color:var(--ink-soft);}
@@ -2466,6 +2472,55 @@ function hartslagGrens(b, kms){
   const op = d => hs[Math.round((hs.length-1)*d)];
   return { max:Math.min(zone, Math.round(op(.9))), normaal:Math.round(op(.5)), n:hs.length };
 }
+// Zoveel slagen scheelt 1 seconde per km. Berekend op 318 eigen km's tussen 3:45 en 5:00
+// (half jaar tot 29 dec 2026): 0,35 tot 0,5, afhankelijk van de manier van rekenen.
+const HART_PER_SEC = 0.42;
+const hsOpTempo = (hs, tempo, doel) => hs + HART_PER_SEC*(tempo-doel);
+// Hoe ging het tegenover het plan? Tempoblok: de snelste aaneengesloten km's van die lengte, met
+// de hartslag omgerekend naar het geplande tempo. Rustig: alleen de hartslag telt.
+function uitvoering(plan, dagKms, runHs){
+  const blokken = ((plan && plan.workout)||[]).flatMap(l=>l.blokken);
+  if(!blokken.length) return null;
+  if(blokken.every(b=>b.soort==='rustig')){
+    const max = Math.min(...blokken.map(b=>b.hs||141));
+    return runHs ? { rustig:true, max, hs:Math.round(runHs) } : null;
+  }
+  const kern = blokken.filter(b=>b.tempo && !['rustig','versnelling','interval'].includes(b.soort)).sort((a,b)=>a.tempo-b.tempo)[0];
+  const n = kern && (kern.keer||1)===1 ? Math.round(kern.km) : 0;
+  if(n<3) return null;
+  let beste = null;
+  for(const kms of dagKms) for(let i=0;i+n<=kms.length;i++){
+    const deel = kms.slice(i,i+n), tempo = deel.reduce((t,k)=>t+Number(k.s),0)/n;
+    if(beste && tempo>=beste.tempo) continue;
+    const h = deel.filter((k,j)=>i+j>=3 && j>0).map(k=>Number(k.hs)).filter(Boolean);
+    beste = { tempo, hs:h.length ? h.reduce((a,b)=>a+b,0)/h.length : null };
+  }
+  if(!beste || !beste.hs) return null;
+  const g = hartslagGrens(kern, plan.kms) || {}, tempo = Math.round(beste.tempo);
+  return { km:n, plan:Number(kern.tempo), tempo, sneller:Number(kern.tempo)-tempo, max:g.max, normaal:g.normaal,
+    hs:Math.round(beste.hs), om:Math.round(hsOpTempo(beste.hs, tempo, Number(kern.tempo))) };
+}
+function uitvoeringBlok(u){
+  if(!u) return '';
+  if(u.rustig) return `<div class="uitv"><b class="${u.hs<=u.max ? 'st-ok' : 'st-let'}">${u.hs<=u.max ? 'Rustig, zoals gepland' : 'Te hard voor een rustige training'}</b>
+      <p>Je hartslag was gemiddeld ${u.hs}, je grens was ${u.max}.</p></div>`;
+  const v = Math.abs(u.sneller), stand = v<=5 ? 'Tempo volgens plan' : `${v} sec per km ${u.sneller>0 ? 'harder' : 'rustiger'} dan gepland`;
+  const d = u.normaal ? u.om-u.normaal : null, op = planTempo(u.plan);
+  return `<div class="uitv"><b class="${u.sneller>5 || (v<=5 && u.hs>u.max+2) ? 'st-let' : v<=5 ? 'st-ok' : ''}">${stand}</b>
+      <div class="gepland-doel">
+        <div><b>${planTempo(u.tempo)}</b><span>${u.km} km, plan ${op}</span></div>
+        <div><b>${HART}${u.hs}</b><span>grens ${u.max}</span></div>
+        ${v ? `<div><b>${HART}${u.om}</b><span>omgerekend naar ${op}</span></div>` : ''}
+      </div>
+      <p>${d===null ? '' : Math.abs(d)<=3 ? `Op ${op} is dat een normale hartslag voor jou (${u.normaal}). ` : `Op ${op} is dat ${Math.abs(d)} slagen ${d>0 ? 'hoger' : 'lager'} dan normaal (${u.normaal}). ${d>0 ? 'Dat kan door wind, warmte of vermoeidheid komen. ' : 'Je was fris, of je wordt fitter. '}`}${u.sneller>5 || u.hs>u.max+2 ? 'Houd je volgende rustige training echt rustig.' : ''}</p></div>`;
+}
+async function laadUitvoering(owner, dateStr, runHs){
+  const plan = await loadPlannedTrainingForDate(owner, dateStr);
+  if(!plan || !plan.workout || !plan.workout.length) return '';
+  const { data, error } = await supabaseClient.from('training_kilometers').select('kms').eq('owner', owner).eq('training_date', dateStr);
+  if(error){ console.warn('Laden km-tijden', error); return ''; }
+  return uitvoeringBlok(uitvoering(plan, (data||[]).map(x=>x.kms||[]), runHs));
+}
 // Tekens bij hartslag en duur; de tekst voor schermlezers staat ernaast.
 const HART = '<svg class="hart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-8.5-5.3-8.5-11.4A4.8 4.8 0 0 1 12 6.7a4.8 4.8 0 0 1 8.5 2.9C20.5 15.7 12 21 12 21z"/></svg><span class="sr-only">hartslag </span>';
 const KLOK = '<svg class="klok" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.2 2"/></svg><span class="sr-only">duur </span>';
@@ -3388,12 +3443,12 @@ function vbTeken(){
   document.getElementById('vbUitleg').innerHTML = (groepen.length ? `<div class="vg-lijst" style="padding-top:12px">${groepen.map(g=>`<div><span>${naam(g)}</span><span>${mmss(g.tempo*60)}/km</span><span>${Math.round(g.hs)} bpm</span><span>${g.n}x</span></div>`).join('')}</div>` : '<div class="empty">Te weinig runs in deze zone voor een gemiddelde.</div>')
     + `<p class="doel-tekst">Laatste half jaar. Elk punt is een run, de lijn is het gemiddelde per groep vanaf 3 runs. Tik op een punt voor de details.</p>`;
 }
-// ---- Marathontempo: hartslag per blok op 4:05 tot 4:10 ----
-// Een blok is de langste reeks van minstens 3 hele km die samen op 4:05 tot 4:10
-// uitkomt, met elke km tussen 4:00 en 4:15. De hartslag telt vanaf de tweede km:
-// in de eerste loopt hij nog op. Lange en korte blokken apart, want in een lang
+// ---- Marathontempo: hartslag per blok, omgerekend naar 4:06 ----
+// Een blok is de langste reeks van minstens 3 hele km die samen op 4:00 tot 4:15
+// uitkomt, met elke km tussen 3:55 en 4:20. De hartslag telt vanaf de tweede km van
+// het blok en de vierde van de run: daarvoor loopt hij nog op. Lange en korte blokken apart, want in een lang
 // blok loopt de hartslag vanzelf hoger op.
-const MT = { van:245, tot:250, kmVan:240, kmTot:255, min:3, lang:8 };
+const MT = { van:240, tot:255, kmVan:235, kmTot:260, doel:246, min:3, lang:8 };
 let _mtBlokken = [], _mtTijd = 0, _mtOwner = '', _mtChart = null;
 function mtBlokken(kms){
   let beste = null;
@@ -3405,8 +3460,9 @@ function mtBlokken(kms){
     if(n>=MT.min && t>=MT.van && t<=MT.tot && (!beste || n>beste.km)) beste = { i, j, km:n, tempo:t };
   }
   if(!beste) return [];
-  const hs = kms.slice(beste.i+1, beste.j+1).map(k=>Number(k.hs)).filter(Boolean);
-  const blok = hs.length ? [{ km:beste.km, tempo:beste.tempo, hs:hs.reduce((a,b)=>a+b,0)/hs.length }] : [];
+  const hs = kms.slice(beste.i+1, beste.j+1).filter(k=>!(k.nr<3)).map(k=>Number(k.hs)).filter(Boolean);
+  const gem = hs.reduce((a,b)=>a+b,0)/hs.length;
+  const blok = hs.length ? [{ km:beste.km, tempo:beste.tempo, gemeten:gem, hs:hsOpTempo(gem, beste.tempo, MT.doel) }] : [];
   return [...mtBlokken(kms.slice(0,beste.i)), ...blok, ...mtBlokken(kms.slice(beste.j+1))];
 }
 async function renderMarathontempo(){
@@ -3417,7 +3473,7 @@ async function renderMarathontempo(){
       .gte('training_date', addDaysToDateStr(fmtDate(new Date()), -182)).order('training_date');
     if(currentOwner()!==owner) return;
     if(!error){
-      _mtBlokken = (data||[]).flatMap(r=>mtBlokken(r.kms||[]).map(b=>({ ...b, date:r.training_date }))).sort((a,b)=>a.date.localeCompare(b.date));
+      _mtBlokken = (data||[]).flatMap(r=>mtBlokken((r.kms||[]).map((k,nr)=>({ ...k, nr }))).map(b=>({ ...b, date:r.training_date }))).sort((a,b)=>a.date.localeCompare(b.date));
       _mtOwner = owner; _mtTijd = Date.now();
     }
   }
@@ -3435,20 +3491,20 @@ function mtTeken(){
     const v = Math.round(nu.hs)-Math.round(eerder.reduce((s,b)=>s+b.hs,0)/eerder.length);
     tekst = `<b${v<=-2 ? ' class="st-ok"' : v>=2 ? ' class="st-let"' : ''}>${v===0 ? 'Gelijk' : `${Math.abs(v)} ${Math.abs(v)===1 ? 'slag' : 'slagen'} ${v<0 ? 'lager' : 'hoger'}`}</b>dan ${eerder.length===1 ? 'je vorige' : `je vorige ${eerder.length}`} ${isLang(nu) ? 'lange' : 'korte'} ${eerder.length===1 ? 'blok' : 'blokken'}`;
   }
-  document.getElementById('mtNu').innerHTML = `<span class="cijfer" style="white-space:nowrap">${Math.round(nu.hs)}<small>hartslag</small></span><p>${tekst}</p>`;
+  document.getElementById('mtNu').innerHTML = `<span class="cijfer" style="white-space:nowrap">${Math.round(nu.hs)}<small>bpm op ${mmss(MT.doel)}</small></span><p>${tekst}</p>`;
   const stijl = getComputedStyle(document.documentElement), kleur = n => stijl.getPropertyValue(n).trim();
   const opties = lijnOpties(kleur('--ink-soft'), kleur('--line')), x = b => Date.parse(b.date+'T12:00:00Z'), week = 7*864e5;
   Object.assign(opties.scales.x, { type:'linear', min:Math.min(x(l[0]), x(nu)-3*week)-week/2, max:x(nu)+week/2 });
   Object.assign(opties.scales.x.ticks, { callback:v=>dag(new Date(v).toISOString().slice(0,10)) });
   Object.assign(opties.scales.y, { suggestedMin:Math.min(...l.map(b=>b.hs))-3, suggestedMax:Math.max(...l.map(b=>b.hs))+3 });
   opties.scales.y.ticks.precision = 0;
-  opties.plugins.tooltip = { callbacks:{ title:()=>'', label:c=>{ const b = c.raw.blok; return `${dag(b.date)}: ${b.km} km op ${mmss(b.tempo)}, hartslag ${Math.round(b.hs)}`; } } };
+  opties.plugins.tooltip = { callbacks:{ title:()=>'', label:c=>{ const b = c.raw.blok; return `${dag(b.date)}: ${b.km} km op ${mmss(b.tempo)}, hartslag ${Math.round(b.gemeten)}, op ${mmss(MT.doel)} is dat ${Math.round(b.hs)}`; } } };
   const reeks = (label, blokken, k) => ({ type:'line', label, data:blokken.map(b=>({ x:x(b), y:b.hs, blok:b })), borderColor:kleur(k), backgroundColor:kleur(k), borderWidth:3, pointRadius:5, pointHitRadius:12, tension:0, fill:false });
   if(_mtChart) _mtChart.destroy();
   _mtChart = new Chart(document.getElementById('mtChart'), { data:{ datasets:[reeks('Lang', l.filter(isLang), '--zone-3'), reeks('Kort', l.filter(b=>!isLang(b)), '--zone-rustig')] }, options:opties });
   document.getElementById('mtUitleg').innerHTML = `<div class="mt-legenda"><span><i style="background:var(--zone-3)"></i>Vanaf ${MT.lang} km</span><span><i style="background:var(--zone-rustig)"></i>${MT.min} tot ${MT.lang-1} km</span></div>
-    <div class="vg-lijst" style="padding-top:12px">${l.slice(-6).reverse().map(b=>`<div><span>${dag(b.date)}</span><span>${mmss(b.tempo)}/km</span><span>${Math.round(b.hs)} bpm</span><span>${b.km} km</span></div>`).join('')}</div>
-    <p class="doel-tekst">Blokken van minstens ${MT.min} km op 4:05 tot 4:10, laatste half jaar. Zakt je hartslag bij dit tempo, dan word je fitter. De eerste km van elk blok telt niet mee voor de hartslag, omdat hij dan nog oploopt. Warmte, wind en vermoeidheid schelen ook een paar slagen.</p>`;
+    <div class="vg-lijst" style="padding-top:12px">${l.slice(-6).reverse().map(b=>`<div><span>${dag(b.date)}</span><span>${mmss(b.tempo)}/km</span><span>${Math.round(b.gemeten)} \u2192 <b>${Math.round(b.hs)}</b></span><span>${b.km} km</span></div>`).join('')}</div>
+    <p class="doel-tekst">Blokken van minstens ${MT.min} km op 4:00 tot 4:15, laatste half jaar. De hartslag achter de pijl is omgerekend naar ${mmss(MT.doel)}, zodat je blokken te vergelijken zijn: 10 seconden per km sneller kost jou ongeveer ${Math.round(HART_PER_SEC*10)} slagen. Zakt dat cijfer, dan word je fitter. De eerste km's tellen niet mee, omdat je hartslag dan nog oploopt. Warmte, wind en vermoeidheid schelen ook een paar slagen.</p>`;
 }
 function renderTrainingProgressTable(activities, days){
   renderMarathontempo();
@@ -4627,7 +4683,7 @@ async function renderDashboard(){
     // Hardlopen van vandaag samen in drie grote cijfers; bij meer dan één
     // activiteit staan de losse onderdelen eronder.
     const runs = hasRealActivity ? training.activities.filter(a=>(a.type||'').toLowerCase()==='hardlopen' && Number(a.km)>0) : [];
-    let triple = '';
+    let triple = '', uitv = '';
     if(runs.length){
       const km = runs.reduce((x,a)=>x+Number(a.km),0);
       const metDuur = runs.filter(a=>Number(a.durationMinutes)>0);
@@ -4641,9 +4697,10 @@ async function renderDashboard(){
         <div><span class="cijfer">${tempo || '\u2014'}</span><span>per km</span></div>
         <div><span class="cijfer">${HART}${hs ? Math.round(hs) : '\u2014'}</span><span>gemiddeld</span></div>
       </div>`;
+      if(!plannedTraining) uitv = await laadUitvoering(owner, dateStr, hs);
     }
     const losseRijen = (runs.length===1 && training.activities.length===1) ? '' : actRows;
-    detailEl.innerHTML = triple + losseRijen + plannedRow + verbruikBlok(fmtInt(burned ?? training.totalKcal ?? 0), `
+    detailEl.innerHTML = triple + uitv + losseRijen + plannedRow + verbruikBlok(fmtInt(burned ?? training.totalKcal ?? 0), `
       <div class="stat-row">
         <span class="stat-label">Rust en dagelijks verbruik</span>
         <span class="stat-val">${fmtInt(training.restKcal ?? 0)}</span>
