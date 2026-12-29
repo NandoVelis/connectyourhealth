@@ -688,6 +688,11 @@
   #vitalsDetail .meal-meta{font-size:var(--t-sm);}
   .st-ok{color:var(--st-ok);} .st-let{color:var(--st-let);} .st-rust{color:var(--st-rust);}
   .herstel-st{font-size:14px;font-weight:600;display:flex;align-items:center;gap:7px;}
+  .herstel-advies{margin:0 0 16px;padding-bottom:16px;border-bottom:1px solid var(--line);}
+  .herstel-advies p{margin:0;font-size:var(--t-sm);line-height:1.5;color:var(--ink-soft);}
+  .herstel-advies p + p{margin-top:6px;}
+  .herstel-advies p b{color:var(--ink);}
+  .herstel-advies button{margin-top:12px;min-height:44px;}
   .herstel-st:not(:empty)::before{content:'';width:8px;height:8px;border-radius:50%;background:currentColor;}
   .dagscore{justify-content:flex-start;gap:8px;margin:20px 0 4px;}
   .dagscore .balans-number{font-size:26px;}
@@ -968,6 +973,7 @@
             <h3>Herstel</h3>
             <span class="herstel-st" id="herstelStatus"></span>
           </div>
+          <div id="herstelAdvies" class="herstel-advies" aria-live="polite" hidden></div>
           <div id="vitalsDetail" class="vitals-grid">
             <div class="vital">
               <span class="stat-label">Rusthartslag</span>
@@ -2065,6 +2071,84 @@ function zetHerstelKleuren(v, hrGem, hrvGem){
   const slechtst = alle.includes('rust') ? 'rust' : alle.includes('let') ? 'let' : alle.length ? 'ok' : '';
   el.className = 'herstel-st' + (slechtst ? ' st-'+slechtst : '');
   el.textContent = { ok:'Goed hersteld', let:'Redelijk hersteld', rust:'Doe rustig aan' }[slechtst] || '';
+}
+/* herstel:start */
+// Een oordeel over je herstel uit vier signalen, elk 0 tot 2 punten, tegenover je eigen
+// middelste waarde van de 28 dagen ervoor. Geijkt op 100 dagen tot 29 dec 2026:
+// 82 dagen groen, 9 oranje (2 punten), 9 rood (3 of meer).
+function herstelOordeel(v, eerder){
+  const mid = l => { l = l.filter(x=>x>0).sort((a,b)=>a-b); return l.length<10 ? null : (l[(l.length-1)>>1]+l[l.length>>1])/2; };
+  const rm = mid(eerder.map(x=>Number(x.resting_hr))), hm = mid(eerder.map(x=>Number(x.hrv)));
+  const pr = v.hr && rm ? (v.hr-rm>=5 ? 2 : v.hr-rm>=3 ? 1 : 0) : null;
+  const ph = v.hrv && hm ? (v.hrv<hm*.65 ? 2 : v.hrv<hm*.8 ? 1 : 0) : null;
+  const ps = v.slaap ? (v.slaap<50 ? 2 : v.slaap<65 ? 1 : 0) : null;
+  const pb = v.belasting ? (v.belasting>=1.6 ? 2 : v.belasting>=1.4 ? 1 : 0) : 0;
+  if([pr,ph,ps].filter(x=>x!==null).length<2) return null;
+  const punten = (pr||0)+(ph||0)+(ps||0)+pb, redenen = [];
+  if(pr) redenen.push(`rusthartslag ${v.hr}, normaal ${Math.round(rm)}`);
+  if(ph) redenen.push(`HRV ${v.hrv}, normaal ${Math.round(hm)}`);
+  if(ps) redenen.push(`slaapscore ${v.slaap}`);
+  if(pb) redenen.push(`belasting ${v.belasting.toFixed(1).replace('.',',')} keer je normale week`);
+  return { stand:punten>=3 ? 'rust' : punten===2 ? 'let' : 'ok', redenen, pr, ph, ps };
+}
+// Lichtere versie van een training. Oranje: tempo eruit, en een al rustige lange loop 20% korter.
+// Rood: hooguit 8 km Z1. Geeft null als de training al licht genoeg is.
+function lichtereTraining(w, stand){
+  if(stand==='ok' || !w || !w.length) return null;
+  const km = planKm(w), rustig = w.every(l=>l.blokken.every(b=>b.soort==='rustig'));
+  if(stand==='rust') return rustig && km<=8 ? null : [{ blokken:[{ soort:'rustig', km:Math.min(8, km), hs:124 }] }];
+  if(!rustig) return w.map(l=>({ ...(l.naam && l.blokken.every(b=>b.soort==='rustig') ? { naam:l.naam } : {}), blokken:[{ soort:'rustig', km:loopKm(l), hs:124 }] }));
+  return km>=18 ? w.map(l=>({ ...l, blokken:[{ soort:'rustig', km:Math.round(loopKm(l)*.8), hs:124 }] })) : null;
+}
+/* herstel:end */
+const _herstel = { nr:0, licht:null, terug:null, fout:'' };
+async function renderHerstelAdvies(owner, dateStr, v, gelopen){
+  const nr = ++_herstel.nr, el = document.getElementById('herstelAdvies'), g = (v && v.garmin) || {}, vandaag = fmtDate(new Date());
+  if(!v){ el.hidden = true; return; }
+  const morgen = addDaysToDateStr(dateStr, 1), datum = gelopen ? morgen : dateStr;
+  const [eerder, plan] = await Promise.all([
+    supabaseClient.from('garmin_metrics').select('metric_date, resting_hr, hrv').eq('owner', owner).gte('metric_date', addDaysToDateStr(dateStr, -28)).lt('metric_date', dateStr),
+    dateStr===vandaag && owner==='Nando' ? supabaseClient.from('planned_trainings').select('training_date, description, estimated_distance_km, workout, herstel').eq('owner', owner).eq('training_date', datum).maybeSingle() : { data:null }
+  ]);
+  if(nr!==_herstel.nr) return;
+  if(eerder.error || plan.error) console.warn('Laden hersteladvies', eerder.error || plan.error);
+  const o = eerder.error ? null : herstelOordeel({ hr:v.hrRest, hrv:v.hrv, slaap:g.sleep_score!=null ? Math.round(g.sleep_score) : null, belasting:Number(g.training_load_ratio)||0 }, eerder.data||[]);
+  if(!o){ el.hidden = true; return null; }
+  // Kaart en cijfers volgen hetzelfde oordeel, zodat ze elkaar niet tegenspreken.
+  const st = document.getElementById('herstelStatus'), kleur = ['ok','let','rust'];
+  st.className = 'herstel-st st-'+o.stand;
+  st.textContent = { ok:'Goed hersteld', let:'Doe het rustiger', rust:'Neem gas terug' }[o.stand];
+  for(const [id,p] of [['vitalHrRest',o.pr],['vitalHrv',o.ph],['vitalSleep',o.ps]]) if(p!==null) document.getElementById(id).className = 'stat-val st-'+kleur[p];
+  const rij = plan.data, wanneer = gelopen ? 'morgen' : 'vandaag', r = [];
+  if(o.redenen.length) r.push(`${o.stand==='ok' ? 'Let op' : 'Waarom'}: ${o.redenen.join('; ')}.`);
+  _herstel.licht = null;
+  if(rij && rij.workout && rij.workout.length){
+    const licht = lichtereTraining(rij.workout, o.stand), naam = escapeHtml(rij.description);
+    if(_herstel.terug && _herstel.terug.training_date===datum) r.push(`Training van ${wanneer} is aangepast naar <b>${naam}</b>.`);
+    else if(o.stand==='ok') r.push(`Training van ${wanneer} kan door: <b>${naam}</b>.`);
+    else if(!licht) r.push(`Training van ${wanneer} is al rustig genoeg: <b>${naam}</b>.`);
+    else { r.push(`Gepland voor ${wanneer}: <b>${naam}</b>. Advies: <b>${escapeHtml(planTekst(licht))}</b>.`); _herstel.licht = { rij, workout:licht }; }
+  } else if(rij && rij.workout && dateStr===vandaag) r.push(`${gelopen ? 'Morgen' : 'Vandaag'} is een rustdag.`);
+  if(_herstel.fout) r.push(`<span class="st-rust">${_herstel.fout}</span>`);
+  const terug = _herstel.terug && _herstel.terug.training_date===datum && rij;
+  el.innerHTML = r.map(t=>`<p>${t}</p>`).join('') + (terug ? '<button type="button" class="plan-plus" onclick="herstelPasAan(true)">Zet terug</button>'
+    : _herstel.licht ? `<button type="button" class="plan-plus" onclick="herstelPasAan()">Maak ${wanneer} lichter</button>` : '');
+  el.hidden = !r.length;
+  return o.stand;
+}
+async function herstelPasAan(terug){
+  const knop = document.querySelector('#herstelAdvies button'); if(knop) knop.disabled = true;
+  const { rij, workout } = _herstel.licht || {}, oud = terug ? _herstel.terug : rij;
+  if(!oud) return;
+  const nieuw = terug ? { description:oud.description, estimated_distance_km:oud.estimated_distance_km, workout:oud.workout, herstel:oud.herstel }
+    : { description:planTekst(workout), estimated_distance_km:planKm(workout), workout, herstel:{ eigen:true } };
+  const { data, error } = await supabaseClient.from('planned_trainings').update(nieuw).eq('owner', 'Nando').eq('training_date', oud.training_date).select('training_date');
+  const mis = error || !(data||[]).length;
+  if(mis) console.error('Training lichter maken', error);
+  _herstel.fout = mis ? 'Aanpassen is niet gelukt. Probeer het opnieuw.' : '';
+  if(!mis){ _herstel.terug = terug ? null : oud; stuurPlanNaarGarmin(); }
+  await renderDashboard();
+  document.querySelector('#herstelAdvies button')?.focus();
 }
 function fmtInt(n){ return Math.round(Number(n)||0).toLocaleString('nl-NL'); }
 function dayLabel(d){
@@ -4845,6 +4929,7 @@ async function renderDashboard(){
 
   document.getElementById('vitalHrRestWeek').innerHTML = 'week ' + (hrRestWeekAvg!=null ? hrRestWeekAvg+' bpm' : '\u2014');
   zetHerstelKleuren(vitals, hrRestWeekAvg, hrvWeekAvg);
+  const herstelStand = renderHerstelAdvies(owner, dateStr, vitals, hasRealActivity && trainingDistanceKm(training)>0).catch(e=>{ console.error('Hersteladvies', e); return null; });
   document.getElementById('vitalHrvWeek').innerHTML = 'week ' + (hrvWeekAvg!=null ? hrvWeekAvg+' ms' : '\u2014');
   document.getElementById('vitalSleepWeek').innerHTML = 'week ' + (sleepWeekAvg!=null ? (Math.floor(sleepWeekAvg/60)+'u'+String(sleepWeekAvg%60).padStart(2,'0')+'m') : '\u2014') + (sleepScoreWeekAvg!=null ? ` (${sleepScoreWeekAvg})` : '');
 
@@ -4901,9 +4986,10 @@ async function renderDashboard(){
   // Macro-streefwaarden (targetProtein/targetFat/targetCarbs/pctOf/pctLabel)
   // staan nu eerder in deze functie, bij de dagdoel-voortgangsbalk.
 
-  // Herstel t.o.v. weekgemiddelde, voor de tip
-  let recoveryConcern = false;
-  if(vitals){
+  // Zelfde oordeel als de kaart Herstel; zonder genoeg meetdagen het weekgemiddelde.
+  const stand = await herstelStand;
+  let recoveryConcern = stand==='let' || stand==='rust';
+  if(vitals && !stand){
     if(hrvWeekAvg!=null && vitals.hrv!=null && vitals.hrv < hrvWeekAvg*0.85) recoveryConcern = true;
     if(hrRestWeekAvg!=null && vitals.hrRest!=null && vitals.hrRest > hrRestWeekAvg*1.1) recoveryConcern = true;
     if(vitals.sleepMinutes && vitals.sleepMinutes < 360) recoveryConcern = true;
