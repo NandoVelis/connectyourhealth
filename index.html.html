@@ -686,6 +686,7 @@
   .meal-group b{color:var(--ink);font-size:20px;font-weight:800;}
   .meal-group b + span{color:var(--ink);font-size:20px;font-weight:800;white-space:nowrap;}
   .meal-group-macros{flex-basis:100%;font-size:14px;}
+  .meal-dag{margin:22px 0 0;padding-top:16px;border-top:2px solid var(--ink);}
   .meal-group-macros:empty{display:none;}
   .meal-group b + .meal-tip-lbl{font-size:13px;font-weight:700;color:var(--accent-ink);}
   .meal-tip{font-size:15px;line-height:1.45;padding:4px 0 12px;border-bottom:1px solid var(--line);}
@@ -5275,6 +5276,9 @@ async function renderDashboard(){
       if(g.fat) parts.push(`${Math.round(g.fat)}g vet`);
       return parts.join(' &middot; ');
     };
+    const dag = { kcal:0, protein:0, carbs:0, fat:0 };
+    for(const g of Object.values(byGroup)) for(const k in dag) dag[k] += g[k];
+    const dagTotaal = `<div class="meal-group meal-dag"><b>Dagtotaal</b><span>${fmtInt(dag.kcal)} kcal</span><span class="meal-group-macros">${groupMacroLabel(dag)}</span></div>`;
     const tipLunch = lunchTip(restBlok, loggedMealTypes);
     listEl.innerHTML = mealOrder.filter(g=>byGroup[g] || (g==='Lunch' && tipLunch)).map(group=>!byGroup[group] ? tipLunch : `
       <div class="meal-group"><b>${group}</b><span>${fmtInt(byGroup[group].kcal)} kcal</span>${byGroup[group].items.length>1 ? `<span class="meal-group-macros">${groupMacroLabel(byGroup[group])}</span>` : ''}</div>
@@ -5295,7 +5299,7 @@ async function renderDashboard(){
           </div>
         </div>
       `).join('')}
-    `).join('');
+    `).join('') + dagTotaal;
     listEl.querySelectorAll('.meal-main').forEach(btn=>{
       btn.addEventListener('click', ()=>{
         const open = btn.parentElement.classList.toggle('open');
