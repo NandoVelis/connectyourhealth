@@ -406,6 +406,7 @@
   .vg-kop b{font-size:18px;} .vg-kop small{grid-column:2;}
   .vg-cijfer b{display:block;font-size:22px;line-height:1.2;}
   .vg-meta{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:2px 14px;font-size:var(--t-sm);color:var(--ink-soft);}
+  .mt-legenda{display:flex;gap:16px;margin-top:10px;font-size:var(--t-sm);color:var(--ink-soft);} .mt-legenda i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;}
   .vg-lijst{padding:0 0 12px;}
   .vg-lijst div{display:grid;grid-template-columns:1.2fr 1fr 1fr .6fr;gap:8px;padding:7px 0;border-top:1px solid var(--line);font-size:14px;}
   .vg-lijst div span:first-child{color:var(--ink-soft);} .vg-lijst div span:last-child{text-align:right;}
@@ -1590,6 +1591,12 @@
       <div id="actWeken"></div>
       <div id="actLijst"></div>
       <button type="button" class="btn-secondary" id="actMeer" style="width:100%;margin-top:14px;">Meer tonen</button>
+    </div>
+    <div class="card" id="cardMarathon" hidden>
+      <h3>Marathontempo</h3>
+      <div class="trend-now" id="mtNu"></div>
+      <div class="chart-box"><canvas id="mtChart" role="img" aria-label="Hartslag per blok op marathontempo"></canvas></div>
+      <div id="mtUitleg"></div>
     </div>
     <div class="card" id="cardVerband" hidden>
       <h3>Afstand, tempo en hartslag</h3>
@@ -3251,7 +3258,70 @@ function vbTeken(){
   document.getElementById('vbUitleg').innerHTML = (groepen.length ? `<div class="vg-lijst" style="padding-top:12px">${groepen.map(g=>`<div><span>${naam(g)}</span><span>${mmss(g.tempo*60)}/km</span><span>${Math.round(g.hs)} bpm</span><span>${g.n}x</span></div>`).join('')}</div>` : '<div class="empty">Te weinig runs in deze zone voor een gemiddelde.</div>')
     + `<p class="doel-tekst">Laatste half jaar. Elk punt is een run, de lijn is het gemiddelde per groep vanaf 3 runs. Tik op een punt voor de details.</p>`;
 }
+// ---- Marathontempo: hartslag per blok op 4:05 tot 4:10 ----
+// Een blok is de langste reeks van minstens 3 hele km die samen op 4:05 tot 4:10
+// uitkomt, met elke km tussen 4:00 en 4:15. De hartslag telt vanaf de tweede km:
+// in de eerste loopt hij nog op. Lange en korte blokken apart, want in een lang
+// blok loopt de hartslag vanzelf hoger op.
+const MT = { van:245, tot:250, kmVan:240, kmTot:255, min:3, lang:8 };
+let _mtBlokken = [], _mtTijd = 0, _mtOwner = '', _mtChart = null;
+function mtBlokken(kms){
+  let beste = null;
+  for(let i=0;i<kms.length;i++) for(let j=i, som=0; j<kms.length; j++){
+    const s = Number(kms[j].s);
+    if(!(s>=MT.kmVan && s<=MT.kmTot)) break;
+    som += s;
+    const n = j-i+1, t = Math.round(som/n);
+    if(n>=MT.min && t>=MT.van && t<=MT.tot && (!beste || n>beste.km)) beste = { i, j, km:n, tempo:t };
+  }
+  if(!beste) return [];
+  const hs = kms.slice(beste.i+1, beste.j+1).map(k=>Number(k.hs)).filter(Boolean);
+  const blok = hs.length ? [{ km:beste.km, tempo:beste.tempo, hs:hs.reduce((a,b)=>a+b,0)/hs.length }] : [];
+  return [...mtBlokken(kms.slice(0,beste.i)), ...blok, ...mtBlokken(kms.slice(beste.j+1))];
+}
+async function renderMarathontempo(){
+  const owner = currentOwner(), card = document.getElementById('cardMarathon');
+  if(owner!=='Nando'){ card.hidden = true; return; }
+  if(_mtOwner!==owner || Date.now()-_mtTijd > 5*60000){
+    const { data, error } = await supabaseClient.from('training_kilometers').select('training_date, kms').eq('owner', owner)
+      .gte('training_date', addDaysToDateStr(fmtDate(new Date()), -182)).order('training_date');
+    if(currentOwner()!==owner) return;
+    if(!error){
+      _mtBlokken = (data||[]).flatMap(r=>mtBlokken(r.kms||[]).map(b=>({ ...b, date:r.training_date }))).sort((a,b)=>a.date.localeCompare(b.date));
+      _mtOwner = owner; _mtTijd = Date.now();
+    }
+  }
+  mtTeken();
+}
+function mtTeken(){
+  const card = document.getElementById('cardMarathon'), l = _mtBlokken;
+  card.hidden = !l.length || !window.Chart || currentOwner()!=='Nando';
+  if(card.hidden) return;
+  const mmss = t => formatPaceMinPerKm(t/60).replace('/km',''), isLang = b => b.km>=MT.lang;
+  const dag = d => new Date(d+'T12:00:00').toLocaleDateString('nl-NL',{ day:'numeric', month:'short' });
+  const nu = l[l.length-1], eerder = l.slice(0,-1).filter(b=>isLang(b)===isLang(nu) && b.date<nu.date).slice(-3);
+  let tekst = `<b>${isLang(nu) ? 'Eerste lange blok' : 'Eerste korte blok'}</b>nog niets om mee te vergelijken`;
+  if(eerder.length){
+    const v = Math.round(nu.hs)-Math.round(eerder.reduce((s,b)=>s+b.hs,0)/eerder.length);
+    tekst = `<b${v<=-2 ? ' class="st-ok"' : v>=2 ? ' class="st-let"' : ''}>${v===0 ? 'Gelijk' : `${Math.abs(v)} ${Math.abs(v)===1 ? 'slag' : 'slagen'} ${v<0 ? 'lager' : 'hoger'}`}</b>dan ${eerder.length===1 ? 'je vorige' : `je vorige ${eerder.length}`} ${isLang(nu) ? 'lange' : 'korte'} ${eerder.length===1 ? 'blok' : 'blokken'}`;
+  }
+  document.getElementById('mtNu').innerHTML = `<span class="cijfer" style="white-space:nowrap">${Math.round(nu.hs)}<small>hartslag</small></span><p>${tekst}</p>`;
+  const stijl = getComputedStyle(document.documentElement), kleur = n => stijl.getPropertyValue(n).trim();
+  const opties = lijnOpties(kleur('--ink-soft'), kleur('--line')), x = b => Date.parse(b.date+'T12:00:00Z'), week = 7*864e5;
+  Object.assign(opties.scales.x, { type:'linear', min:Math.min(x(l[0]), x(nu)-3*week)-week/2, max:x(nu)+week/2 });
+  Object.assign(opties.scales.x.ticks, { callback:v=>dag(new Date(v).toISOString().slice(0,10)) });
+  Object.assign(opties.scales.y, { suggestedMin:Math.min(...l.map(b=>b.hs))-3, suggestedMax:Math.max(...l.map(b=>b.hs))+3 });
+  opties.scales.y.ticks.precision = 0;
+  opties.plugins.tooltip = { callbacks:{ title:()=>'', label:c=>{ const b = c.raw.blok; return `${dag(b.date)}: ${b.km} km op ${mmss(b.tempo)}, hartslag ${Math.round(b.hs)}`; } } };
+  const reeks = (label, blokken, k) => ({ type:'line', label, data:blokken.map(b=>({ x:x(b), y:b.hs, blok:b })), borderColor:kleur(k), backgroundColor:kleur(k), borderWidth:3, pointRadius:5, pointHitRadius:12, tension:0, fill:false });
+  if(_mtChart) _mtChart.destroy();
+  _mtChart = new Chart(document.getElementById('mtChart'), { data:{ datasets:[reeks('Lang', l.filter(isLang), '--zone-3'), reeks('Kort', l.filter(b=>!isLang(b)), '--zone-rustig')] }, options:opties });
+  document.getElementById('mtUitleg').innerHTML = `<div class="mt-legenda"><span><i style="background:var(--zone-3)"></i>Vanaf ${MT.lang} km</span><span><i style="background:var(--zone-rustig)"></i>${MT.min} tot ${MT.lang-1} km</span></div>
+    <div class="vg-lijst" style="padding-top:12px">${l.slice(-6).reverse().map(b=>`<div><span>${dag(b.date)}</span><span>${mmss(b.tempo)}/km</span><span>${Math.round(b.hs)} bpm</span><span>${b.km} km</span></div>`).join('')}</div>
+    <p class="doel-tekst">Blokken van minstens ${MT.min} km op 4:05 tot 4:10, laatste half jaar. Zakt je hartslag bij dit tempo, dan word je fitter. De eerste km van elk blok telt niet mee voor de hartslag, omdat hij dan nog oploopt. Warmte, wind en vermoeidheid schelen ook een paar slagen.</p>`;
+}
 function renderTrainingProgressTable(activities, days){
+  renderMarathontempo();
   const runs = (activities||[]).filter(a=>a.type==='hardlopen' && a.km>0 && a.minutes>0).sort((a,b)=>a.date.localeCompare(b.date));
   const vanaf = addDaysToDateStr(fmtDate(new Date()), -days);
   _vbRuns = runs; vbTeken();
@@ -8082,6 +8152,7 @@ document.getElementById('darkModeToggle').addEventListener('click', ()=>{
   const nowDark = !document.documentElement.classList.contains('dark');
   applyDarkMode(nowDark);
   vbTeken();
+  mtTeken();
   saveDarkMode(nowDark);
   if(_trendChartInstance) renderTrendChart();
 });

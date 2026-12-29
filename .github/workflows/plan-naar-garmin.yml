@@ -42,3 +42,14 @@ jobs:
           GARMIN_MFA_CODE: ${{ inputs.mfa_code }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: python3 scripts/plan_naar_garmin.py
+
+      # Tijd en hartslag per km van nieuwe runs, voor de grafiek Marathontempo.
+      - name: Haal kilometers op
+        if: ${{ !cancelled() }}
+        env:
+          GARMIN_OWNER: Nando
+          GARMIN_EMAIL: ${{ secrets.GARMIN_EMAIL_NANDO }}
+          GARMIN_PASSWORD: ${{ secrets.GARMIN_PASSWORD_NANDO }}
+          GARMIN_MFA_CODE: ${{ inputs.mfa_code }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: python3 scripts/garmin_kilometers.py
