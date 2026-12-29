@@ -847,6 +847,7 @@
   .vg-tabel{width:100%;border-collapse:collapse;font-size:14px;}
   .vg-tabel th{padding:0 10px 9px 0;font-size:13px;font-weight:500;text-align:left;color:var(--ink-soft);}
   .vg-tabel td{height:52px;padding:0 10px 0 0;border-top:1px solid var(--line);}
+  .vg-band td{height:42px;} .vg-band th:last-child,.vg-band td:last-child{padding-right:0;text-align:right;}
   .vg-run{cursor:pointer;}
   .vg-run button{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;}
   .vg-run button::before{content:'';flex:none;width:7px;height:7px;margin-left:2px;border:solid var(--ink-soft);border-width:0 2px 2px 0;transform:rotate(-45deg);transition:transform .15s;}
@@ -1688,6 +1689,7 @@
       <div id="trendEmpty" class="empty" style="display:none;">Nog niet genoeg data om een trend te tonen.</div>
     </div>
     <div class="card" id="cardPrognose" hidden></div>
+    <div class="card" id="cardBand" hidden></div>
     <div class="card" id="cardVerband" hidden>
       <h3>Afstand, tempo en hartslag</h3>
       <div class="vb-rij" id="vbKeuze"></div>
@@ -2563,7 +2565,7 @@ async function loadPlannedTrainingForDate(owner, dateStr){
       .eq('training_date', dateStr)
       .maybeSingle();
     if(error) throw error;
-    if(data && data.workout && data.workout.length) data.kms = await laadTempoKms(owner, dateStr);
+    if(data && data.workout && data.workout.length) [data.kms, data.omr] = await Promise.all([laadTempoKms(owner, dateStr), isLoopband(data.description) ? laadOmrekening(owner) : null]);
     return data || null;
   }catch(e){ console.error('Laden geplande training', e); return null; }
 }
@@ -2632,6 +2634,39 @@ function uitvoeringBlok(u){
       </div>
       <p>${d===null ? '' : Math.abs(d)<=3 ? `Op ${op} is dat een normale hartslag voor jou${plek} (${u.normaal}). ` : `Op ${op} is dat ${Math.abs(d)} slagen ${d>0 ? 'hoger' : 'lager'} dan normaal${plek} (${u.normaal}). ${d>0 ? `Dat kan door ${u.lb ? '' : 'wind, '}warmte of vermoeidheid komen. ` : 'Je was fris, of je wordt fitter. '}`}${u.sneller>5 || u.hs>u.max+2 ? 'Houd je volgende rustige training echt rustig.' : ''}</p></div>`;
 }
+// ---- Loopband omrekenen naar buiten: welk tempo loop je buiten bij dezelfde hartslag? ----
+// Twee lijnen door eigen km's (tempo tegen hartslag, vanaf de vierde km), een voor de band en een
+// voor buiten. Tempo en hartslag schommelen allebei, daarom de lijn die beide even zwaar weegt
+// (helling = verhouding van de spreidingen). Werkt zichzelf bij; alleen binnen gelopen tempo's.
+function omrekening(runs){
+  const lijn = lb => {
+    const l = runs.filter(r=>!!r.loopband===lb).flatMap(r=>(r.kms||[]).slice(3)).map(k=>[Number(k.s), Number(k.hs)]).filter(([t,h])=>t>=215 && t<=330 && h>0), n = l.length;
+    if(n<30) return null;
+    const mt = l.reduce((x,k)=>x+k[0],0)/n, mh = l.reduce((x,k)=>x+k[1],0)/n;
+    const vt = l.reduce((x,k)=>x+(k[0]-mt)**2,0), vh = l.reduce((x,k)=>x+(k[1]-mh)**2,0), c = l.reduce((x,k)=>x+(k[0]-mt)*(k[1]-mh),0);
+    if(!(c/Math.sqrt(vt*vh)<-.5)) return null;
+    const a = -Math.sqrt(vh/vt), t = l.map(k=>k[0]).sort((x,y)=>x-y);
+    return { n, hs:tempo=>mh+a*(tempo-mt), tempo:hs=>mt+(hs-mh)/a, van:t[0], tot:t[n-1] };
+  };
+  const aantal = runs.filter(r=>r.loopband && (r.kms||[]).length>3).length, band = lijn(true), buiten = lijn(false);
+  if(aantal<5 || !band || !buiten) return null;
+  const vijf = t => Math.round(t/5)*5;
+  return { aantal, van:band.van, tot:band.tot, hs:t=>Math.round(band.hs(t)), buiten:t=>t<band.van-3 || t>band.tot+3 ? null : vijf(buiten.tempo(band.hs(t))),
+    bijHartslag:h=>{ const t = buiten.tempo(h); return t>=215 && t<=330 ? vijf(t) : null; } };
+}
+let _omr = null;
+async function laadOmrekening(owner){
+  if(_omr && _omr.owner===owner && Date.now()-_omr.tijd<5*60000) return _omr.uit;
+  const { data, error } = await supabaseClient.from('training_kilometers').select('kms, loopband').eq('owner', owner).gte('training_date', addDaysToDateStr(fmtDate(new Date()), -182));
+  if(error){ console.warn('Laden omrekening loopband', error); return null; }
+  _omr = { owner, tijd:Date.now(), uit:omrekening(data||[]) };
+  return _omr.uit;
+}
+// Voor een geplande loopbandtraining: tempo uit het blok, anders uit de omschrijving ("Loopband op 5:00").
+function bandTip(plan, tempo){
+  const m = /\bop (\d):([0-5]\d)\b/.exec(plan.description||''), t = Number(tempo) || (m ? m[1]*60+Number(m[2]) : 0), buiten = plan.omr && t && plan.omr.buiten(t);
+  return buiten ? `<p>${planTempo(t)} op de band (${(3600/t).toFixed(1).replace('.',',')} km/u) is voor jou ongeveer ${planTempo(buiten)} buiten, bij een hartslag rond ${plan.omr.hs(t)}.</p>` : '';
+}
 async function laadUitvoering(owner, dateStr, runHs){
   const plan = await loadPlannedTrainingForDate(owner, dateStr);
   if(!plan || !plan.workout || !plan.workout.length) return '';
@@ -2687,7 +2722,8 @@ function geplandBlok(plan, kcal){
           ${g ? `<div><b>${HART}${g.max}</b><span>maximaal</span></div>` : ''}
         </div>
         ${blokken.length>1 ? `<ul class="gepland-blokken">${metGrens.map(x=>`<li><span>${escapeHtml(blokTekst(x.b))}</span><span>${x.b.soort==='rustig' ? RUSTIG_TEMPO+' ' : ''}${x.g ? HART+x.g.max : ''}</span></li>`).join('')}</ul>` : ''}
-        ${g ? `<p>${g.normaal ? `Op ${planTempo(kern.b.tempo)} zat je de laatste 8 weken meestal rond ${g.normaal}. ` : ''}Kom je ${blokken.length>1 ? 'in een blok boven je grens' : `boven ${g.max}`}, loop dan 5 tot 10 seconden per km rustiger.</p>` : ''}
+        ${g ? `<p>${g.normaal ? `Op ${planTempo(kern.b.tempo)} zat je de laatste 8 weken meestal rond ${g.normaal}. ` : ''}Kom je ${blokken.length>1 ? 'in een blok boven je grens' : `boven ${g.max}`}, ${isLoopband(plan.description) ? 'zet de band dan iets langzamer' : 'loop dan 5 tot 10 seconden per km rustiger'}.</p>` : ''}
+        ${bandTip(plan, kern && kern.b.tempo)}
         ${weg}
       </div>`;
 }
@@ -3923,7 +3959,8 @@ async function renderVoortgang(ververs){
     if(nieuw && nieuw.owner===owner) _vg = nieuw;
     else if(!_vg || _vg.owner!==owner){ document.getElementById('vgKpi').innerHTML = '<div class="empty">Laden is niet gelukt. Ververs de pagina om het opnieuw te proberen.</div>'; return; }
   }
-  vgKpi(); vgWeek(); vgMt(); vgTijden(); vgRuns();
+  _vg.omr = omrekening(_vg.kms);
+  vgKpi(); vgWeek(); vgMt(); vgTijden(); vgRuns(); vgBand();
 }
 function vgKpi(){
   const p = _vgPeriode, nu = fmtDate(new Date()), a = addDaysToDateStr(nu, 1-p), b = addDaysToDateStr(nu, 1-2*p);
@@ -4018,8 +4055,21 @@ function vgTijden(){
     return `<div class="vg-tijd"><span><b>${escapeHtml(j.naam)}</b><small>Record ${escapeHtml(j.nu)}${j.datum ? ', '+new Date(j.datum+'T12:00').toLocaleDateString('nl-NL',{ month:'short', year:'numeric' }) : ''}</small><small>VDOT ${v(a)}, doel ${v(d)}</small></span><span><b>${escapeHtml(j.doel)}</b><small>${a>d ? `nog ${planTempo(a-d)}` : 'gehaald'}</small></span></div>`;
   }).join('')}`;
 }
+function vgBand(){
+  const el = document.getElementById('cardBand'), o = _vg.omr, rijen = !o ? [] : [230,240,250,260,270,280,290,300,310].map(t=>({ t, b:o.buiten(t) })).filter(x=>x.b);
+  el.hidden = rijen.length<2;
+  if(el.hidden) return;
+  el.innerHTML = `<h3>Loopband en buiten</h3><p class="vg-sub">Bij dezelfde hartslag, op basis van ${o.aantal} loopbandruns</p>
+    <table class="vg-tabel vg-band"><thead><tr><th>Op de band</th><th>Km/u</th><th>Hartslag</th><th>Buiten ongeveer</th></tr></thead><tbody>${rijen.map(x=>`<tr><td><b>${planTempo(x.t)}</b></td><td>${(3600/x.t).toFixed(1).replace('.',',')}</td><td>${o.hs(x.t)}</td><td><b>${planTempo(x.b)}</b></td></tr>`).join('')}</tbody></table>
+    <p class="doel-tekst">Een schatting uit je eigen km's van het laatste half jaar, die met elke run beter wordt. Loopt de band langzamer dan het scherm aangeeft, dan zit dat hierin verwerkt. Op een andere band kan het dus anders zijn.</p>`;
+}
 // Eén zin over een run: tegenover het plan als dat er is, anders het marathontempoblok of de zones.
 function vgInzicht(a, kms){
+  const zin = vgOordeel(a, kms), hs = Number(a.avg_heartrate);
+  const buiten = zin && hs && _vg.omr && isLoopband(a.activity_name) ? _vg.omr.bijHartslag(hs) : null;
+  return zin + (buiten ? ` Met deze hartslag loop je buiten ongeveer ${planTempo(buiten)} per km.` : '');
+}
+function vgOordeel(a, kms){
   const t = vgSom(a.zones), hs = Math.round(Number(a.avg_heartrate)||0), hard = t ? (a.zones[2]+a.zones[3]+a.zones[4])/t : null, nando = _vg.owner==='Nando';
   if(a.activity_type!=='hardlopen') return '';
   const plan = _vg.plan.find(p=>p.training_date===a.training_date), dag = _vg.act.filter(x=>x.activity_type==='hardlopen' && x.training_date===a.training_date), lb = isLoopband(a.activity_name);
@@ -4034,7 +4084,7 @@ function vgInzicht(a, kms){
     }
   }
   const b = kms && mtBlokken(kms.map((k,nr)=>({ ...k, nr }))).sort((x,y)=>y.km-x.km)[0];
-  if(b) return `Blok van ${b.km} km op ${planTempo(b.tempo)} met hartslag ${Math.round(b.gemeten)}. Omgerekend naar ${planTempo(MT.doel)} is dat ${Math.round(b.hs)}.${lb ? ' Op de loopband is dat altijd lager dan buiten.' : ''}`;
+  if(b) return `Blok van ${b.km} km op ${planTempo(b.tempo)} met hartslag ${Math.round(b.gemeten)}. Omgerekend naar ${planTempo(MT.doel)} is dat ${Math.round(b.hs)}.`;
   if(hard==null) return hs ? `Gemiddelde hartslag ${hs}.` : 'Geen hartslag gemeten.';
   if(hard<.1) return nando ? (hs<=124 ? `Echt rustig: hartslag ${hs}, je Z1-grens is 124.` : `Rustig gelopen, maar met hartslag ${hs} zat je ${hs-124} ${hs===125 ? 'slag' : 'slagen'} boven Z1.`) : `Rustig gelopen: ${Math.round((1-hard)*100)}% van de tijd in Z1 en Z2.`;
   return `${Math.round(hard*100)}% van de tijd in Z3 of hoger, gemiddelde hartslag ${hs}.`;
