@@ -4869,7 +4869,8 @@ async function renderDashboard(){
   }
   const targetKcal = burned || null;
   if(targetKcal && targetProtein!=null && targetFat!=null){
-    targetCarbs = Math.max(0, Math.round((targetKcal - targetProtein*4 - targetFat*9)/4));
+    targetCarbs = koolhydraatDoel(weightEntry.kg, targetKcal, trainingZwaarte(await loadPlannedTrainingForDate(owner, addDaysToDateStr(dateStr, 1))));
+    if(fmtDate(state.currentDate)!==dateStr) return;
   }
   renderDagcheck(owner, dateStr, totals, !!(weightEntry && weightEntry.kg), stepsWeightKg, targetKcal);
   renderKoolhydratenPlan(owner, dateStr, totals, stepsWeightKg, training, targetCarbs);
@@ -7187,6 +7188,12 @@ function trainingZwaarte(t){
   if(dubbel && km>=18) return { naam:'een dubbele trainingsdag', gram:6, km, gels:0 };
   return null;
 }
+// Het koolhydraatdoel van de dag, op een plek zodat Doelen, Macro's en "Eten na je training" hetzelfde
+// getal tonen: wat je verbrandt min eiwit en vet, en meer als er morgen een zware training staat.
+function koolhydraatDoel(kg, verbrand, morgen){
+  if(!kg || !verbrand) return null;
+  return Math.max(0, Math.round(Math.max((verbrand-Math.round(kg*1.8)*4-Math.round(kg)*9)/4, morgen ? kg*morgen.gram : 0)));
+}
 // ---- Eten na je training: wat er de rest van de dag nog in moet, in porties ----
 // Koolhydraten vullen de energie die nog over is; eiwit alleen zolang het dagdoel
 // niet gehaald is. Zo wordt een tekort niet met nog meer eiwit gedicht.
@@ -7277,22 +7284,27 @@ async function renderRestVanDeDag(owner, dateStr, { getraind, totals, kg, verbra
   const volgende = new Date(dateStr+'T12:00'); volgende.setDate(volgende.getDate()+1);
   const morgen = trainingZwaarte(await loadPlannedTrainingForDate(owner, fmtDate(volgende)));
   if(fmtDate(state.currentDate)!==dateStr) return true;
-  const doelEiwit = Math.round(kg*1.8), doelKoolh = Math.max((verbrand-doelEiwit*4-Math.round(kg)*9)/4, morgen ? kg*morgen.gram : 0);
+  const doelEiwit = Math.round(kg*1.8), doelKoolh = koolhydraatDoel(kg, verbrand, morgen);
   const kcal = Math.round(verbrand-(totals.kcal||0)), eiwit = doelEiwit-Math.round(totals.protein||0);
   const nu = new Date(), stand = { uur:nu.getHours()+nu.getMinutes()/60, gelogd, kcal, koolh:doelKoolh-(totals.carbs||0), eiwit };
   const r = getraind ? restVanDeDag({ ...stand, herstel:true }) : etenRondTraining({ ...stand, kg, zwaar:trainingZwaarte(straks), ontbijtKoolh });
-  const nogKoolh = getraind ? r.nogKoolh : Math.max(0, Math.round(Math.min(stand.koolh, kcal/4.3)));
+  // Groot: wat je nog mist tot je doel, net als bij Doelen en Macro's. Past dat niet meer in je kcal, dan staat dat erbij.
+  const nogKoolh = Math.max(0, doelKoolh-Math.round(totals.carbs||0)), past = Math.max(0, Math.round(Math.min(nogKoolh, kcal/4.3)));
   const let_ = [];
+  if(nogKoolh>=20 && nogKoolh-past>=10){
+    const vet = Math.round(totals.fat||0), doelVet = Math.round(kg);
+    let_.push(`Je mist nog ${nogKoolh} g koolhydraten, maar ${past>=5 ? `binnen je ${fmtInt(kcal)} kcal past ongeveer ${past} g` : 'je kcal voor vandaag zijn op'}.${vet-doelVet>=10 ? ` Dat komt vooral doordat er meer vet in je eten zat: ${vet} g, je doel is ${doelVet} g.` : ''}${morgen ? '' : ' Eet niet extra om het gat te dichten.'}`);
+  }
   if(gelogd.has('Diner') && nu.getHours()<17) let_.push('Je diner is al ingevuld en telt mee.');
-  if(eiwit<=0) let_.push(`Eiwit is genoeg voor vandaag${eiwit<=-15 ? `, zelfs ${-eiwit} g boven je doel` : ''}. Geen extra vlees, eieren of kwark: haal de rest uit koolhydraten.`);
+  if(eiwit<=0) let_.push(`Eiwit is genoeg voor vandaag${eiwit<=-15 ? `, zelfs ${-eiwit} g boven je doel` : ''}. Geen extra vlees, eieren of kwark${r.momenten.length ? ': haal de rest uit koolhydraten' : ''}.`);
   else if(r.momenten.length) let_.push(`Houd het bij ${eiwit} g eiwit. Meer eiwit gaat ten koste van de koolhydraten die je benen nodig hebben.`);
   if(r.morgen>=60) let_.push(`Dit is te veel om vandaag nog in te halen. Neem morgen bij het ontbijt ongeveer ${Math.min(100, r.morgen)} g koolhydraten extra.`);
-  if(morgen) let_.push(`Morgen heb je ${morgen.naam} van ${fmtMacro(morgen.km,1)} km, dus sla de koolhydraten niet over.`);
+  if(morgen) let_.push(`Morgen heb je ${morgen.naam} van ${fmtMacro(morgen.km,1)} km, dus ${nogKoolh>=20 && nogKoolh-past>=10 ? 'wat extra fruit boven je kcal is vanavond prima' : 'sla de koolhydraten niet over'}.`);
   el.innerHTML = `<h3>${getraind ? 'Eten na je training' : 'Eten rond je training'}</h3>
     ${getraind ? '' : `<p class="rest-sub">Alvast voor vandaag: ${escapeHtml(straks.description)}</p>`}
     ${r.momenten.length ? `<div class="rest-cijfers"><div><b>${nogKoolh} g</b><span>koolh. nog</span></div><div><b>${eiwit>0 ? eiwit+' g' : 'Genoeg'}</b><span>${eiwit>0 ? 'eiwit nog' : 'eiwit'}</span></div><div><b>${fmtInt(Math.max(0,kcal))}</b><span>kcal nog</span></div></div>
     ${r.momenten.map(m=>`<div class="rest-moment"><b>${m.kop || REST_NAAM[m.moment]}<span>${[m.gram>=5 ? `${Math.round(m.gram)} g koolh.` : '', m.eiwit>=5 ? `${Math.round(m.eiwit)} g eiwit` : ''].filter(Boolean).join(' · ')}</span></b>${escapeHtml(m.delen.join(', '))}</div>`).join('')}`
-    : `<p class="rest-sub">Je hebt genoeg gegeten voor vandaag. Je hoeft niets meer aan te vullen.</p>`}
+    : `<p class="rest-sub">${nogKoolh>=20 ? 'Je hebt genoeg kcal gegeten voor vandaag.' : 'Je hebt genoeg gegeten voor vandaag. Je hoeft niets meer aan te vullen.'}</p>`}
     ${let_.length ? `<div class="rest-let">${escapeHtml(let_.join(' '))}</div>` : ''}`;
   el.hidden = false;
   return r.momenten;
@@ -7320,8 +7332,8 @@ async function renderKoolhydratenPlan(owner, dateStr, totals, kg, training, dagD
     delen.push(`<b>Vandaag ${vandaag.naam}: ${kmTekst(vandaag)}</b><ul><li>Eet 2 tot 3 uur vooraf ongeveer ${Math.round(kg*1.5/5)*5} g koolhydraten.</li>${gelRegel(vandaag)}<li>Eet binnen 1 uur na je training ongeveer ${Math.round(kg/5)*5} g koolhydraten en 25 g eiwit.</li></ul>`);
   }
   if(morgen){
-    const doel = Math.round(kg*morgen.gram/10)*10, nog = Math.round(doel-(totals.carbs||0));
-    delen.push(`<b>Morgen ${morgen.naam}: ${kmTekst(morgen)}</b><ul>${doel>(dagDoel||0) ? `<li>Vandaag ${doel} g koolhydraten, ${nog>0 ? `nog ${nog} g` : 'dat heb je gehaald'}.</li>` : ''}<li>Morgen 2 tot 3 uur vooraf ongeveer ${Math.round(kg*1.5/5)*5} g.</li>${gelRegel(morgen)}</ul>`);
+    const doel = Math.round(kg*morgen.gram), nog = doel-Math.round(totals.carbs||0);
+    delen.push(`<b>Morgen ${morgen.naam}: ${kmTekst(morgen)}</b><ul>${doel>=(dagDoel||0) ? `<li>Vandaag ${doel} g koolhydraten, ${nog>0 ? `nog ${nog} g` : 'dat heb je gehaald'}.</li>` : ''}<li>Morgen 2 tot 3 uur vooraf ongeveer ${Math.round(kg*1.5/5)*5} g.</li>${gelRegel(morgen)}</ul>`);
   }
   el.innerHTML = delen.join('');
   el.hidden = !delen.length;
@@ -7603,7 +7615,7 @@ async function renderDagcheck(owner, dateStr, totals, gewogen, kg, verbrand){
   const eiwit = Math.round(totals.protein||0), loopt = dateStr===vandaag;
   // Zelfde doel als bij Eten: wat je verbrandt min eiwit en vet, en meer als er morgen een zware training staat.
   const koolh = Math.round(totals.carbs||0), morgen = trainingZwaarte(volgende);
-  const koolhDoel = kg && verbrand ? Math.round(Math.max((verbrand-Math.round(kg*1.8)*4-Math.round(kg)*9)/4, morgen ? kg*morgen.gram : 0)/10)*10 : null;
+  const koolhDoel = koolhydraatDoel(kg, verbrand, morgen);
   let koolhStand;
   if(!koolhDoel) koolhStand = [null, `${koolh} g`];
   else if(koolh>=koolhDoel) koolhStand = [true, `${koolh} g`];
