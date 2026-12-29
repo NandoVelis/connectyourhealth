@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Overig — ConnectYourHealth</title>
+<title>Fantasy ESPN</title>
 <link rel="manifest" href="/manifest-overig.json">
 <link rel="icon" href="/icon-overig-192.png" type="image/png">
 <link rel="apple-touch-icon" href="/icon-overig-192.png">
@@ -12,7 +12,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Overig">
+<meta name="apple-mobile-web-app-title" content="Fantasy ESPN">
 <style>
   :root{
     --navy:#000725;
@@ -203,7 +203,7 @@
 <!-- ======================= LOGIN GATE ======================= -->
 <div id="gate" class="gate" hidden>
   <div class="brand" style="margin-bottom:20px">CONNECT<span>YOU</span></div>
-  <h2>Overig</h2>
+  <h2>Fantasy ESPN</h2>
   <p>Deze pagina is privé. Log in met je e-mailadres en wachtwoord.</p>
   <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
     <input type="email" id="emailInput" placeholder="jij@connectyou.nl" autocomplete="email"
@@ -229,7 +229,7 @@
 <div id="app" class="wrap" hidden>
   <header class="top">
     <div class="brand">CONNECT<span>YOU</span></div>
-    <h1>Overig</h1>
+    <h1>Fantasy ESPN</h1>
     <div class="spacer"></div>
     <div class="who" id="who"></div>
     <button class="ghost" id="syncNowBtn">&#8635; Sync nu</button>
@@ -524,12 +524,12 @@
    ========================================================================= */
 const SUPABASE_URL  = 'https://mhvduufxeqyxgkkvwimx.supabase.co';
 const SUPABASE_KEY  = 'sb_publishable_Oy2NNm-yMP358eH3NPHl1A_d24-72WS';
-const ALLOWED       = ['nandovelis@gmail.com', 'duncanvelis@ziggo.nl', 'nandovelis@connectyou.nl'];   // wie deze pagina mag zien
+const ALLOWED       = ['nandovelis@gmail.com', 'nandovelis@connectyou.nl'];   // wie deze pagina mag zien
 // Elk toegestaan e-mailadres heeft zijn eigen ESPN Fantasy team-ID -- "Mijn
 // team" en de transfersuggesties tonen na het inloggen het team dat bij dat
 // adres hoort i.p.v. altijd hetzelfde team. connectyou.nl is Nando's eigen
 // login voor het hoofddashboard en deelt daarom hetzelfde team als gmail.
-const EMAIL_TO_ENTRY = { 'nandovelis@gmail.com': 28264, 'duncanvelis@ziggo.nl': 2640, 'nandovelis@connectyou.nl': 28264 };
+const EMAIL_TO_ENTRY = { 'nandovelis@gmail.com': 28264, 'nandovelis@connectyou.nl': 28264 };
 const POS           = {1:'Keeper',2:'Verdediger',3:'Middenvelder',4:'Spits'};
 const POS_SHORT     = {1:'KEE',2:'VER',3:'MID',4:'SPI'};
 // Publieke VAPID-sleutel voor pushmeldingen -- veilig om in de frontend te
@@ -552,16 +552,12 @@ const dt = s => s ? new Date(s).toLocaleString('nl-NL',{day:'2-digit',month:'sho
    ========================================================================= */
 async function boot(){
   const { data:{ session } } = await sb.auth.getSession();
-  const devMode = new URLSearchParams(location.search).has('dev');
-
-  if (devMode) return start('devmodus (geen login)');
-
   if (!session) return showGate();
 
   const email = (session.user.email || '').toLowerCase();
   if (!ALLOWED.includes(email)){
-    await sb.auth.signOut();
-    return showGate('Dit account (' + email + ') heeft geen toegang tot deze pagina.');
+    // Niet uitloggen: de sessie wordt gedeeld met de gezondheidsapp.
+    return location.replace('/');
   }
   start(email);
 }

@@ -820,7 +820,7 @@
       <button type="button" class="desk" data-tab="recepten" data-zoals="receptenTabBtn" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11"/></svg>Recepten</button>
       <button type="button" class="desk" data-tab="luisteren" data-zoals="luisterenTabBtn" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v6H5a1 1 0 0 1-1-1zM20 14h-3v6h2a1 1 0 0 0 1-1z"/></svg>Luisteren</button>
       <button type="button" class="desk" data-tab="prestaties"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3 20a6 6 0 0 1 12 0M16 5a3.5 3.5 0 0 1 0 6.5M18 14.5a6 6 0 0 1 3 5.5"/></svg>Team</button>
-      <a href="/overig" class="desk" data-zoals="overigNavLink" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg>Overig</a>
+      <a href="/overig" class="desk" data-zoals="overigNavLink" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg>Fantasy ESPN</a>
       <div class="desk nav-ruimte"></div>
       <button type="button" class="desk" data-klik="darkModeToggle"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 10z"/></svg><span>Weergave</span></button>
       <button type="button" class="desk" data-klik="gateLogoutBtn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h9"/></svg><span>Uitloggen</span></button>
@@ -1611,7 +1611,7 @@
       <button type="button" class="menu-item" data-tab="recepten" id="receptenTabBtn" style="display:none;">Recepten <svg class="ic" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
       <button type="button" class="menu-item" data-tab="luisteren" id="luisterenTabBtn" style="display:none;"><span>Luisteren<small>Samenvatting en advies per podcast of video</small></span><svg class="ic" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
       <button type="button" class="menu-item" data-tab="prestaties"><span>Team<small>Prestaties, teambord en je eigen naam</small></span><svg class="ic" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
-      <a href="/overig" class="menu-item" id="overigNavLink" style="display:none;">Overig <svg class="ic" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></a>
+      <a href="/overig" class="menu-item" id="overigNavLink" style="display:none;">Fantasy ESPN <svg class="ic" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></a>
     </div>
     <div class="menu-label">App</div>
     <div class="card menu">
@@ -2015,14 +2015,14 @@ function currentOwner(){
     return localStorage.getItem('infood-team-name') || null;
   }catch(e){ return null; }
 }
-// De "Overig"-navlink (ESPN Fantasy-prijstracker, /overig.html) is nu echt
+// De navlink "Fantasy ESPN" (/overig.html) is nu echt
 // aan inloggen gekoppeld i.p.v. aan de vrij-invulbare teamnaam: /overig.html
 // logt in via Supabase (zelfde Supabase-project, dus zelfde browser-sessie
 // op hetzelfde domein) en staat alleen de e-mailadressen in
 // OVERIG_ALLOWED_EMAILS toe. Hier checken we diezelfde sessie -- geen
 // geldige, toegestane sessie betekent geen zichtbare link, ook al staat de
 // teamnaam op "Nando".
-const OVERIG_ALLOWED_EMAILS = ['nandovelis@gmail.com', 'duncanvelis@ziggo.nl', 'nandovelis@connectyou.nl'];
+const OVERIG_ALLOWED_EMAILS = ['nandovelis@gmail.com', 'nandovelis@connectyou.nl'];
 async function updateOverigLinkVisibility(){
   const link = document.getElementById('overigNavLink');
   if(!link) return;

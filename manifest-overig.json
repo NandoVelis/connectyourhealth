@@ -1,6 +1,6 @@
 {
-  "name": "Overig",
-  "short_name": "Overig",
+  "name": "Fantasy ESPN",
+  "short_name": "Fantasy ESPN",
   "description": "ESPN Fantasy prijstracker",
   "start_url": "/overig",
   "scope": "/overig",
