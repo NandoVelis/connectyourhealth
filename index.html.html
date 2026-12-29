@@ -651,6 +651,14 @@
   .macro-track{height:5px;}
   .macro-fill{background:var(--ink);}
 
+  .gepland{padding-bottom:16px;}
+  .gepland-kop{display:flex;justify-content:space-between;align-items:baseline;gap:4px 12px;flex-wrap:wrap;margin-bottom:12px;}
+  .gepland .triple{margin-bottom:14px;}
+  .gepland p{margin:0;font-size:var(--t-sm);line-height:1.5;color:var(--ink-soft);}
+  .gepland .row-x{padding-bottom:0;}
+  .gepland-blokken{list-style:none;margin:0 0 12px;padding:0;font-size:14px;}
+  .gepland-blokken li{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid var(--line);}
+  .gepland-blokken li span:last-child{white-space:nowrap;color:var(--ink-soft);}
   .triple{display:grid;grid-template-columns:1.25fr 1fr 1fr;align-items:end;gap:8px;margin-bottom:18px;}
   .triple .cijfer{display:block;font-size:40px;}
   .triple > div:first-child .cijfer{font-size:66px;}
@@ -2415,13 +2423,64 @@ async function loadPlannedTrainingForDate(owner, dateStr){
   try{
     const { data, error } = await supabaseClient
       .from('planned_trainings')
-      .select('id, description, estimated_distance_km')
+      .select('id, description, estimated_distance_km, workout')
       .eq('owner', owner)
       .eq('training_date', dateStr)
       .maybeSingle();
     if(error) throw error;
+    if(data && data.workout && data.workout.length) data.kms = await laadTempoKms(owner, dateStr);
     return data || null;
   }catch(e){ console.error('Laden geplande training', e); return null; }
+}
+// Eigen km's van de laatste 8 weken met tempo en hartslag. De eerste 3 km van een run
+// tellen niet mee: dan is de hartslag nog aan het oplopen.
+async function laadTempoKms(owner, dateStr){
+  const { data, error } = await supabaseClient.from('training_kilometers').select('kms')
+    .eq('owner', owner).gte('training_date', addDaysToDateStr(dateStr, -56)).lt('training_date', dateStr);
+  if(error){ console.warn('Laden km-tijden', error); return []; }
+  return (data||[]).flatMap(x=>(x.kms||[]).slice(3)).filter(k=>Number(k.s) && Number(k.hs));
+}
+// Hartslag om onder te blijven. Rustig: de grens die ook op het horloge staat. Op tempo: waar
+// 9 van je 10 eerdere km's op dat tempo onder bleven, en nooit boven de zone van dat soort training.
+function hartslagGrens(b, kms){
+  if(b.soort==='rustig') return { max:b.hs || 141 };
+  if(b.soort==='versnelling' || b.soort==='interval' || !b.tempo) return null;
+  const zone = b.soort==='drempel' || Number(b.tempo)<240 ? 177 : 161;
+  const hs = (kms||[]).filter(k=>Math.abs(Number(k.s)-Number(b.tempo))<=5).map(k=>Number(k.hs)).sort((x,y)=>x-y);
+  if(hs.length<5) return { max:zone };
+  const op = d => hs[Math.round((hs.length-1)*d)];
+  return { max:Math.min(zone, Math.round(op(.9))), normaal:Math.round(op(.5)), n:hs.length };
+}
+// Geplande training van vandaag: afstand, duur, hartslaggrens en bij meer blokken elk blok apart.
+function geplandBlok(plan, kcal){
+  const kmTxt = plan.estimated_distance_km ? `, ongeveer ${String(plan.estimated_distance_km).replace('.',',')} km` : '';
+  const weg = `<button class="row-x" onclick="dismissPlannedTraining('${plan.id}')">Weghalen</button>`;
+  const blokken = (plan.workout||[]).flatMap(l=>l.blokken);
+  if(!blokken.length) return `
+      <div class="stat-row act-row">
+        <span class="stat-label">${escapeHtml(plan.description)}
+          <span class="meal-meta">Gepland${kmTxt}</span>
+          ${weg}
+        </span>
+        <span class="stat-val">~${kcal} kcal</span>
+      </div>`;
+  const RUSTIG = 300, sec = b => b.km*(b.keer||1)*(b.tempo || (b.soort==='versnelling' ? 220 : RUSTIG)) + (b.pauze||0)*((b.keer||1)-1)*RUSTIG;
+  const min = Math.round(blokken.reduce((t,b)=>t+sec(b),0)/60);
+  const metGrens = blokken.map(b=>({ b, g:hartslagGrens(b, plan.kms) }));
+  const kern = metGrens.filter(x=>x.g && x.b.soort!=='rustig').sort((x,y)=>y.g.max-x.g.max)[0] || metGrens.find(x=>x.g);
+  const g = kern && kern.g;
+  return `
+      <div class="gepland">
+        <div class="gepland-kop"><b>${escapeHtml(plan.description)}</b><span class="meal-meta">Gepland, ~${kcal} kcal</span></div>
+        <div class="triple">
+          <div><span class="cijfer">${planKmTekst(planKm(plan.workout))}</span><span>km</span></div>
+          <div><span class="cijfer">${Math.floor(min/60)}:${String(min%60).padStart(2,'0')}</span><span>uur, ongeveer</span></div>
+          <div><span class="cijfer">${g ? g.max : '\u2014'}</span><span>max. hartslag</span></div>
+        </div>
+        ${blokken.length>1 ? `<ul class="gepland-blokken">${metGrens.map(x=>`<li><span>${escapeHtml(blokTekst(x.b))}</span><span>${x.g ? 'max. '+x.g.max : ''}</span></li>`).join('')}</ul>` : ''}
+        ${g ? `<p>${g.normaal ? `Op ${planTempo(kern.b.tempo)} zat je de laatste 8 weken meestal rond ${g.normaal}. ` : ''}Kom je ${blokken.length>1 ? 'in een blok boven je grens' : `boven ${g.max}`}, loop dan 5 tot 10 seconden per km rustiger.</p>` : ''}
+        ${weg}
+      </div>`;
 }
 // "x"-knop bij een voorgestelde training (auto-aangevuld of handmatig) om 'm
 // voor die dag weg te halen -- bv. als je 'm toch niet gaat lopen en de
@@ -4478,14 +4537,7 @@ async function renderDashboard(){
         ${inhoud}
       </details>`;
   if(!hasRealActivity && !training && burnedIsEstimate){
-    const plannedRow = plannedTraining ? `
-      <div class="stat-row act-row">
-        <span class="stat-label">${escapeHtml(plannedTraining.description)}
-          <span class="meal-meta">Gepland${plannedTraining.estimated_distance_km ? `, ongeveer ${String(plannedTraining.estimated_distance_km).replace('.',',')} km` : ''}</span>
-          <button class="row-x" onclick="dismissPlannedTraining('${plannedTraining.id}')">Weghalen</button>
-        </span>
-        <span class="stat-val">~${plannedActivityKcal} kcal</span>
-      </div>` : '';
+    const plannedRow = plannedTraining ? geplandBlok(plannedTraining, plannedActivityKcal) : '';
     detailEl.innerHTML = (plannedRow || '<div class="empty" style="padding-bottom:12px;">Nog geen training vandaag.</div>') + verbruikBlok('~'+fmtInt(burned ?? estimatedRestKcal), `
       <div class="stat-row">
         <span class="stat-label">${burnedFromGarminBackup ? 'Garmin dagtotaal' : 'Rustverbruik (schatting)'}</span>
@@ -4504,14 +4556,7 @@ async function renderDashboard(){
   } else if(!training){
     detailEl.innerHTML = '<div class="empty">Nog niet opgehaald voor deze dag.</div>';
   } else {
-    const plannedRow = (!hasRealActivity && plannedTraining) ? `
-          <div class="stat-row act-row">
-        <span class="stat-label">${escapeHtml(plannedTraining.description)}
-          <span class="meal-meta">Gepland${plannedTraining.estimated_distance_km ? `, ongeveer ${String(plannedTraining.estimated_distance_km).replace('.',',')} km` : ''}</span>
-          <button class="row-x" onclick="dismissPlannedTraining('${plannedTraining.id}')">Weghalen</button>
-        </span>
-            <span class="stat-val">~${plannedActivityKcal} kcal</span>
-          </div>` : (hasRealActivity && plannedTraining && plannedRemainingKm>0) ? `
+    const plannedRow = (!hasRealActivity && plannedTraining) ? geplandBlok(plannedTraining, plannedActivityKcal) : (hasRealActivity && plannedTraining && plannedRemainingKm>0) ? `
           <div class="stat-row act-row">
             <span class="stat-label">${escapeHtml(plannedTraining.description)}<span class="meal-meta">Nog gepland, ongeveer ${String(plannedRemainingKm).replace('.',',')} km</span></span>
             <span class="stat-val">~${plannedActivityKcal} kcal</span>
