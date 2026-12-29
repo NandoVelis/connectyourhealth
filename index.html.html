@@ -3170,29 +3170,30 @@ function vgGemiddeld(runs){
 function vgTrend(runs){
   if(runs.length<4) return null;
   const mid = Math.floor(runs.length/2), a = vgGemiddeld(runs.slice(0,mid)), b = vgGemiddeld(runs.slice(mid));
-  return { sec: Math.round((a.tempo-b.tempo)*60), hs: Math.round(b.hs)-Math.round(a.hs) };
+  return { sec: Math.round((a.tempo-b.tempo)*60), hs: Math.round(b.hs)-Math.round(a.hs), a, b };
 }
 function vgTeken(){
   const el = document.getElementById('trainingProgressTable');
   const metHs = _vgRuns.filter(r=>r.avgHeartrate>0), zonder = _vgRuns.length-metHs.length;
   const inVak = metHs.filter(r=>_vgVak==='lang' ? r.km>=20 : r.km<20);
+  const kort = t => formatPaceMinPerKm(t).replace('/km','');
   const knop = (id,naam) => `<button type="button" data-vg="${id}" class="${_vgVak===id ? 'active' : ''}" aria-pressed="${_vgVak===id}">${naam}</button>`;
   const rijen = VG_ZONES.map(([code,grens,,kleur],i)=>{
     const runs = inVak.filter(r=>vgZone(r.avgHeartrate)===i);
     if(!runs.length) return '';
     const g = vgGemiddeld(runs), t = vgTrend(runs);
     const trend = !t ? '<span>te weinig runs voor een trend</span>'
-      : `<span class="${t.sec>=3 && t.hs<=2 ? 'st-ok' : t.sec<=-3 && t.hs>=-2 ? 'st-let' : ''}">${Math.abs(t.sec)<3 ? 'tempo gelijk' : `${Math.abs(t.sec)} s/km ${t.sec>0 ? 'sneller' : 'trager'}`}</span><span>${t.hs ? `hartslag ${Math.abs(t.hs)} ${t.hs>0 ? 'hoger' : 'lager'}` : 'hartslag gelijk'}</span>`;
+      : `<span class="${t.sec>=3 && t.hs<=2 ? 'st-ok' : t.sec<=-3 && t.hs>=-2 ? 'st-let' : ''}">tempo ${kort(t.a.tempo)} \u2192 ${kort(t.b.tempo)}</span><span>hartslag ${Math.round(t.a.hs)} \u2192 ${Math.round(t.b.hs)}</span>`;
     return `<details class="vg-rij" data-keep="vg-${_vgVak}-${i}"><summary>
         <span class="vg-kop"><i style="background:var(--zone-${kleur});${i===0 ? 'opacity:.6;' : ''}"></i><b>${code}</b><small>${grens}</small></span>
-        <span class="vg-cijfer"><b>${formatPaceMinPerKm(g.tempo).replace('/km','')}</b><small>per km</small></span>
+        <span class="vg-cijfer"><b>${kort(g.tempo)}</b><small>per km</small></span>
         <span class="vg-cijfer"><b>${Math.round(g.hs)}</b><small>hartslag</small></span>
         <span class="vg-meta"><span>${runs.length} ${runs.length===1 ? 'run' : 'runs'}, ${fmtInt(Math.round(g.km))} km</span>${trend}</span>
       </summary><div class="vg-lijst">${[...runs].reverse().map(r=>`<div><span>${new Date(r.date+'T12:00:00').toLocaleDateString('nl-NL',{day:'numeric',month:'short'})}</span><span>${fmtMacro(r.km,1)} km</span><span>${formatPaceMinPerKm(r.minutes/r.km)}</span><span>${Math.round(r.avgHeartrate)}</span></div>`).join('')}</div></details>`;
   }).join('');
   el.innerHTML = `<div class="doel-keuze vg-keuze" role="group" aria-label="Afstand">${knop('kort','Onder 20 km')}${knop('lang','20 km en langer')}</div>`
     + (rijen || '<div class="empty">Geen runs met hartslag in deze groep.</div>')
-    + `<p class="doel-tekst">Laatste ${_vgDagen} dagen, op gemiddelde hartslag van de hele run. Een training met blokken telt dus inclusief in- en uitlopen. Tik op een zone voor de losse runs.${zonder ? ` ${zonder} ${zonder===1 ? 'run' : 'runs'} zonder hartslag ${zonder===1 ? 'telt' : 'tellen'} niet mee.` : ''}</p>`;
+    + `<p class="doel-tekst">Laatste ${_vgDagen} dagen, op gemiddelde hartslag van de hele run. Een training met blokken telt dus inclusief in- en uitlopen. De pijl gaat van de eerste helft van je runs in die zone naar de laatste helft. Tik op een zone voor de losse runs.${zonder ? ` ${zonder} ${zonder===1 ? 'run' : 'runs'} zonder hartslag ${zonder===1 ? 'telt' : 'tellen'} niet mee.` : ''}</p>`;
   el.querySelectorAll('[data-vg]').forEach(k=>k.addEventListener('click', ()=>{ _vgVak = k.dataset.vg; vgTeken(); el.querySelector(`[data-vg="${_vgVak}"]`).focus(); }));
 }
 function renderTrainingProgressTable(activities, days){
