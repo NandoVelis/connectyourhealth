@@ -758,7 +758,13 @@
     .triple .cijfer{font-size:32px;}
     .triple > div:first-child .cijfer{font-size:54px;}
     #vitalsDetail .stat-val{font-size:32px;}
-    .race-next .cijfer{font-size:44px;flex-basis:70px;}
+    /* Aftellen: twee gelijke helften, getallen in een vaste kolom zodat de strepen onder elkaar staan. */
+    .race-next{grid-auto-rows:1fr;gap:0;padding-top:0;padding-bottom:0;}
+    .race-rij{padding:20px 0;}
+    .race-rij + .race-rij{border-top:1px solid var(--line);}
+    .race-next .cijfer{font-size:54px;flex-basis:98px;}
+    #cardVoeding{display:flex;flex-direction:column;}
+    #cardVoeding .hero-stats{margin-top:auto;padding-top:18px;}
     .week-goal,.rcp-macro,.chip:not(.active){background:var(--paper);}
     .table-scroll th:first-child,.table-scroll td:first-child{background:var(--card);}
 
@@ -6218,6 +6224,16 @@ function deelBlokkenIn(){
   (DESK3.matches ? KOLOMMEN_BREED : DESK.matches ? KOLOMMEN_TWEE : KOLOMMEN_BASIS).forEach((ids, i)=>dash.children[i].append(...ids.map(id=>document.getElementById(id))));
   if(etenBreed) document.querySelector('.eten-l').append(document.getElementById('cardMaaltijden'));
 }
+// Bovenste rij even hoog, zodat de blokken eronder op dezelfde lijn beginnen.
+const BOVENRIJ = ['cardVoeding','cardTraining','raceNext'].map(id=>document.getElementById(id));
+function lijnBovenrijUit(){
+  BOVENRIJ.forEach(e=>{ e.style.minHeight = ''; });
+  const rij = DESK.matches ? BOVENRIJ.filter(e=>e.offsetHeight && e===[...e.parentElement.children].find(x=>x.offsetHeight)) : [];
+  const hoog = Math.max(0, ...rij.map(e=>e.offsetHeight));
+  if(rij.length>1) rij.forEach(e=>{ e.style.minHeight = hoog+'px'; });
+}
+const bovenrijKijker = new ResizeObserver(()=>requestAnimationFrame(lijnBovenrijUit));
+BOVENRIJ.forEach(e=>bovenrijKijker.observe(e));
 DESK.addEventListener('change', deelBlokkenIn);
 DESK3.addEventListener('change', deelBlokkenIn);
 document.querySelectorAll('.mainnav [data-zoals]').forEach(b=>{
@@ -6990,7 +7006,7 @@ async function renderStappen(owner, dateStr){
   const stappen = !rijen.length ? '' : `<div class="stappen"><div><b>${dag ? fmtInt(dag.steps_total) : '\u2013'}</b><span>stappen ${vandaag ? 'vandaag' : 'deze dag'}</span></div>
     <div><b>${fmtInt(som(rijen.filter(r=>r.metric_date>=maandag)))}</b><span>deze week</span></div>
     <div><b>${vorig.length ? fmtInt(Math.round(som(vorig)/vorig.length)) : '\u2013'}</b><span>per dag vorige week</span></div></div>`;
-  const hardlopen = !lopen.length ? '' : `<div class="stappen"${rijen.length ? ' style="margin-top:10px;"' : ''}><div><b>${km(kmVan(lopen.filter(r=>r.training_date===dateStr)))}</b><span>km hardlopen ${vandaag ? 'vandaag' : 'deze dag'}</span></div>
+  const hardlopen = !lopen.length ? '' : `<div class="stappen"${rijen.length ? ' style="margin-top:10px;"' : ''}><div><b>${km(kmVan(lopen.filter(r=>r.training_date===dateStr)))}</b><span>km ${vandaag ? 'vandaag' : 'deze dag'}</span></div>
     <div><b>${km(kmVan(lopen.filter(r=>r.training_date>=maandag)))}</b><span>km deze week</span></div>
     <div><b>${km(kmVan(lopen.filter(r=>r.training_date<maandag)))}</b><span>km vorige week</span></div></div>`;
   el.innerHTML = stappen + hardlopen;
