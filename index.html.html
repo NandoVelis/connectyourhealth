@@ -2042,6 +2042,7 @@ const RECEPTEN_ALLOWED_EMAILS = ['nandovelis@gmail.com','nandovelis@connectyou.n
 let receptenCache = null;
 const receptenState = { q:'', tijd:'', apparaat:new Set(), soort:new Set(), sort:'naam' };
 
+let _nandoInlog = false;
 async function updateReceptenTabVisibility(){
   const btn = document.getElementById('receptenTabBtn');
   if(!btn) return;
@@ -2051,6 +2052,7 @@ async function updateReceptenTabVisibility(){
     const email = ((session && session.user && session.user.email) || '').toLowerCase();
     allowed = RECEPTEN_ALLOWED_EMAILS.includes(email);
   }catch(e){ allowed = false; }
+  _nandoInlog = allowed;
   btn.style.display = allowed ? '' : 'none';
   document.getElementById('luisterenTabBtn').style.display = allowed ? '' : 'none';
   if(!allowed && (state.tab === 'recepten' || state.tab === 'luisteren')) showTab('dashboard');
@@ -6096,6 +6098,8 @@ const TABS = {
   luisteren:    { titel:'Luisteren',  groep:'meer', terug:true, open:()=>openLuisteren() }
 };
 function showTab(tab, fromHistory){
+  // Recepten en Luisteren zijn alleen van Nando, ook via de terugknop.
+  if((tab==='recepten' || tab==='luisteren') && !_nandoInlog) tab = 'dashboard';
   const def = TABS[tab];
   if(!def) return;
   const changed = state.tab !== tab;
