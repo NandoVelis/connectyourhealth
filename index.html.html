@@ -6246,15 +6246,15 @@ function showTab(tab, fromHistory){
 // ---- Browserversie: blokken over de kolommen verdelen en het zijmenu gelijk houden ----
 const DESK = matchMedia('(min-width:1100px)'), DESK3 = matchMedia('(min-width:1360px)');
 const KOLOMMEN_BASIS = [...document.querySelectorAll('.dash-col')].map(k=>[...k.children].map(e=>e.id));
-// Links voeding, midden training, rechts doelen, agenda en herstel.
+// Links voeding, midden training en agenda, rechts aftellen, doelen en herstel.
 const KOLOMMEN_BREED = [
   ['cardVoeding','cardRest','cardMacros','cardMaaltijden','cardAdvies'],
-  ['cardTraining','raceNext','cardWeek','trainingPaceZonesCard','raceGoalsCard'],
-  ['cardDagcheck','trainingAgendaCard','cardHerstel']
+  ['cardTraining','trainingAgendaCard','cardWeek','trainingPaceZonesCard','raceGoalsCard'],
+  ['raceNext','cardDagcheck','cardHerstel']
 ];
 const KOLOMMEN_TWEE = [
   ['cardVoeding','cardRest','cardMacros','cardMaaltijden','cardAdvies','cardHerstel'],
-  ['cardTraining','raceNext','cardDagcheck','trainingAgendaCard','cardWeek','raceGoalsCard','trainingPaceZonesCard']
+  ['cardTraining','trainingAgendaCard','raceNext','cardDagcheck','cardWeek','raceGoalsCard','trainingPaceZonesCard']
 ];
 let _indeling = '';
 function deelBlokkenIn(){
@@ -6267,7 +6267,7 @@ function deelBlokkenIn(){
   if(etenBreed) document.querySelector('.eten-l').append(document.getElementById('cardMaaltijden'));
 }
 // Bovenste rij even hoog, zodat de blokken eronder op dezelfde lijn beginnen.
-const BOVENRIJ = ['cardVoeding','cardTraining'].map(id=>document.getElementById(id));
+const BOVENRIJ = ['cardVoeding','cardTraining','raceNext'].map(id=>document.getElementById(id));
 function lijnBovenrijUit(){
   BOVENRIJ.forEach(e=>{ e.style.minHeight = ''; });
   const rij = DESK.matches ? BOVENRIJ.filter(e=>e.offsetHeight && e===[...e.parentElement.children].find(x=>x.offsetHeight)) : [];
