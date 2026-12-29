@@ -4,6 +4,7 @@ create table if not exists public.training_kilometers (
   activity_id text not null,
   training_date date not null,
   kms jsonb not null,
+  loopband boolean not null default false, -- nooit met buitenruns vergelijken
   created_at timestamptz not null default now(),
   primary key (owner, activity_id)
 );

@@ -89,14 +89,15 @@ def main():
     gelukt = mislukt = 0
     for r in runs[:PER_KEER]:
         try:
+            loopband = "loopband" in (r["activity_name"] or "").lower()
             details = client.get_activity_details(r["id"], maxchart=4000, maxpoly=0)
             try:
-                kms = per_kilometer(details, float(r["km"]), "loopband" in (r["activity_name"] or "").lower())
+                kms = per_kilometer(details, float(r["km"]), loopband)
             except (ValueError, KeyError):
                 kms = []  # onbruikbaar en dat blijft zo: niet elke keer opnieuw inloggen en proberen
             resp = requests.post(f"{SUPABASE_URL}/rest/v1/training_kilometers", timeout=20,
                                  headers={**supabase_headers(), "Prefer": "resolution=merge-duplicates"},
-                                 json={"owner": owner, "activity_id": r["id"], "training_date": r["training_date"], "kms": kms})
+                                 json={"owner": owner, "activity_id": r["id"], "training_date": r["training_date"], "kms": kms, "loopband": loopband})
             resp.raise_for_status()
             gelukt += 1
         except Exception as e:
