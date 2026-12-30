@@ -516,6 +516,12 @@
   .rcp-body h4{margin:16px 0 6px;font-size:var(--t-sm);font-weight:700;color:var(--accent-ink);}
   .rcp-text{white-space:pre-wrap;font-size:14px;line-height:1.55;}
   .lst-bieb h3{margin-bottom:12px;}
+  .lst-groep{display:flex;gap:4px;padding:4px;margin-bottom:18px;border-radius:999px;background:var(--pine-soft);}
+  .lst-groep button{flex:1;min-height:44px;border:0;border-radius:999px;background:none;color:var(--ink);font:inherit;font-size:var(--t-sm);font-weight:700;cursor:pointer;}
+  .lst-groep [aria-pressed=true]{background:var(--ink);color:var(--paper);}
+  .lst-uitleg{margin:0 0 8px;font-size:var(--t-sm);color:var(--ink-soft);}
+  .lst-zelfde{list-style:none;padding:0!important;} .lst-zelfde li{display:flex;align-items:center;gap:12px;} .lst-zelfde .lst-speel{flex:none;}
+  .lst-blok > .lst-kop{border-top:0;margin-top:14px;font-size:var(--t-lg);} .lst-blok > .lst-kop + *{border-top:0;}
   .lst-shows{display:flex;gap:12px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:4px 16px;}
   .lst-shows::-webkit-scrollbar,.lst-chips::-webkit-scrollbar{display:none;}
   .lst-shows button{flex:none;width:88px;display:flex;flex-direction:column;gap:8px;padding:0;border:0;background:none;color:inherit;font:inherit;font-size:var(--t-xs);text-align:left;cursor:pointer;}
@@ -523,7 +529,7 @@
   @media(max-width:819px){.lst-maker{display:none;}}
   .lst-hoes{position:relative;flex:none;width:88px;height:88px;border-radius:8px;overflow:hidden;display:grid;place-items:center;background:var(--pine-soft);color:var(--ink);font-size:var(--t-lg);font-weight:700;}
   .lst-hoes img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}
-  .lst-shows [aria-pressed=true] .lst-hoes{outline:3px solid var(--accent);outline-offset:1px;}
+  .lst-shows [aria-pressed=true] .lst-hoes{outline:3px solid var(--cta);outline-offset:1px;}
   .lst-shows [aria-pressed=true] b{color:var(--accent-ink);}
   .lst-chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -16px 4px;padding:4px 16px;}
   .lst-chips button{flex:none;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--ink);font:inherit;font-size:var(--t-sm);font-weight:600;cursor:pointer;}
@@ -558,7 +564,7 @@
   .lst-icoon{width:44px;height:44px;display:grid;place-items:center;border:0;background:none;color:var(--ink-soft);cursor:pointer;padding:0;}
   .lst-icoon svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
   .lst-icoon:hover{color:var(--ink);} .lst-icoon.aan{color:var(--accent-ink);}
-  .lst-speel{width:44px;height:44px;margin-left:auto;display:grid;place-items:center;border-radius:50%;background:var(--ink);color:var(--paper);}
+  .lst-speel{width:44px;height:44px;border:0;padding:0;cursor:pointer;margin-left:auto;display:grid;place-items:center;border-radius:50%;background:var(--ink);color:var(--paper);}
   .lst-speel svg{width:24px;height:24px;fill:currentColor;}
   .lst-gekozen{display:inline-flex;align-items:center;gap:8px;min-height:36px;margin:8px 0;padding:0 16px 0 12px;border:0;border-radius:999px;background:var(--ink);color:var(--paper);font-size:var(--t-sm);cursor:pointer;}
   .lst-gekozen span:first-child{font-size:20px;line-height:1;}
@@ -1957,6 +1963,7 @@
   <section id="tab-luisteren" style="display:none;">
     <div class="lst-pagina">
       <div class="card lst-bieb">
+        <div class="lst-groep" role="group" aria-label="Soort podcast"><button type="button" data-lst-groep="hardlopen">Hardlopen</button><button type="button" data-lst-groep="overig">Overig</button></div>
         <h3>Bibliotheek</h3>
         <div class="lst-shows" id="lstShows" role="group" aria-label="Filter op podcast"></div>
         <details class="lst-yt"><summary>YouTube-video toevoegen</summary>
@@ -5409,9 +5416,9 @@ function lstKaart(r){
     + '<span class="lst-regel"><b>' + escapeHtml(r.title) + '</b><span class="lst-show">' + escapeHtml(r.show || '') + '</span>'
     + (tekst ? '<span class="lst-tekst">' + escapeHtml(tekst) + '</span>' : '')
     + '<span class="lst-wanneer">' + [advies, escapeHtml(meta)].filter(Boolean).join(' \u2022 ') + '</span></span></summary><div class="lst-meer">'
-    + (r.summary ? '' : '<p>' + soort + '.</p>')
+    + (r.summary || lstOverig(r.show) ? '' : '<p>' + soort + '.</p>')
     + (voorJou ? '<h5>Toepassen</h5><ul>' + voorJou + '</ul>' : '')
-    + (r.summary ? '<h5>Samenvatting</h5><p>' + escapeHtml(r.summary) + '</p>' + (punten ? '<h5>Belangrijkste uitkomsten</h5><ul>' + punten + '</ul>' : '') + (parts ? '<h5>De moeite waard om te luisteren</h5><ul>' + parts + '</ul>' : '') : '')
+    + (r.summary ? '<h5>Samenvatting</h5><p>' + escapeHtml(r.summary) + '</p>' + (punten ? '<h5>Belangrijkste uitkomsten</h5><ul>' + punten + '</ul>' : '') + (parts ? '<h5>De moeite waard om te luisteren</h5><ul>' + parts + '</ul>' : '') + (lstOndRegels(r.onderzoeken || []) ? '<h5>Genoemde onderzoeken</h5><ul>' + lstOndRegels(r.onderzoeken || []) + '</ul>' : '') : '')
     + '</div></details><div class="lst-bal">'
     + (r.done_at ? icoon('Zet terug bij te luisteren', 'data-lst-klaar="' + r.id + '" data-aan=""', '<circle cx="12" cy="12" r="10"/><path d="M7.5 12.5l3 3 6-6.5"/>', ' aan')
       : icoon('Markeer als beluisterd', 'data-lst-klaar="' + r.id + '" data-aan="1"', '<circle cx="12" cy="12" r="10"/><path d="M7.5 12.5l3 3 6-6.5"/>'))
@@ -5478,13 +5485,13 @@ document.getElementById('speler').addEventListener('click', e => {
   else if(wat==='dicht'){ lstAudio.pause(); lstAudio.removeAttribute('src'); _lstSpeelt = null; document.getElementById('speler').hidden = true; document.documentElement.classList.remove('speelt'); lstSpelerKnoppen(); }
 });
 // Bibliotheek: links (telefoon: bovenaan) de podcasts, daarnaast een lijst per soort. Beide filteren.
-const LST_SOORTEN = [['luisteren','Te luisteren'],['toepassen','Toepassen'],['onderzoeken','Onderzoeken'],['samenvattingen','Samenvattingen'],['beluisterd','Beluisterd']];
-let _lstRijen = [], _lstShows = [], _lstOverzicht = null, _lstSoort = 'luisteren', _lstShow = null;
-function lstInSoort(r, soort){
-  return soort==='beluisterd' ? !!r.done_at : soort==='samenvattingen' ? !!r.summary : soort==='onderzoeken' ? (r.onderzoeken || []).length>0 : !lstKlaar(r);
-}
+const LST_SOORTEN = [['overzicht','Overzicht'],['luisteren','Te luisteren'],['klaar','Klaar']];
+let _lstRijen = [], _lstShows = [], _lstOverzicht = null, _lstSoort = 'overzicht', _lstShow = null, _lstGroep = 'hardlopen';
+// Overig: podcasts die niet over hardlopen gaan. Daarvan is alleen de beschrijving uit de feed bekend.
+const lstOverig = naam => _lstShows.some(x => x.name===naam && x.soort==='overig');
+const lstVanGroep = () => _lstRijen.filter(r => lstOverig(r.show)===(_lstGroep==='overig'));
 function lstLeeg(){
-  return '<div class="empty">' + ({ luisteren:'Niets meer te beluisteren', toepassen:'Nog geen overeenkomsten tussen je podcasts', onderzoeken:'Nog geen onderzoeken gevonden', samenvattingen:'Nog geen samenvattingen', beluisterd:'Nog niets beluisterd' })[_lstSoort] + (_lstShow ? ' bij ' + escapeHtml(_lstShow) : '') + '.</div>';
+  return '<div class="empty">' + ({ overzicht:_lstGroep==='overig' ? 'Nog geen afleveringen om te vergelijken' : 'Nog geen samenvattingen', luisteren:'Niets meer te beluisteren', klaar:'Nog niets afgerond' })[_lstSoort] + (_lstShow ? ' bij ' + escapeHtml(_lstShow) : '') + '.</div>';
 }
 function lstHoes(naam, url){
   let bron = ''; try{ bron = lstHttps(url); }catch(e){}
@@ -5493,11 +5500,13 @@ function lstHoes(naam, url){
 }
 // Alle gevolgde podcasts, ook zonder nieuwe aflevering, plus kanalen van losse video's.
 function lstTekenShows(){
-  const shows = new Map(_lstShows.map(x => [x.name, { naam:x.name, maker:x.maker, hoes:x.image_url, n:0 }]));
-  _lstRijen.forEach(r => { if(!r.show) return; if(!shows.has(r.show)) shows.set(r.show, { naam:r.show, n:0 }); if(!lstKlaar(r)) shows.get(r.show).n++; });
+  const shows = new Map(_lstShows.filter(x => (x.soort==='overig')===(_lstGroep==='overig')).map(x => [x.name, { naam:x.name, maker:x.maker, hoes:x.image_url, n:0 }]));
+  lstVanGroep().forEach(r => { if(!r.show) return; if(!shows.has(r.show)) shows.set(r.show, { naam:r.show, n:0 }); if(!lstKlaar(r)) shows.get(r.show).n++; });
   if(_lstShow && !shows.has(_lstShow)) _lstShow = null;
   const knop = (naam, tekst, hoes, n, maker) => '<button type="button" data-lst-show="' + escapeHtml(naam) + '" aria-pressed="' + ((_lstShow || '')===naam) + '">' + hoes + '<span class="lst-regel"><b>' + escapeHtml(tekst) + '</b><span class="lst-meta">' + (maker ? '<span class="lst-maker">' + escapeHtml(maker) + (n ? ' \u2022 ' : '') + '</span>' : '') + (n ? n + ' nieuw' : '') + '</span></span></button>';
-  document.getElementById('lstShows').innerHTML = knop('', 'Alles', '<span class="lst-hoes lst-hoes-alles" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M4 5v14M9 5v14M14 5l6 14"/></svg></span>', _lstRijen.filter(r => !lstKlaar(r)).length)
+  document.querySelectorAll('[data-lst-groep]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lstGroep===_lstGroep));
+  document.getElementById('lstForm').closest('.lst-yt').hidden = _lstGroep==='overig';
+  document.getElementById('lstShows').innerHTML = knop('', 'Alles', '<span class="lst-hoes lst-hoes-alles" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M4 5v14M9 5v14M14 5l6 14"/></svg></span>', lstVanGroep().filter(r => !lstKlaar(r)).length)
     + [...shows.values()].sort((a, b) => b.n-a.n || a.naam.localeCompare(b.naam)).map(x => knop(x.naam, x.naam, lstHoes(x.naam, x.hoes), x.n, x.maker)).join('');
 }
 // Wat meerdere afleveringen hetzelfde zeggen, met wat je ermee kunt. Gemaakt door /api/luister-advies.
@@ -5505,18 +5514,29 @@ function lstThemas(){
   const per = new Map(_lstRijen.map(r => [r.id, r]));
   return ((_lstOverzicht && _lstOverzicht.themas) || []).map(t => ({ ...t, van:(t.bronnen || []).map(b => per.get(b)).filter(Boolean) }))
     .filter(t => t.van.length >= 2 && (!_lstShow || t.van.some(r => r.show===_lstShow))).map(t => {
+      const ond = lstOndRegels(t.van.flatMap(r => r.onderzoeken || []).filter(o => (t.onderzoeken || []).includes(o.doi || o.link)));
       const shows = new Set(t.van.map(r => r.show)).size, sleutel = 't:' + t.titel;
       return '<details class="lst-item lst-vouw" data-lst="' + escapeHtml(sleutel) + '"' + (_lstOpen.has(sleutel) ? ' open' : '') + '><summary><span class="lst-regel"><b>' + escapeHtml(t.titel) + '</b><span class="lst-meta">' + t.van.length + ' afleveringen' + (shows > 1 ? ' van ' + shows + ' podcasts' : '') + (t.eens ? ' zijn het eens' : ', deels verdeeld') + '</span></span></summary><div class="lst-meer">'
-        + '<p class="lst-doe">' + escapeHtml(t.toepassen) + '</p><p>' + escapeHtml(t.uitleg) + '</p><p class="lst-meta">' + (t.onderzoek ? 'Hier wordt ook onderzoek bij genoemd.' : 'Dit is ervaring of mening, geen onderzoek.') + '</p>'
-        + '<ul>' + t.van.map(r => '<li><b>' + escapeHtml(r.show) + '</b>: ' + escapeHtml(r.title) + '</li>').join('') + '</ul></div></details>';
+        + '<p class="lst-doe">' + escapeHtml(t.toepassen) + '</p><p>' + escapeHtml(t.uitleg) + '</p>'
+        + (ond ? '<h5>Onderzoek</h5><ul>' + ond + '</ul>' : '<p class="lst-meta">' + (t.onderzoek ? 'Hier wordt ook onderzoek bij genoemd, maar daar is geen zekere link bij gevonden.' : 'Dit is ervaring of mening, geen onderzoek.') + '</p>')
+        + '<h5>Afleveringen</h5><ul>' + t.van.map(r => '<li><b>' + escapeHtml(r.show) + '</b>: ' + escapeHtml(r.title) + '</li>').join('') + '</ul></div></details>';
     }).join('');
+}
+// Link naar het onderzoek zelf: doi, of een met de hand gevonden pagina. Leeg als de bron niet zeker is.
+function lstOndLink(o){
+  if(/^10\.\d{4,9}\/\S+$/.test(o.doi || '')) return 'https://doi.org/' + encodeURIComponent(o.doi).replace(/%2F/g, '/');
+  try{ return lstHttps(o.link); }catch(e){ return ''; }
+}
+function lstOndRegels(lijst){
+  const per = new Map(lijst.filter(lstOndLink).map(o => [o.doi || o.link, o]));
+  return [...per.values()].map(o => '<li><a target="_blank" rel="noopener" href="' + escapeHtml(lstOndLink(o)) + '">' + escapeHtml(o.titel) + '</a>' + ([o.auteurs, o.jaar].filter(Boolean).length ? ' <span class="lst-meta">' + escapeHtml([o.auteurs, o.jaar].filter(Boolean).join(', ')) + '</span>' : '') + '</li>').join('');
 }
 // Genoemde onderzoeken. Zelfde onderzoek in meer afleveringen staat er een keer in.
 function lstOnderzoeken(rijen){
   const per = new Map();
-  rijen.forEach(r => (r.onderzoeken || []).forEach(o => { const k = o.doi || r.id + o.wat; if(!per.has(k)) per.set(k, { ...o, in:[] }); per.get(k).in.push({ r, wat:o.wat }); }));
-  return [...per.values()].sort((a, b) => !!b.doi-!!a.doi || b.in.length-a.in.length).map(o => {
-    const doi = /^10\.\d{4,9}\/\S+$/.test(o.doi || '') ? 'https://doi.org/' + encodeURIComponent(o.doi).replace(/%2F/g, '/') : '';
+  rijen.forEach(r => (r.onderzoeken || []).forEach(o => { const k = o.doi || o.link || r.id + o.wat; if(!per.has(k)) per.set(k, { ...o, in:[] }); per.get(k).in.push({ r, wat:o.wat }); }));
+  return [...per.values()].sort((a, b) => !!lstOndLink(b)-!!lstOndLink(a) || b.in.length-a.in.length).map(o => {
+    const doi = lstOndLink(o);
     const bron = [o.auteurs, o.jaar, o.tijdschrift].filter(Boolean).join(' · ');
     return '<div class="lst-item lst-ond"><b>' + escapeHtml(doi ? o.titel : o.in[0].wat) + '</b><span class="lst-meta">' + escapeHtml(doi ? bron : 'Niet met zekerheid gevonden') + '</span>'
       + (doi ? o.in.map(x => '<p>' + escapeHtml(x.wat) + '</p>').join('') : '')
@@ -5528,24 +5548,52 @@ function lstTeken(){
   lstTekenShows();
   document.getElementById('lstChips').innerHTML = LST_SOORTEN.map(([k, naam]) => '<button type="button" data-lst-soort="' + k + '" aria-pressed="' + (k===_lstSoort) + '">' + naam + '</button>').join('');
   const el = document.getElementById('lstLijst'), meerOpen = !!el.querySelector('.lst-klaar[open]');
-  const moment = r => new Date((_lstSoort==='beluisterd' && r.done_at) || r.published_at || r.created_at || 0);
-  const rijen = _lstRijen.filter(r => (!_lstShow || r.show===_lstShow) && lstInSoort(r, _lstSoort)).sort((a, b) => moment(b)-moment(a));
+  const overig = _lstGroep==='overig', moment = r => new Date((_lstSoort==='klaar' && r.done_at) || r.published_at || r.created_at || 0);
+  const alle = lstVanGroep().filter(r => !_lstShow || r.show===_lstShow).sort((a, b) => moment(b)-moment(a)), open = alle.filter(r => !lstKlaar(r));
   const met = l => { const eerst = l.slice(0, 8), rest = l.slice(8); return eerst.map(lstKaart).join('') + (rest.length ? '<details class="lst-klaar"' + (meerOpen ? ' open' : '') + '><summary>Nog ' + rest.length + ' tonen</summary>' + rest.map(lstKaart).join('') + '</details>' : ''); };
+  const blok = (titel, inhoud, uitleg) => inhoud ? '<section class="lst-blok"><h4 class="lst-kop">' + titel + '</h4>' + (uitleg ? '<p class="lst-uitleg">' + uitleg + '</p>' : '') + inhoud + '</section>' : '';
   let uit;
-  if(_lstSoort==='toepassen') uit = lstThemas();
-  else if(_lstSoort==='onderzoeken') uit = lstOnderzoeken(rijen);
-  else if(_lstSoort==='luisteren'){
-    // Eerst wat het luisteren waard is, daarna wat nog samengevat moet worden.
-    const nieuw = rijen.filter(r => !r.summary);
-    uit = rijen.filter(r => r.summary).map(lstKaart).join('') + (nieuw.length ? '<h4 class="lst-kop">Nog te analyseren (' + nieuw.length + ')</h4>' + met(nieuw) : '');
-  } else uit = met(rijen);
+  if(_lstSoort==='overzicht' && overig){
+    const { html, ids } = lstZelfde(open);
+    uit = blok('Gaat over hetzelfde', html, 'Luister er één en je hebt de kern. Vergeleken op de beschrijving, niet op de hele aflevering.') + blok('Staat op zichzelf', met(open.filter(r => !ids.has(r.id))));
+  } else if(_lstSoort==='overzicht'){
+    // Hoogstens drie tips: eerst wat helemaal de moeite waard is, dan waar een deel van telt.
+    const tips = ['luisteren', 'deels'].flatMap(a => open.filter(r => r.summary && r.advice===a)).slice(0, 3), ond = lstOnderzoeken(alle);
+    uit = blok('Luister deze eerst', tips.map(lstKaart).join('')) + blok('Dit kun je toepassen', lstThemas())
+      + (ond ? '<details class="lst-klaar"' + (meerOpen ? ' open' : '') + '><summary>Alle genoemde onderzoeken</summary>' + ond + '</details>' : '');
+  } else if(_lstSoort==='luisteren'){
+    const nieuw = open.filter(r => !r.summary);
+    uit = overig ? met(open) : open.filter(r => r.summary).map(lstKaart).join('') + (nieuw.length ? '<h4 class="lst-kop">Nog te analyseren (' + nieuw.length + ')</h4>' + met(nieuw) : '');
+  } else {
+    uit = blok('Beluisterd', met(alle.filter(r => r.done_at))) + blok('Samenvatting is genoeg', alle.filter(r => lstKlaar(r) && !r.done_at).map(lstKaart).join(''));
+  }
   // Zoals bij Spotify: het gekozen filter met een kruisje om het weg te halen.
-  el.innerHTML = '<h3 class="lst-titel">' + ({ luisteren:'Nieuwste afleveringen', toepassen:'Wat je kunt toepassen', onderzoeken:'Genoemde onderzoeken', samenvattingen:'Samenvattingen', beluisterd:'Beluisterd' })[_lstSoort] + '</h3>' + (_lstShow ? '<button type="button" class="lst-gekozen" data-lst-show=""><span aria-hidden="true">\u00d7</span><b>' + escapeHtml(_lstShow) + '</b><span class="sr-only">filter weghalen</span></button>' : '') + (uit || lstLeeg());
+  el.innerHTML = (_lstSoort==='luisteren' ? '<h3 class="lst-titel">Nieuwste afleveringen</h3>' : '') + (_lstShow ? '<button type="button" class="lst-gekozen" data-lst-show=""><span aria-hidden="true">\u00d7</span><b>' + escapeHtml(_lstShow) + '</b><span class="sr-only">filter weghalen</span></button>' : '') + (uit || lstLeeg());
+}
+// Afleveringen over hetzelfde onderwerp, met de ene die het meest vertelt. Gemaakt door /api/luister-advies.
+function lstZelfde(open){
+  const per = new Map(lstVanGroep().filter(r => !r.done_at).map(r => [r.id, r])), zicht = new Set(open.map(r => r.id)), ids = new Set();
+  const html = ((_lstOverzicht && _lstOverzicht.overlap && _lstOverzicht.overlap.groepen) || []).map(g => {
+    const van = (g.bronnen || []).map(b => per.get(b)).filter(Boolean), tip = van.find(r => r.id===g.luister);
+    if(van.length < 2 || !tip || !van.some(r => zicht.has(r.id))) return '';
+    van.forEach(r => ids.add(r.id));
+    const rest = van.filter(r => r!==tip), sleutel = 'z:' + g.onderwerp;
+    const speel = r => lstSpeelKnop(r);
+    return '<details class="lst-item lst-vouw" data-lst="' + escapeHtml(sleutel) + '"' + (_lstOpen.has(sleutel) ? ' open' : '') + '><summary><span class="lst-regel"><b>' + escapeHtml(g.onderwerp) + '</b><span class="lst-meta">' + van.length + ' afleveringen, luister ' + escapeHtml(tip.show) + '</span></span></summary><div class="lst-meer"><p>' + escapeHtml(g.uitleg) + '</p>'
+      + '<h5>Luister deze</h5><ul class="lst-zelfde"><li><span class="lst-regel"><b>' + escapeHtml(tip.title) + '</b><span class="lst-meta">' + escapeHtml([tip.show, lstDuur(tip.duration_seconds)].filter(Boolean).join(' \u2022 ')) + '</span></span>' + speel(tip) + '</li></ul><p>' + escapeHtml(g.waarom) + '</p>'
+      + '<h5>Kun je overslaan</h5><ul class="lst-zelfde">' + rest.map(r => '<li><span class="lst-regel"><span>' + escapeHtml(r.title) + '</span><span class="lst-meta">' + escapeHtml([r.show, lstDuur(r.duration_seconds)].filter(Boolean).join(' \u2022 ')) + '</span></span>' + speel(r) + '</li>').join('') + '</ul>'
+      + '<div class="lst-acties"><button type="button" class="btn-secondary" data-lst-rest="' + rest.map(r => r.id).join(',') + '">Zet deze ' + (rest.length===1 ? '' : rest.length + ' ') + 'bij Klaar</button></div></div></details>';
+  }).join('');
+  return { html, ids };
+}
+function lstSpeelKnop(r){
+  const aan = _lstSpeelt===r.id && !lstAudio.paused;
+  return r.audio_url ? '<button type="button" class="lst-speel" data-lst-speel="' + r.id + '" aria-label="' + (aan ? 'Pauzeer' : 'Luister') + '">' + lstSpeelIcoon(aan) + '</button>' : '';
 }
 async function laadOverzicht(){
   const [o, w] = await Promise.all([
-    supabaseClient.from('podcast_overzicht').select('themas,bronnen').maybeSingle(),
-    supabaseClient.from('podcast_shows').select('name,maker,image_url').eq('active', true)
+    supabaseClient.from('podcast_overzicht').select('themas,bronnen,overlap').maybeSingle(),
+    supabaseClient.from('podcast_shows').select('name,maker,image_url,soort').eq('active', true)
   ]);
   if(o.error) console.warn('Laden overzicht', o.error); else _lstOverzicht = o.data;
   if(w.error) console.warn('Laden podcasts', w.error); else _lstShows = w.data || [];
@@ -5564,7 +5612,7 @@ async function lstVatSamen(body){
   _lstBezig = true;
   const status = document.getElementById('lstStatus'), knop = document.getElementById('lstBtn');
   knop.disabled = true;
-  status.textContent = body.overzicht ? 'Overeenkomsten zoeken in je podcasts\u2026' : body.onderzoek ? 'Genoemde onderzoeken opzoeken\u2026' : 'Bezig met samenvatten. Dat kan een paar minuten duren\u2026';
+  status.textContent = body.overzicht || body.overlap ? 'Overeenkomsten zoeken in je podcasts\u2026' : body.onderzoek ? 'Genoemde onderzoeken opzoeken\u2026' : 'Bezig met samenvatten. Dat kan een paar minuten duren\u2026';
   try{
     const { data:{ session } } = await supabaseClient.auth.getSession();
     const res = await fetchWithTimeout('/api/luister-advies', {
@@ -5575,7 +5623,7 @@ async function lstVatSamen(body){
     const uit = await res.json().catch(() => ({}));
     if(!res.ok) throw new Error(typeof uit.error === 'string' ? uit.error : 'Samenvatten lukte niet. Probeer het opnieuw.');
     status.textContent = '';
-    if(body.overzicht) await laadOverzicht();
+    if(body.overzicht || body.overlap) await laadOverzicht();
     await renderLuisteren();
     return true;
   }catch(e){
@@ -5591,19 +5639,20 @@ async function openLuisteren(){
   await laadOverzicht();
   await renderLuisteren();
   if(_lstBezig) return;
+  if(_lstGroep==='overig') return lstOverlapBijwerken();
   const { data } = await supabaseClient.from('podcast_episodes').select('id')
     .is('summary', null).is('done_at', null).is('verwijderd_at', null).not('transcript_source', 'is', null)
     .order('published_at', { ascending:false }).limit(5);
   for(const r of data || []){
     if(state.tab !== 'luisteren' || !await lstVatSamen({ id: r.id })) return;
   }
-  await lstOverzichtBijwerken();
   // Samenvattingen van voor de lijst met onderzoeken: die een voor een aanvullen.
   const oud = await supabaseClient.from('podcast_episodes').select('id').is('onderzoeken', null).is('verwijderd_at', null)
     .not('summary', 'is', null).not('transcript_source', 'is', null).order('published_at', { ascending:false }).limit(5);
   for(const r of oud.data || []){
     if(state.tab !== 'luisteren' || !await lstVatSamen({ onderzoek: r.id })) break;
   }
+  await lstOverzichtBijwerken(); // als laatste: dan zijn de links er al
 }
 // Alleen opnieuw vergelijken als er een samenvatting bij kwam.
 async function lstOverzichtBijwerken(){
@@ -5611,6 +5660,12 @@ async function lstOverzichtBijwerken(){
   if(error || (data || []).length < 2 || state.tab !== 'luisteren') return;
   const had = new Set((_lstOverzicht && _lstOverzicht.bronnen) || []);
   if(data.some(r => !had.has(r.id))) await lstVatSamen({ overzicht:true });
+}
+// Overig: opnieuw vergelijken als er een aflevering van de laatste 2 weken bij kwam.
+async function lstOverlapBijwerken(){
+  const had = new Set((_lstOverzicht && _lstOverzicht.overlap && _lstOverzicht.overlap.bronnen) || []), grens = Date.now()-14*864e5;
+  const nieuw = _lstRijen.filter(r => lstOverig(r.show) && !r.done_at && new Date(r.published_at) >= grens);
+  if(nieuw.length > 1 && nieuw.some(r => !had.has(r.id))) await lstVatSamen({ overlap:true });
 }
 document.getElementById('lstForm').addEventListener('submit', async e => {
   e.preventDefault();
@@ -5625,6 +5680,19 @@ document.getElementById('tab-luisteren').addEventListener('toggle', e => {
 document.getElementById('tab-luisteren').addEventListener('click', async e => {
   const speel = e.target.closest('[data-lst-speel]');
   if(speel) return lstSpeel(Number(speel.dataset.lstSpeel));
+  const groep = e.target.closest('[data-lst-groep]'), rest = e.target.closest('[data-lst-rest]');
+  if(groep){
+    _lstGroep = groep.dataset.lstGroep; _lstShow = null; _lstSoort = 'overzicht';
+    lstTeken(); document.getElementById('lstShows').scrollLeft = 0;
+    if(!_lstBezig && _lstGroep==='overig') await lstOverlapBijwerken();
+    return;
+  }
+  if(rest){
+    rest.disabled = true;
+    const { error } = await supabaseClient.from('podcast_episodes').update({ done_at: new Date().toISOString() }).in('id', rest.dataset.lstRest.split(',').map(Number));
+    if(error){ rest.disabled = false; document.getElementById('lstStatus').textContent = 'Opslaan lukte niet. Probeer het opnieuw.'; return; }
+    return renderLuisteren();
+  }
   const show = e.target.closest('[data-lst-show]'), soort = e.target.closest('[data-lst-soort]');
   if(show || soort){
     const lijst = document.getElementById('lstShows'), links = lijst.scrollLeft, chips = document.getElementById('lstChips').scrollLeft;
