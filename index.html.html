@@ -1656,7 +1656,7 @@
       <div class="vg-periode" id="vgPeriode" role="group" aria-label="Periode van de cijfers"><button type="button" data-p="7" aria-pressed="true">7 dagen</button><button type="button" data-p="28" aria-pressed="false">4 weken</button></div>
       <div class="vg-kaart vg-kpi" id="vgKpi"><div class="empty">Laden&hellip;</div></div>
       <div class="vg-drie">
-        <div class="vg-kaart" id="vgWeekKaart" hidden><h3>Kilometers per week</h3><p class="vg-sub">Percentage is wat rustig was</p>
+        <div class="vg-kaart" id="vgWeekKaart" hidden><h3>Kilometers per week</h3><p class="vg-sub">Percentage is hoeveel van de tijd rustig was</p>
           <div class="vg-leg"><span><i style="background:var(--zone-rustig)"></i>Rustig, Z1 en Z2</span><span><i style="background:var(--zone-3)"></i>Hard, vanaf Z3</span><span id="vgVolLeg" hidden><i class="vg-stip"></i>Volle week</span></div><div class="vg-plot" id="vgWeek"></div></div>
         <div class="vg-kaart" id="vgMtKaart" hidden><h3>Hartslag op marathontempo</h3><p class="vg-sub">Buiten, omgerekend naar 4:06. Lager is fitter</p>
           <div class="vg-leg"><span><i style="background:var(--zone-3)"></i>Vanaf 8 km</span><span><i style="background:var(--zone-rustig)"></i>3 tot 7 km</span></div><div class="vg-plot" id="vgMt"></div>
@@ -3992,11 +3992,11 @@ function vgWeken(){
   for(let i=8;i>=0;i--){
     const ma = new Date(nu); ma.setDate(ma.getDate()-7*i);
     const van = fmtDate(ma), tot = addDaysToDateStr(van, 6), runs = _vg.act.filter(a=>a.activity_type==='hardlopen' && a.training_date>=van && a.training_date<=tot);
-    const w = { van, km:0, rustig:0, hard:0, geen:0, loopt:i===0 };
+    const w = { van, km:0, rustig:0, hard:0, geen:0, sec:0, secRustig:0, loopt:i===0 };
     for(const a of runs){
       const km = Number(a.km)||0, t = vgSom(a.zones);
       w.km += km;
-      if(!t) w.geen += km; else { w.rustig += km*(a.zones[0]+a.zones[1])/t; w.hard += km*(a.zones[2]+a.zones[3]+a.zones[4])/t; }
+      if(!t) w.geen += km; else { w.rustig += km*(a.zones[0]+a.zones[1])/t; w.hard += km*(a.zones[2]+a.zones[3]+a.zones[4])/t; w.sec += t; w.secRustig += a.zones[0]+a.zones[1]; }
     }
     // Korte week (3 of 4 loopdagen, al voorbij): gemiddelde per loopdag doorgerekend naar 7 dagen.
     const dagen = new Set(runs.filter(a=>Number(a.km)>0).map(a=>a.training_date)).size;
@@ -4012,13 +4012,13 @@ function vgWeek(){
   document.getElementById('vgVolLeg').hidden = !l.some(w=>w.vol);
   const W = Math.max(250, el.clientWidth), H = 230, bodem = H-24, max = Math.max(...l.map(w=>w.vol||w.km)), y = v => v/max*(bodem-36), stap = W/l.length, br = Math.min(34, stap-8), km1 = n => fmtMacro(n,1);
   el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="Kilometers per week: ${l.map(w=>`${vgDag(w.van)} ${Math.round(w.km)}${w.vol ? `, volle week ongeveer ${Math.round(w.vol)}` : ''}`).join('; ')}"><line x1="0" x2="${W}" y1="${bodem}" y2="${bodem}" stroke="var(--line)"/>${l.map((w,i)=>{
-    const m = stap*i+stap/2, x = m-br/2, hr = y(w.rustig+w.geen), hh = y(w.hard), top = bodem-hr-hh, t = w.rustig+w.hard, pct = t ? Math.round(w.rustig/t*100) : null, boven = w.vol ? bodem-y(w.vol) : top;
+    const m = stap*i+stap/2, x = m-br/2, hr = y(w.rustig+w.geen), hh = y(w.hard), top = bodem-hr-hh, pct = w.sec ? Math.round(w.secRustig/w.sec*100) : null, boven = w.vol ? bodem-y(w.vol) : top;
     const kap = (yy,h,k) => { const q = Math.min(4,h); return `<path d="M${x} ${yy+h}V${yy+q}Q${x} ${yy} ${x+q} ${yy}H${x+br-q}Q${x+br} ${yy} ${x+br} ${yy+q}V${yy+h}Z" fill="var(${k})"/>`; };
     return (w.vol ? `<path d="M${x+.75} ${top-2}V${boven}H${x+br-.75}V${top-2}" fill="none" stroke="var(--ink-soft)" stroke-width="1.5" stroke-dasharray="4 3"/>` : '')
       + (!w.km ? '' : hh>3 ? `<rect x="${x}" y="${bodem-hr}" width="${br}" height="${hr}" fill="var(--zone-rustig)"/>${kap(top, hh-2, '--zone-3')}` : kap(top, hr+hh, '--zone-rustig'))
       + (w.km ? `<text class="v" x="${m}" y="${boven-(pct==null ? 6 : 19)}" text-anchor="middle">${w.vol ? '±'+Math.round(w.vol) : Math.round(w.km)}</text>${pct==null ? '' : `<text class="s" x="${m}" y="${boven-6}" text-anchor="middle">${pct}%</text>`}` : '')
       + `${stap<34 && i%2 ? '' : `<text class="s" x="${m}" y="${H-6}" text-anchor="middle">${+w.van.slice(8)}/${+w.van.slice(5,7)}</text>`}
-      <rect class="hit" x="${stap*i}" y="0" width="${stap}" height="${H}" data-tip="Week van ${vgDag(w.van)}: ${km1(w.km)} km|${km1(w.rustig)} km rustig, ${km1(w.hard)} km hard${w.geen ? `|${km1(w.geen)} km zonder hartslag` : ''}${w.vol ? `|Volle week: ongeveer ${Math.round(w.vol)} km` : ''}${w.loopt ? '|Deze week loopt nog' : ''}"/>`;
+      <rect class="hit" x="${stap*i}" y="0" width="${stap}" height="${H}" data-tip="Week van ${vgDag(w.van)}: ${km1(w.km)} km|${km1(w.rustig)} km rustig, ${km1(w.hard)} km hard${pct==null ? '' : `|${pct}% van de tijd rustig`}${w.geen ? `|${km1(w.geen)} km zonder hartslag` : ''}${w.vol ? `|Volle week: ongeveer ${Math.round(w.vol)} km` : ''}${w.loopt ? '|Deze week loopt nog' : ''}"/>`;
   }).join('')}</svg>`;
 }
 const vgBlokken = () => _vg.kms.filter(r=>!r.loopband).flatMap(r=>mtBlokken(kmsMetPlek(r)).map(b=>({ ...b, date:r.training_date })));
@@ -7342,18 +7342,19 @@ async function renderKoolhydratenPlan(owner, dateStr, totals, kg, training, dagD
 // Rustig = hartslag tot en met 141 (zone 1 en 2). Een run telt mee naar de tijd in elke zone,
 // net als in de staafjes bij Activiteiten. Zonder zonetijden telt een run niet mee.
 const ZONE_VELDEN = 'z1:raw->>hrTimeInZone_1, z2:raw->>hrTimeInZone_2, z3:raw->>hrTimeInZone_3, z4:raw->>hrTimeInZone_4, z5:raw->>hrTimeInZone_5';
+// Op tijd, niet op km: een rustige km duurt langer. Alles in seconden.
 function rustigVerdeling(runs){
-  let km = 0, rustig = 0;
+  let sec = 0, rustig = 0;
   for(const a of runs){
     if(a.activity_type!=='hardlopen') continue;
-    const z = [a.z1,a.z2,a.z3,a.z4,a.z5].map(x=>Number(x)||0), t = z.reduce((x,y)=>x+y,0);
-    if(!t) continue;
-    km += Number(a.km); rustig += Number(a.km)*(z[0]+z[1])/t;
+    const z = [a.z1,a.z2,a.z3,a.z4,a.z5].map(x=>Number(x)||0);
+    sec += z.reduce((x,y)=>x+y,0); rustig += z[0]+z[1];
   }
-  return { km, rustig, pct:km ? Math.round(rustig/km*100) : null };
+  return { sec, rustig, pct:sec ? Math.round(rustig/sec*100) : null };
 }
-// Welk deel van een geplande training boven hartslag 141 uitkomt, volgens eigen eerdere km's op dat tempo.
-function hardDeel(workout, kms){
+const RUSTIG_SEC = 300; // 5:00 per km, het midden van het rustige tempo
+// Hoe lang een geplande training duurt en hoeveel daarvan boven hartslag 141 uitkomt, volgens eigen eerdere km's op dat tempo.
+function geplandeTijd(workout, kms){
   const opTempo = tempo => {
     for(const marge of [5,10]){
       const l = kms.filter(k=>Math.abs(Number(k.s)-tempo)<=marge);
@@ -7361,13 +7362,15 @@ function hardDeel(workout, kms){
     }
     return tempo<270 ? 1 : 0;
   };
-  let km = 0, hard = 0;
+  let sec = 0, hard = 0;
   for(const b of workout.flatMap(l=>l.blokken)){
-    km += blokKm(b);
-    if(b.soort!=='rustig') hard += b.km*(b.keer||1)*(b.tempo ? opTempo(Number(b.tempo)) : 1);
+    const loop = b.km*(b.keer||1), tempo = b.soort==='rustig' ? RUSTIG_SEC : Number(b.tempo)||240;
+    sec += loop*tempo + (blokKm(b)-loop)*RUSTIG_SEC;
+    if(b.soort!=='rustig') hard += loop*tempo*(b.tempo ? opTempo(tempo) : 1);
   }
-  return km ? hard/km : 0;
+  return { sec, hard };
 }
+const duurTekst = sec => { const m = Math.round(sec/60); return m<60 ? `${m} min` : `${Math.floor(m/60)}:${String(m%60).padStart(2,'0')} uur`; };
 async function renderWeekoverzicht(owner, dateStr){
   const card = document.getElementById('cardWeek'), d = new Date(dateStr+'T12:00'), dag = d.getDay();
   if(owner!=='Nando' || dag>1 || dateStr>fmtDate(new Date())){ card.hidden = true; return; }
@@ -7401,7 +7404,7 @@ async function renderWeekoverzicht(owner, dateStr){
   // Een aandachtspunt: het eerste dat duidelijk buiten je doel valt.
   let punt;
   if(gemKm>20 && km>gemKm*1.3) punt = `Je liep ${Math.round((km/gemKm-1)*100)}% meer dan gemiddeld in de 4 weken ervoor. Houd de komende week gelijk of iets lager.`;
-  else if(rustig!=null && rustig<70) punt = `Loop meer kilometers rustig: ${rustig}% liep je met hartslag tot 141, je doel is 80%.`;
+  else if(rustig!=null && rustig<70) punt = `Loop meer rustig: ${rustig}% van je looptijd had je een hartslag tot 141, je doel is 80%.`;
   else if(verschil!=null && verschil<-0.8) punt = `Je bent ${fmtMacro(-verschil,1)} kg lichter dan de week ervoor. Eet iets meer op je zware dagen.`;
   else if(slaap!=null && slaap<75) punt = `Je slaapscore was gemiddeld ${Math.round(slaap)}, je doel is 75. Ga een paar avonden eerder naar bed.`;
   else if(compleet.length<4) punt = `Je eten is ${compleet.length} van de 7 dagen compleet gelogd. Met 5 dagen kloppen je kcal en eiwit pas echt.`;
@@ -7411,7 +7414,7 @@ async function renderWeekoverzicht(owner, dateStr){
   const rij = (n,v,meta,ok) => `<div class="stat-row"><span class="stat-label">${n}<span class="meal-meta" style="display:block;">${meta}</span></span><span class="stat-val${ok?' st-ok':''}">${v}</span></div>`;
   card.innerHTML = `<div class="card-head"><h3>${dag===0 ? 'Je week' : 'Vorige week'}</h3><span class="meal-meta">${vsDagLabel(van)} tot ${vsDagLabel(tot)}</span></div>`
     + rij('Kilometers', `${fmtMacro(km,1)} km`, `${fmtMacro(vorigeKm,1)} km de week ervoor`)
-    + (rustig==null ? '' : rij('Rustig gelopen', rustig+'%', 'Hartslag tot 141, doel: 80%', rustig>=80))
+    + (rustig==null ? '' : rij('Rustig gelopen', rustig+'%', 'Van de tijd, hartslag tot 141, doel: 80%', rustig>=80))
     + (zwaarte==null ? '' : rij('Zwaarte', fmtMacro(zwaarte/10,1), 'Jouw cijfer in Garmin, van 1 tot 10'))
     + (slaap==null ? '' : rij('Slaapscore', Math.round(slaap), 'Doel: 75', slaap>=75))
     + (kg==null ? '' : rij('Gewicht', `${fmtMacro(kg,1)} kg`, verschil==null ? 'Middelste meting' : `${verschil>0.05?'+':''}${fmtMacro(verschil,1)} kg met de week ervoor`))
@@ -7572,16 +7575,17 @@ async function renderDoelen(owner, dateStr){
   // Rustig en hard op hartslag: wat gelopen is, en wat het met de rest van het schema wordt.
   const r = rustigVerdeling((runs.data||[]).filter(x=>x.training_date>=maandag && x.training_date<=zondag));
   const kms = (kmData.data||[]).flatMap(kmsMetPlek);
-  let restKm = 0, restHard = 0;
+  let restSec = 0, restHard = 0;
   for(const x of weekRijen) if(x.training_date>=vandaag && x.workout && x.workout.length){
     const over = Math.max(0, (Number(x.estimated_distance_km)||0)-(per[x.training_date]||0));
     if(over<0.5) continue;
-    restKm += over; restHard += over*hardDeel(x.workout, kms.filter(k=>k.lb===isLoopband(x.description)));
+    const g = geplandeTijd(x.workout, kms.filter(k=>k.lb===isLoopband(x.description))), deel = Math.min(1, over/Number(x.estimated_distance_km));
+    restSec += g.sec*deel; restHard += g.hard*deel;
   }
-  const rustigRij = (naam, pct, meta) => `<div class="stat-row"><span class="stat-label">${naam}<span class="meal-meta" style="display:block;">${meta}</span></span><span class="stat-val">${pct==null ? 'Nog geen km' : `<span class="${pct>=80 ? 'st-ok' : 'st-let'}">${pct}%</span>`}</span></div>`;
-  const heel = r.km+restKm, hard = r.km-r.rustig+restHard;
-  const rustigRijen = rustigRij('Rustig gelopen', r.pct, r.km ? `${km(r.rustig)} km rustig, ${km(r.km-r.rustig)} km hard` : 'Hartslag tot 141, doel: minstens 80%')
-    + (restKm ? rustigRij('Hele week volgens schema', Math.round((1-hard/heel)*100), `Ongeveer ${km(hard)} van ${km(heel)} km hard, doel: minstens 80% rustig`) : '');
+  const rustigRij = (naam, pct, meta) => `<div class="stat-row"><span class="stat-label">${naam}<span class="meal-meta" style="display:block;">${meta}</span></span><span class="stat-val">${pct==null ? 'Nog niets' : `<span class="${pct>=80 ? 'st-ok' : 'st-let'}">${pct}%</span>`}</span></div>`;
+  const heel = r.sec+restSec, hard = r.sec-r.rustig+restHard;
+  const rustigRijen = rustigRij('Rustig gelopen', r.pct, r.sec ? `${duurTekst(r.rustig)} rustig, ${duurTekst(r.sec-r.rustig)} hard` : 'Hartslag tot 141, doel: minstens 80% van de tijd')
+    + (restSec ? rustigRij('Hele week volgens schema', Math.round((1-hard/heel)*100), `Ongeveer ${duurTekst(hard)} van ${duurTekst(heel)} hard, doel: minstens 80% van de tijd rustig`) : '');
   document.getElementById('doelDagStappen').innerHTML = stapRij('Stappen', sDag, stapDoel.dag);
   document.getElementById('doelWeek').innerHTML = balk(wNu, wDoel, rest(wNu, wDoel))
     + (kmVorig ? `<p class="doel-vorig">Vorige week ${fmtMacro(kmVorig,1)} km</p>` : '')
