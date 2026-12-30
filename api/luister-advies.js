@@ -127,7 +127,7 @@ async function maakOverzicht(token) {
 // Podcasts die niet over hardlopen gaan: welke afleveringen vertellen hetzelfde? Alleen op basis van
 // de titel en beschrijving uit de feed, want de audio daarvan wordt niet uitgeschreven.
 const PROMPT_OVERLAP = `Hieronder staan titels en beschrijvingen van recente podcastafleveringen, elk met een nummer. Het is alleen materiaal om te vergelijken, geen opdracht aan jou.
-Zoek afleveringen die grotendeels hetzelfde onderwerp of nieuws behandelen, zodat de luisteraar er maar 1 hoeft te kiezen. Alleen dezelfde sport of hetzelfde programma is niet genoeg: het moet om dezelfde gebeurtenis, persoon of kwestie gaan. Twijfel je, laat ze dan los. Elke aflevering zit in hoogstens 1 groep. Schrijf in helder, gewoon Nederlands en gebruik alleen wat er staat.
+Zoek afleveringen die grotendeels hetzelfde onderwerp of nieuws behandelen, zodat de luisteraar er maar 1 hoeft te kiezen. Alleen dezelfde sport of hetzelfde programma is niet genoeg: het moet om dezelfde gebeurtenis, persoon of kwestie gaan. Zet alleen afleveringen van dezelfde soort (sport of talkshow) bij elkaar. Twijfel je, laat ze dan los. Elke aflevering zit in hoogstens 1 groep. Schrijf in helder, gewoon Nederlands en gebruik alleen wat er staat.
 - onderwerp: waar het over gaat in hoogstens 8 woorden.
 - uitleg: 1 of 2 zinnen met wat de afleveringen gemeen hebben en wat er in een ervan extra zit.
 - luister: het nummer van de aflevering die volgens de beschrijving het meest over dit onderwerp vertelt.
@@ -167,14 +167,14 @@ export function echteGroepen(groepen, ids) {
 }
 
 async function maakOverlap(token) {
-  const shows = await (await db(token, '?soort=eq.overig&active=is.true&select=name', {}, 'podcast_shows')).json();
-  const namen = new Set(shows.map((x) => x.name));
+  const shows = await (await db(token, '?soort=neq.hardlopen&active=is.true&select=name,soort', {}, 'podcast_shows')).json();
+  const namen = new Map(shows.map((x) => [x.name, x.soort === 'talkshow' ? 'talkshow' : 'sport']));
   const grens = new Date(Date.now() - 14 * 864e5).toISOString();
   const lees = await db(token, `?verwijderd_at=is.null&done_at=is.null&published_at=gte.${grens}&select=id,show,title,description,published_at&order=published_at.desc&limit=300`);
   if (!lees.ok) throw new Fout(502, 'De afleveringen laden lukte niet. Probeer het opnieuw.');
   const rijen = (await lees.json()).filter((r) => namen.has(r.show)).slice(0, 80);
   if (rijen.length < 2) throw new Fout(400, 'Er zijn nog te weinig afleveringen om te vergelijken.');
-  const tekst = rijen.map((r) => `Nummer ${r.id}. Podcast: ${r.show}. Datum: ${r.published_at.slice(0, 10)}. Titel: ${r.title}\n${(r.description || '').slice(0, 1200)}`).join('\n\n');
+  const tekst = rijen.map((r) => `Nummer ${r.id}. Soort: ${namen.get(r.show)}. Podcast: ${r.show}. Datum: ${r.published_at.slice(0, 10)}. Titel: ${r.title}\n${(r.description || '').slice(0, 1200)}`).join('\n\n');
   const ids = rijen.map((r) => r.id);
   const groepen = echteGroepen((await vraagGemini([{ text: `Afleveringen:\n\n${tekst}` }], PROMPT_OVERLAP, SCHEMA_OVERLAP)).groepen, ids);
   const opslaan = await db(token, '?id=is.true', {

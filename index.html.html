@@ -1965,7 +1965,7 @@
   <section id="tab-luisteren" style="display:none;">
     <div class="lst-pagina">
       <div class="card lst-bieb">
-        <div class="lst-groep" role="group" aria-label="Soort podcast"><button type="button" data-lst-groep="hardlopen">Hardlopen</button><button type="button" data-lst-groep="overig">Sport</button></div>
+        <div class="lst-groep" role="group" aria-label="Soort podcast"><button type="button" data-lst-groep="hardlopen">Hardlopen</button><button type="button" data-lst-groep="overig">Sport</button><button type="button" data-lst-groep="talkshow">Talkshows</button></div>
         <h3>Bibliotheek</h3>
         <div class="lst-chips lst-rubrieken" id="lstRubrieken" role="group" aria-label="Rubriek" hidden></div>
         <div class="lst-shows" id="lstShows" role="group" aria-label="Filter op podcast"></div>
@@ -5490,13 +5490,14 @@ document.getElementById('speler').addEventListener('click', e => {
 // Bibliotheek: links (telefoon: bovenaan) de podcasts, daarnaast een lijst per soort. Beide filteren.
 const LST_SOORTEN = [['overzicht','Overzicht'],['luisteren','Te luisteren'],['klaar','Klaar']];
 let _lstRijen = [], _lstShows = [], _lstOverzicht = null, _lstSoort = 'overzicht', _lstShow = null, _lstGroep = 'hardlopen', _lstRubriek = '';
-// Overig (heet Sport op de pagina): podcasts die niet over hardlopen gaan. Daarvan is alleen de beschrijving uit de feed bekend.
-const lstOverig = naam => _lstShows.some(x => x.name===naam && x.soort==='overig');
+// Groep van een podcast: hardlopen, overig (heet Sport op de pagina) of talkshow. Buiten hardlopen is alleen de beschrijving uit de feed bekend.
+const lstGroepVan = naam => { const x = _lstShows.find(y => y.name===naam); return (x && x.soort) || 'hardlopen'; };
+const lstOverig = naam => lstGroepVan(naam)!=='hardlopen';
 // Rubriek is een pad van breed naar smal, bv. Voetbal/FC Groningen. Kiezen filtert op alles daaronder.
 const lstInRubriek = naam => { const x = _lstShows.find(y => y.name===naam); return !_lstRubriek || (((x && x.rubriek) || '') + '/').startsWith(_lstRubriek + '/'); };
-const lstVanGroep = () => _lstRijen.filter(r => lstOverig(r.show)===(_lstGroep==='overig'));
+const lstVanGroep = () => _lstRijen.filter(r => lstGroepVan(r.show)===_lstGroep);
 function lstLeeg(){
-  return '<div class="empty">' + ({ overzicht:_lstGroep==='overig' ? 'Nog geen afleveringen om te vergelijken' : 'Nog geen samenvattingen', luisteren:'Niets meer te beluisteren', klaar:'Nog niets afgerond' })[_lstSoort] + (_lstShow || _lstRubriek ? ' bij ' + escapeHtml(_lstShow || _lstRubriek.split('/').pop()) : '') + '.</div>';
+  return '<div class="empty">' + ({ overzicht:_lstGroep!=='hardlopen' ? 'Nog geen afleveringen om te vergelijken' : 'Nog geen samenvattingen', luisteren:'Niets meer te beluisteren', klaar:'Nog niets afgerond' })[_lstSoort] + (_lstShow || _lstRubriek ? ' bij ' + escapeHtml(_lstShow || _lstRubriek.split('/').pop()) : '') + '.</div>';
 }
 function lstHoes(naam, url){
   let bron = ''; try{ bron = lstHttps(url); }catch(e){}
@@ -5506,7 +5507,7 @@ function lstHoes(naam, url){
 // Alle gevolgde podcasts, ook zonder nieuwe aflevering, plus kanalen van losse video's.
 function lstTekenRubrieken(){
   const el = document.getElementById('lstRubrieken'), pad = _lstRubriek ? _lstRubriek.split('/') : [];
-  const onder = [...new Set(_lstShows.filter(x => (x.soort==='overig')===(_lstGroep==='overig') && x.rubriek && lstInRubriek(x.name)).map(x => x.rubriek.split('/')).filter(d => d.length > pad.length).map(d => d.slice(0, pad.length + 1).join('/')))].sort((a, b) => a.localeCompare(b));
+  const onder = [...new Set(_lstShows.filter(x => lstGroepVan(x.name)===_lstGroep && x.rubriek && lstInRubriek(x.name)).map(x => x.rubriek.split('/')).filter(d => d.length > pad.length).map(d => d.slice(0, pad.length + 1).join('/')))].sort((a, b) => a.localeCompare(b));
   // Nog eens tikken op het gekozen niveau gaat een stap terug.
   const knop = (naar, naam, aan) => '<button type="button" data-lst-rubriek="' + escapeHtml(naar) + '" aria-pressed="' + aan + '">' + escapeHtml(naam) + '</button>';
   el.innerHTML = pad.map((naam, i) => { const zelf = pad.slice(0, i + 1).join('/'); return knop(zelf===_lstRubriek ? pad.slice(0, i).join('/') : zelf, naam, true); }).join('') + onder.map(o => knop(o, o.split('/').pop(), false)).join('');
@@ -5514,12 +5515,12 @@ function lstTekenRubrieken(){
 }
 function lstTekenShows(){
   lstTekenRubrieken();
-  const shows = new Map(_lstShows.filter(x => (x.soort==='overig')===(_lstGroep==='overig') && lstInRubriek(x.name)).map(x => [x.name, { naam:x.name, maker:x.maker, hoes:x.image_url, n:0 }]));
+  const shows = new Map(_lstShows.filter(x => lstGroepVan(x.name)===_lstGroep && lstInRubriek(x.name)).map(x => [x.name, { naam:x.name, maker:x.maker, hoes:x.image_url, n:0 }]));
   lstVanGroep().forEach(r => { if(!r.show || !lstInRubriek(r.show)) return; if(!shows.has(r.show)) shows.set(r.show, { naam:r.show, n:0 }); if(!lstKlaar(r)) shows.get(r.show).n++; });
   if(_lstShow && !shows.has(_lstShow)) _lstShow = null;
   const knop = (naam, tekst, hoes, n, maker) => '<button type="button" data-lst-show="' + escapeHtml(naam) + '" aria-pressed="' + ((_lstShow || '')===naam) + '">' + hoes + '<span class="lst-regel"><b>' + escapeHtml(tekst) + '</b><span class="lst-meta">' + (maker ? '<span class="lst-maker">' + escapeHtml(maker) + (n ? ' \u2022 ' : '') + '</span>' : '') + (n ? n + ' nieuw' : '') + '</span></span></button>';
   document.querySelectorAll('[data-lst-groep]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lstGroep===_lstGroep));
-  document.getElementById('lstForm').closest('.lst-yt').hidden = _lstGroep==='overig';
+  document.getElementById('lstForm').closest('.lst-yt').hidden = _lstGroep!=='hardlopen';
   document.getElementById('lstShows').innerHTML = knop('', 'Alles', '<span class="lst-hoes lst-hoes-alles" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M4 5v14M9 5v14M14 5l6 14"/></svg></span>', lstVanGroep().filter(r => !lstKlaar(r) && lstInRubriek(r.show)).length)
     + [...shows.values()].sort((a, b) => b.n-a.n || a.naam.localeCompare(b.naam)).map(x => knop(x.naam, x.naam, lstHoes(x.naam, x.hoes), x.n, x.maker)).join('');
 }
@@ -5562,7 +5563,7 @@ function lstTeken(){
   lstTekenShows();
   document.getElementById('lstChips').innerHTML = LST_SOORTEN.map(([k, naam]) => '<button type="button" data-lst-soort="' + k + '" aria-pressed="' + (k===_lstSoort) + '">' + naam + '</button>').join('');
   const el = document.getElementById('lstLijst'), meerOpen = !!el.querySelector('.lst-klaar[open]');
-  const overig = _lstGroep==='overig', moment = r => new Date((_lstSoort==='klaar' && r.done_at) || r.published_at || r.created_at || 0);
+  const overig = _lstGroep!=='hardlopen', moment = r => new Date((_lstSoort==='klaar' && r.done_at) || r.published_at || r.created_at || 0);
   const alle = lstVanGroep().filter(r => (!_lstShow || r.show===_lstShow) && lstInRubriek(r.show)).sort((a, b) => moment(b)-moment(a)), open = alle.filter(r => !lstKlaar(r));
   const met = l => { const eerst = l.slice(0, 8), rest = l.slice(8); return eerst.map(lstKaart).join('') + (rest.length ? '<details class="lst-klaar"' + (meerOpen ? ' open' : '') + '><summary>Nog ' + rest.length + ' tonen</summary>' + rest.map(lstKaart).join('') + '</details>' : ''); };
   const blok = (titel, inhoud, uitleg) => inhoud ? '<section class="lst-blok"><h4 class="lst-kop">' + titel + '</h4>' + (uitleg ? '<p class="lst-uitleg">' + uitleg + '</p>' : '') + inhoud + '</section>' : '';
@@ -5653,7 +5654,7 @@ async function openLuisteren(){
   await laadOverzicht();
   await renderLuisteren();
   if(_lstBezig) return;
-  if(_lstGroep==='overig') return lstOverlapBijwerken();
+  if(_lstGroep!=='hardlopen') return lstOverlapBijwerken();
   const { data } = await supabaseClient.from('podcast_episodes').select('id')
     .is('summary', null).is('done_at', null).is('verwijderd_at', null).not('transcript_source', 'is', null)
     .order('published_at', { ascending:false }).limit(5);
@@ -5675,7 +5676,7 @@ async function lstOverzichtBijwerken(){
   const had = new Set((_lstOverzicht && _lstOverzicht.bronnen) || []);
   if(data.some(r => !had.has(r.id))) await lstVatSamen({ overzicht:true });
 }
-// Overig: opnieuw vergelijken als er een aflevering van de laatste 2 weken bij kwam.
+// Sport en talkshows: opnieuw vergelijken als er een aflevering van de laatste 2 weken bij kwam.
 async function lstOverlapBijwerken(){
   const had = new Set((_lstOverzicht && _lstOverzicht.overlap && _lstOverzicht.overlap.bronnen) || []), grens = Date.now()-14*864e5;
   const nieuw = _lstRijen.filter(r => lstOverig(r.show) && !r.done_at && new Date(r.published_at) >= grens);
@@ -5698,7 +5699,7 @@ document.getElementById('tab-luisteren').addEventListener('click', async e => {
   if(groep){
     _lstGroep = groep.dataset.lstGroep; _lstShow = null; _lstRubriek = ''; _lstSoort = 'overzicht';
     lstTeken(); document.getElementById('lstShows').scrollLeft = 0;
-    if(!_lstBezig && _lstGroep==='overig') await lstOverlapBijwerken();
+    if(!_lstBezig && _lstGroep!=='hardlopen') await lstOverlapBijwerken();
     return;
   }
   const rubriek = e.target.closest('[data-lst-rubriek]');
