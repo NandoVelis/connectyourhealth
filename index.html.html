@@ -544,6 +544,12 @@
   .lst-weg{min-height:44px;border:0;background:none;font:inherit;font-size:var(--t-sm);color:var(--ink-soft);text-decoration:underline;cursor:pointer;flex:none;}
   .lst-verwijderd{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:var(--t-sm);color:var(--ink-soft);}
   .lst-verwijderd span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .lst-themas{list-style:none;margin:0;padding:0;}
+  .lst-themas > li{border-top:1px solid var(--line);padding:14px 0 4px;}
+  .lst-themas h4{margin:0;font-size:var(--t-md);line-height:1.35;}
+  .lst-themas p{margin:6px 0 0;line-height:1.55;}
+  .lst-themas ul{margin:10px 0 12px;padding-left:18px;line-height:1.5;font-size:var(--t-sm);color:var(--ink-soft);overflow-wrap:anywhere;}
+  .lst-themas details summary{min-height:44px;display:flex;align-items:center;font-size:var(--t-sm);font-weight:600;color:var(--accent-ink);}
   :root{--lst-ja:#00734F;--lst-deels:#8A5200;}
   html.dark{--lst-ja:#35D6A4;--lst-deels:#FFC45C;}
   .rcp-bron{font-size:var(--t-xs);color:var(--ink-soft);margin-top:14px;}
@@ -815,6 +821,7 @@
     #tab-meer{max-width:860px;margin:0;}
     .lst-kolommen{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start;}
     .lst-kolommen > .card + .card{margin-top:0;}
+    .lst-themas{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:32px;}
     .toast{left:calc(50% + 112px);}
   }
   @media(min-width:1360px){
@@ -1954,6 +1961,7 @@
 
   <!-- LUISTEREN -->
   <section id="tab-luisteren" style="display:none;">
+    <div class="card" id="lstToepassen" hidden></div>
     <div class="lst-kolommen">
       <div class="card">
         <h3>Nog te luisteren</h3>
@@ -5417,7 +5425,7 @@ function lstKaart(r){
     + '<div class="lst-advies ' + (LST_ADVIES[r.advice] && !r.done_at ? r.advice : '') + '">' + (r.done_at ? 'Beluisterd' : r.advice === 'overslaan' ? 'Samenvatting is genoeg' : LST_ADVIES[r.advice] || (r.transcript_source ? 'Nog geen samenvatting' : 'Tekst wordt opgehaald')) + '</div>'
     + '<h4>' + escapeHtml(r.title) + '</h4><div class="lst-meta">' + escapeHtml(meta) + '</div>'
     + (r.reason ? '<p>' + escapeHtml(r.reason) + '</p>' : '')
-    + (voorJou ? '<h5>Voor jou</h5><ul>' + voorJou + '</ul>' : '')
+    + (voorJou ? '<h5>Toepassen</h5><ul>' + voorJou + '</ul>' : '')
     + (r.summary ? '<details><summary class="more-summary">Samenvatting en uitkomsten</summary><p>' + escapeHtml(r.summary) + '</p>' + (punten ? '<h5>Belangrijkste uitkomsten</h5><ul>' + punten + '</ul>' : '') + (parts ? '<h5>De moeite waard om te luisteren</h5><ul>' + parts + '</ul>' : '') + '</details>' : '')
     + '<div class="lst-acties">'
     + (r.summary || !r.transcript_source ? '' : '<button type="button" class="btn-primary" data-lst-vat="' + r.id + '">Vat samen</button>')
@@ -5426,12 +5434,33 @@ function lstKaart(r){
     + '<button type="button" class="lst-weg" data-lst-weg="' + r.id + '">Verwijder</button>'
     + '</div></article>';
 }
+// Wat meerdere afleveringen hetzelfde zeggen, met wat je ermee kunt. Gemaakt door /api/luister-advies.
+let _lstOverzicht = null;
+function lstToepassen(rijen){
+  const el = document.getElementById('lstToepassen'), per = new Map(rijen.map(r => [r.id, r]));
+  const themas = ((_lstOverzicht && _lstOverzicht.themas) || []).map(t => ({ ...t, van:(t.bronnen || []).map(b => per.get(b)).filter(Boolean) })).filter(t => t.van.length >= 2);
+  el.hidden = !themas.length;
+  if(el.hidden){ el.innerHTML = ''; return; }
+  const open = new Set([...el.querySelectorAll('details[open]')].map(d => d.dataset.t)), aantal = (_lstOverzicht.bronnen || []).filter(b => per.has(b)).length;
+  el.innerHTML = '<div class="card-head"><h3>Toepassen</h3><span class="meal-meta">Uit ' + aantal + ' afleveringen</span></div><ol class="lst-themas">' + themas.map(t => {
+    const shows = new Set(t.van.map(r => r.show)).size;
+    return '<li><h4>' + escapeHtml(t.titel) + '</h4><p>' + escapeHtml(t.toepassen) + '</p>'
+      + '<details data-t="' + escapeHtml(t.titel) + '"' + (open.has(t.titel) ? ' open' : '') + '><summary class="more-summary">' + t.van.length + ' afleveringen' + (shows > 1 ? ' van ' + shows + ' podcasts' : '') + (t.eens ? ' zijn het eens' : ', deels verdeeld') + '</summary>'
+      + '<p>' + escapeHtml(t.uitleg) + '</p><p class="lst-meta">' + (t.onderzoek ? 'Hier wordt ook onderzoek bij genoemd.' : 'Dit is ervaring of mening, geen onderzoek.') + '</p>'
+      + '<ul>' + t.van.map(r => '<li><b>' + escapeHtml(r.show) + '</b>: ' + escapeHtml(r.title) + '</li>').join('') + '</ul></details></li>';
+  }).join('') + '</ol>';
+}
+async function laadOverzicht(){
+  const { data, error } = await supabaseClient.from('podcast_overzicht').select('themas,bronnen').maybeSingle();
+  if(error) console.warn('Laden overzicht', error); else _lstOverzicht = data;
+}
 async function renderLuisteren(){
   const el = document.getElementById('lstOpen'), rechts = document.getElementById('lstInzichten');
   const { data, error } = await supabaseClient.from('podcast_episodes')
     .select('id,show,title,published_at,duration_seconds,url,audio_url,summary,advice,reason,takeaways,personal,parts,done_at,created_at,transcript_source')
     .is('verwijderd_at', null).order('published_at', { ascending:false, nullsFirst:true }).limit(100);
   if(error){ el.innerHTML = '<div class="empty">Laden lukte niet. Ververs de app en probeer het opnieuw.</div>'; return; }
+  lstToepassen(data || []);
   const moment = r => r.done_at || r.published_at || r.created_at || '';
   const open = (data || []).filter(r => !lstKlaar(r));
   const klaar = (data || []).filter(lstKlaar).sort((a, b) => new Date(moment(b)) - new Date(moment(a)));
@@ -5451,7 +5480,7 @@ async function lstVatSamen(body){
   _lstBezig = true;
   const status = document.getElementById('lstStatus'), knop = document.getElementById('lstBtn');
   knop.disabled = true;
-  status.textContent = 'Bezig met samenvatten. Dat kan een paar minuten duren\u2026';
+  status.textContent = body.overzicht ? 'Overeenkomsten zoeken in je podcasts\u2026' : 'Bezig met samenvatten. Dat kan een paar minuten duren\u2026';
   try{
     const { data:{ session } } = await supabaseClient.auth.getSession();
     const res = await fetchWithTimeout('/api/luister-advies', {
@@ -5462,6 +5491,7 @@ async function lstVatSamen(body){
     const uit = await res.json().catch(() => ({}));
     if(!res.ok) throw new Error(typeof uit.error === 'string' ? uit.error : 'Samenvatten lukte niet. Probeer het opnieuw.');
     status.textContent = '';
+    if(body.overzicht) await laadOverzicht();
     await renderLuisteren();
     return true;
   }catch(e){
@@ -5474,19 +5504,28 @@ async function lstVatSamen(body){
 // de app de ontbrekende samenvattingen een voor een. Stopt bij de eerste fout
 // (bv. de gratis limiet); de knop per aflevering blijft dan staan.
 async function openLuisteren(){
+  await laadOverzicht();
   await renderLuisteren();
   if(_lstBezig) return;
   const { data } = await supabaseClient.from('podcast_episodes').select('id')
     .is('summary', null).is('done_at', null).is('verwijderd_at', null).not('transcript_source', 'is', null)
     .order('published_at', { ascending:false }).limit(5);
   for(const r of data || []){
-    if(state.tab !== 'luisteren' || !await lstVatSamen({ id: r.id })) break;
+    if(state.tab !== 'luisteren' || !await lstVatSamen({ id: r.id })) return;
   }
+  await lstOverzichtBijwerken();
+}
+// Alleen opnieuw vergelijken als er een samenvatting bij kwam.
+async function lstOverzichtBijwerken(){
+  const { data, error } = await supabaseClient.from('podcast_episodes').select('id').not('summary', 'is', null).is('verwijderd_at', null).order('created_at', { ascending:false }).limit(60);
+  if(error || (data || []).length < 2 || state.tab !== 'luisteren') return;
+  const had = new Set((_lstOverzicht && _lstOverzicht.bronnen) || []);
+  if(data.some(r => !had.has(r.id))) await lstVatSamen({ overzicht:true });
 }
 document.getElementById('lstForm').addEventListener('submit', async e => {
   e.preventDefault();
   const veld = document.getElementById('lstLink');
-  if(await lstVatSamen({ link: veld.value.trim() })) veld.value = '';
+  if(await lstVatSamen({ link: veld.value.trim() })){ veld.value = ''; await lstOverzichtBijwerken(); }
 });
 document.querySelector('#tab-luisteren .lst-kolommen').addEventListener('click', async e => {
   const vat = e.target.closest('[data-lst-vat]'), klaar = e.target.closest('[data-lst-klaar]'), weg = e.target.closest('[data-lst-weg]');
