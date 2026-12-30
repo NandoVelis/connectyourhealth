@@ -460,8 +460,6 @@
   .day-garmin.fout,.plan-fout{color:var(--fout);}
   .day-knop{flex-shrink:0;align-self:flex-start;display:inline-flex;align-items:center;justify-content:center;width:44px;height:40px;padding:0;margin:-10px -12px -10px 0;}
   .day-knop svg{width:17px;height:17px;}
-  .eerder summary{padding:10px 0;font-size:13px;color:var(--ink-soft);cursor:pointer;}
-  .eerder summary{text-decoration:underline;list-style:none;} .eerder summary::-webkit-details-marker{display:none;}
   #trainingAgendaList > .plan-plus{margin-top:14px;}
   #planEditor{padding:14px 12px;margin:0 0 12px;border-radius:12px;background:var(--paper);}
   .plan-titel{display:block;font-size:var(--t-md);outline:none;}
@@ -522,6 +520,7 @@
   .lst-shows::-webkit-scrollbar,.lst-chips::-webkit-scrollbar{display:none;}
   .lst-shows button{flex:none;width:88px;display:flex;flex-direction:column;gap:8px;padding:0;border:0;background:none;color:inherit;font:inherit;font-size:var(--t-xs);text-align:left;cursor:pointer;}
   .lst-shows b{font-weight:600;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+  @media(max-width:819px){.lst-maker{display:none;}}
   .lst-hoes{position:relative;flex:none;width:88px;height:88px;border-radius:8px;overflow:hidden;display:grid;place-items:center;background:var(--pine-soft);color:var(--ink);font-size:var(--t-lg);font-weight:700;}
   .lst-hoes img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}
   .lst-shows [aria-pressed=true] .lst-hoes{outline:3px solid var(--accent);outline-offset:1px;}
@@ -532,20 +531,38 @@
   .lst-yt{margin-top:12px;} .lst-yt summary{min-height:44px;display:flex;align-items:center;font-size:var(--t-sm);font-weight:600;color:var(--accent-ink);cursor:pointer;}
   .lst-ond{display:flex;flex-direction:column;gap:2px;padding:14px 0;} .lst-ond p{margin-top:6px;}
   .lst-kop{margin:0;padding:18px 0 12px;border-top:1px solid var(--line);font-size:var(--t-md);}
-  .lst-kop + .lst-item,#lstLijst > :first-child{border-top:0;}
+  .lst-kop + .lst-item,.lst-titel + *{border-top:0;}
+  #lstLijst .lst-titel{margin:20px 0 4px;}
   .lst-row{display:flex;gap:8px;margin-top:6px;}
   .lst-row input{flex:1;min-width:0;}
   .lst-row .btn-primary{width:auto;flex:none;margin:0;padding-left:16px;padding-right:16px;}
   .lst-status{font-size:var(--t-sm);color:var(--ink-soft);margin:8px 0;}
   .lst-status:empty{display:none;}
   .lst-item{border-top:1px solid var(--line);}
-  .lst-item > summary{display:flex;align-items:center;gap:12px;min-height:56px;padding:10px 0;cursor:pointer;list-style:none;}
-  .lst-item > summary::-webkit-details-marker{display:none;}
-  .lst-item > summary::after{content:'';flex:none;width:8px;height:8px;margin:-4px 4px 0 auto;border-right:2px solid var(--ink-soft);border-bottom:2px solid var(--ink-soft);transform:rotate(45deg);}
-  .lst-item[open] > summary::after{margin-top:4px;transform:rotate(-135deg);}
+  .lst-vouw > summary{display:flex;align-items:center;gap:12px;min-height:56px;padding:10px 0;cursor:pointer;list-style:none;}
+  .lst-vouw > summary::-webkit-details-marker{display:none;}
+  .lst-vouw > summary::after{content:'';flex:none;width:8px;height:8px;margin:-4px 4px 0 auto;border-right:2px solid var(--ink-soft);border-bottom:2px solid var(--ink-soft);transform:rotate(45deg);}
+  .lst-vouw[open] > summary::after{margin-top:4px;transform:rotate(-135deg);}
   .lst-regel{display:flex;flex-direction:column;gap:2px;min-width:0;}
   .lst-regel b{line-height:1.35;overflow-wrap:anywhere;}
-  .lst-item:not([open]) > summary b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+  .lst-vouw:not([open]) > summary b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+  .lst-item > .lst-vouw > summary{align-items:flex-start;gap:16px;padding:16px 0 4px;}
+  .lst-item > .lst-vouw > summary::after{display:none;}
+  .lst-vouw .lst-hoes{width:72px;height:72px;border-radius:6px;}
+  .lst-show,.lst-tekst{font-size:var(--t-sm);color:var(--ink-soft);}
+  .lst-tekst{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:4px;}
+  .lst-vouw[open] .lst-tekst{display:block;overflow:visible;}
+  .lst-wanneer{font-size:var(--t-sm);font-weight:600;margin-top:6px;}
+  .lst-bal{display:flex;align-items:center;gap:4px;padding:0 0 12px 78px;}
+  .lst-bal .btn-secondary{width:auto;margin:0 0 0 6px;min-height:36px;padding:0 14px;font-size:var(--t-sm);}
+  .lst-icoon{width:44px;height:44px;display:grid;place-items:center;border:0;background:none;color:var(--ink-soft);cursor:pointer;padding:0;}
+  .lst-icoon svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
+  .lst-icoon:hover{color:var(--ink);} .lst-icoon.aan{color:var(--accent-ink);}
+  .lst-speel{width:44px;height:44px;margin-left:auto;display:grid;place-items:center;border-radius:50%;background:var(--ink);color:var(--paper);}
+  .lst-speel svg{width:24px;height:24px;fill:currentColor;}
+  .lst-gekozen{display:inline-flex;align-items:center;gap:8px;min-height:36px;margin:8px 0;padding:0 16px 0 12px;border:0;border-radius:999px;background:var(--ink);color:var(--paper);font-size:var(--t-sm);cursor:pointer;}
+  .lst-gekozen span:first-child{font-size:20px;line-height:1;}
+  .lst-gekozen + *{border-top:0;}
   .lst-meer{padding-bottom:18px;}
   .lst-meer > p:first-child{margin-top:0;}
   .lst-doe{font-weight:600;}
@@ -569,6 +586,41 @@
   .lst-verwijderd{min-height:56px;}
   :root{--lst-ja:#00734F;--lst-deels:#8A5200;}
   html.dark{--lst-ja:#35D6A4;--lst-deels:#FFC45C;}
+  .speler{position:fixed;left:0;right:0;bottom:calc(var(--nav-h) + env(safe-area-inset-bottom));z-index:19;background:#181818;color:#FFF;border-top:1px solid #2A2A2A;padding:8px 12px;display:grid;gap:2px;--ink:#FFF;--paper:#000;--ink-soft:#B3B3B3;--pine-soft:#2A2A2A;}
+  .speler-wat{display:flex;align-items:center;gap:10px;min-width:0;}
+  .speler-wat .lst-hoes{width:40px;height:40px;border-radius:4px;font-size:var(--t-xs);}
+  .speler-wat .lst-regel{gap:0;} .speler-wat .lst-regel > *{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:var(--t-sm);}
+  .speler-wat .lst-regel span{font-size:var(--t-xs);color:var(--ink-soft);} #spelerStatus:empty{display:none;}
+  .speler-knoppen{display:flex;align-items:center;justify-content:center;gap:10px;}
+  .speler-knoppen button{min-width:44px;height:44px;border:0;background:none;color:#B3B3B3;font-size:var(--t-sm);font-weight:700;cursor:pointer;padding:0;}
+  .speler-knoppen .lst-speel{margin:0;background:#FFF;color:#000;} #spelerSnel{color:#1ED760;} .speler-knoppen [data-speler=dicht]{font-size:22px;font-weight:400;}
+  .speler-balk{display:flex;align-items:center;gap:8px;font-size:var(--t-xs);color:#B3B3B3;} .speler-balk input{flex:1;min-width:0;height:24px;margin:0;padding:0;accent-color:#1ED760;}
+  .speelt .wrap{padding-bottom:calc(var(--nav-h) + 190px + env(safe-area-inset-bottom));}
+  @media(min-width:820px){.speler{bottom:0;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:20px;padding:10px 20px;}.speelt .wrap{padding-bottom:120px;}}
+  @media(min-width:1100px){.speler{left:224px;}}
+  /* Luisteren in de kleuren van Spotify, altijd donker; showTab zet de klasse. */
+  html.spot{
+    --paper:#000000;--card:#121212;--ink:#FFFFFF;--ink-soft:#B3B3B3;--line:#2A2A2A;
+    --amber:#1ED760;--amber-soft:#12321D;--accent-ink:#1ED760;--pine:#FFFFFF;--pine-soft:#2A2A2A;
+    --cta:#1ED760;--cta-hover:#3BE477;--fout:#FF9B8F;--lst-ja:#1ED760;--lst-deels:#FFC45C;color-scheme:dark;
+  }
+  .spot .btn-primary{color:#000;}
+  .spot #tab-luisteren .btn-primary,.spot #tab-luisteren .btn-secondary{border-radius:999px;}
+  .spot .lst-chips button{background:#2A2A2A;border-color:#2A2A2A;}
+  .spot .lst-chips [aria-pressed=true]{background:#FFF;border-color:#FFF;color:#000;}
+  @media(max-width:819px){
+    html.spot{--paper:#121212;}
+    .spot body{background:linear-gradient(#064259,#121212 340px) no-repeat #121212;}
+    html.spot .topbar{background:none!important;color:#FFF!important;}
+  }
+  @media(min-width:820px){
+    .spot .lst-hoofd{background:linear-gradient(#064259,#121212 240px) no-repeat #121212;}
+    .lst-vouw .lst-hoes{width:112px;height:112px;} .lst-bal{padding-left:118px;}
+  }
+  @media(min-width:1100px){
+    .spot .mainnav{background:#000!important;border-color:#2A2A2A!important;}
+    .spot .mainnav button.active{background:#1ED760!important;color:#000!important;}
+  }
   .rcp-bron{font-size:var(--t-xs);color:var(--ink-soft);margin-top:14px;}
 
   .grid-3 .stat-val{white-space:normal;font-size:var(--t-md);}
@@ -841,7 +893,7 @@
     .lst-shows{flex-direction:column;gap:2px;margin:0 -8px;padding:0;overflow:visible;}
     .lst-shows button{width:auto;flex-direction:row;align-items:center;gap:12px;padding:6px 8px;border-radius:10px;font-size:var(--t-sm);}
     .lst-shows button:hover,.lst-shows [aria-pressed=true]{background:var(--pine-soft);}
-    .lst-shows .lst-hoes{width:48px;height:48px;border-radius:6px;font-size:var(--t-sm);}
+    .lst-shows .lst-hoes{width:44px;height:44px;border-radius:4px;font-size:var(--t-sm);}
     .lst-shows [aria-pressed=true] .lst-hoes{outline:0;}
     .lst-chips{margin:0 0 4px;padding:4px 0;flex-wrap:wrap;}
     .toast{left:calc(50% + 112px);}
@@ -942,7 +994,6 @@
       <button type="button" data-tab="meer"><svg class="ic" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Meer</button>
       <button type="button" class="desk" data-tab="recepten" data-zoals="receptenTabBtn" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11"/></svg>Recepten</button>
       <button type="button" class="desk" data-tab="luisteren" data-zoals="luisterenTabBtn" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v6H5a1 1 0 0 1-1-1zM20 14h-3v6h2a1 1 0 0 0 1-1z"/></svg>Luisteren</button>
-      <button type="button" class="desk" data-tab="prestaties"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3 20a6 6 0 0 1 12 0M16 5a3.5 3.5 0 0 1 0 6.5M18 14.5a6 6 0 0 1 3 5.5"/></svg>Team</button>
       <div class="desk nav-ruimte"></div>
       <button type="button" class="desk" data-klik="darkModeToggle"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 10z"/></svg><span>Weergave</span></button>
       <button type="button" class="desk" data-klik="gateLogoutBtn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h9"/></svg><span>Uitloggen</span></button>
@@ -1707,10 +1758,6 @@
     <button type="button" data-tab="maand">Maand</button>
     <button type="button" data-tab="geschiedenis">Alles</button>
   </div>
-  <div class="segmented" id="teamTabs" hidden>
-    <button type="button" data-tab="prestaties">Prestaties</button>
-    <button type="button" data-tab="team">Teambord</button>
-  </div>
   <section id="tab-trend" style="display:none;">
     <div class="vg" id="vgDash">
       <div class="vg-periode" id="vgPeriode" role="group" aria-label="Periode van de cijfers"><button type="button" data-p="7" aria-pressed="true">7 dagen</button><button type="button" data-p="28" aria-pressed="false">4 weken</button></div>
@@ -1773,7 +1820,6 @@
     <div class="card menu">
       <button type="button" class="menu-item" data-tab="recepten" id="receptenTabBtn" style="display:none;">Recepten <svg class="ic" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
       <button type="button" class="menu-item" data-tab="luisteren" id="luisterenTabBtn" style="display:none;"><span>Luisteren<small>Samenvatting en advies per podcast of video</small></span><svg class="ic" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
-      <button type="button" class="menu-item" data-tab="prestaties"><span>Team<small>Prestaties, teambord en je eigen naam</small></span><svg class="ic" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
       <button type="button" class="menu-item" data-tab="fantasy" id="overigNavLink" aria-label="Fantasy ESPN" style="display:none;"><span class="espn-merk" aria-hidden="true"><b>ESPN</b><span>Fantasy<br>Voetbal</span></span> <svg class="ic" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
     </div>
     <div class="menu-label">App</div>
@@ -1828,13 +1874,12 @@
     </div>
   </section>
 
-  <!-- TEAM -->
+  <!-- NAAM: alleen te zien als er nog geen naam is ingevuld -->
   <section id="tab-team" style="display:none;">
-    <div class="meal-meta" style="margin-bottom:14px;">Het teambord toont alleen data die automatisch via Tredict binnenkomt (training, HRV, rust-HR, slaap) — geen voeding, kcal-inname of balans, want die vul je zelf handmatig in en horen niet gedeeld te worden. Bij de week-, maand- en kwartaaloverzichten: dagscore/HRV/rust-HR/slaap zijn gemiddelden per dag, km per sport is een opgeteld totaal over de periode.</div>
     <div class="card">
       <h3>Vul hier je naam in</h3>
       <div class="meal-meta" style="margin-bottom:10px;">
-        Deze naam wordt gebruikt op het gedeelde teambord hieronder. Je automatisch opgehaalde Tredict-data (afstand, dagscore, HRV, hartslag, slaap) wordt vanaf dat moment zichtbaar voor collega's die dit dashboard ook gebruiken &mdash; je maaltijden, kcal-inname en overige persoonlijke gegevens blijven priv&eacute;.
+        Zo weet de app welke gegevens van jou zijn.
       </div>
       <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
         <input type="text" id="teamNameInput" placeholder="Voornaam" style="max-width:220px;">
@@ -1866,118 +1911,6 @@
         <div class="banner-title">Tredict nog niet gekoppeld</div>
         <div id="tredictStatusText" style="white-space:pre-line;"></div>
       </div>
-      <div class="divided">
-        <div class="meal-meta" style="margin-bottom:8px;">
-          Ontbreken er dagen op het teambord terwijl ze wel bij jou (Week/Geschiedenis) staan? Zet dan alsnog al je lokaal opgeslagen dagen van vorige maand en deze maand door naar het teambord:
-        </div>
-        <button class="btn-secondary" id="teamResyncBtn" type="button">Synchroniseer vorige + huidige maand opnieuw naar teambord</button>
-        <div class="status-msg" id="teamResyncStatus" style="margin-top:8px;"></div>
-      </div>
-    </div>
-
-    <div class="card">
-      <h3>Teambord &mdash; vandaag</h3>
-      <div class="table-scroll">
-      <table>
-        <thead><tr>
-          <th>Naam</th><th>Dagscore</th><th>Lopen km</th><th>Fietsen km</th><th>Zwemmen km</th><th>Kracht</th><th>HRV</th><th>Rust-HR</th>
-        </tr></thead>
-        <tbody id="teamBoardBody"><tr><td colspan="8" class="empty">Nog geen teamdata voor vandaag.</td></tr></tbody>
-      </table>
-      </div>
-      <div class="meal-meta" style="margin-top:10px;">Bijgewerkt zodra iemand het dashboard opent met een ingevulde teamnaam.</div>
-    </div>
-
-    <div class="card">
-      <h3>Teambord &mdash; deze week</h3>
-      <div class="table-scroll">
-      <table>
-        <thead><tr>
-          <th>Naam</th><th>Dagen</th><th>Dagscore</th><th>Lopen km</th><th>Fietsen km</th><th>Zwemmen km</th><th>Kracht</th><th>HRV</th><th>Rust-HR</th>
-        </tr></thead>
-        <tbody id="teamWeekBody"><tr><td colspan="9" class="empty">Nog geen teamdata deze week.</td></tr></tbody>
-      </table>
-      </div>
-    </div>
-
-    <div class="card">
-      <h3>Teambord &mdash; vorige week</h3>
-      <div class="table-scroll">
-      <table>
-        <thead><tr>
-          <th>Naam</th><th>Dagen</th><th>Dagscore</th><th>Lopen km</th><th>Fietsen km</th><th>Zwemmen km</th><th>Kracht</th><th>HRV</th><th>Rust-HR</th>
-        </tr></thead>
-        <tbody id="teamLastWeekBody"><tr><td colspan="9" class="empty">Nog geen teamdata voor vorige week.</td></tr></tbody>
-      </table>
-      </div>
-    </div>
-
-    <div class="card">
-      <h3>Teambord &mdash; deze maand</h3>
-      <div class="table-scroll">
-      <table>
-        <thead><tr>
-          <th>Naam</th><th>Dagen</th><th>Dagscore</th><th>Lopen km</th><th>Fietsen km</th><th>Zwemmen km</th><th>Kracht</th><th>HRV</th><th>Rust-HR</th>
-        </tr></thead>
-        <tbody id="teamMonthBody"><tr><td colspan="9" class="empty">Nog geen teamdata deze maand.</td></tr></tbody>
-      </table>
-      </div>
-    </div>
-
-    <div class="card">
-      <h3>Teambord &mdash; vorige maand</h3>
-      <div class="table-scroll">
-      <table>
-        <thead><tr>
-          <th>Naam</th><th>Dagen</th><th>Dagscore</th><th>Lopen km</th><th>Fietsen km</th><th>Zwemmen km</th><th>Kracht</th><th>HRV</th><th>Rust-HR</th>
-        </tr></thead>
-        <tbody id="teamLastMonthBody"><tr><td colspan="9" class="empty">Nog geen teamdata voor vorige maand.</td></tr></tbody>
-      </table>
-      </div>
-    </div>
-
-    <div class="card">
-      <h3>Teambord &mdash; dit kwartaal</h3>
-      <div class="table-scroll">
-      <table>
-        <thead><tr>
-          <th>Naam</th><th>Dagen</th><th>Dagscore</th><th>Lopen km</th><th>Fietsen km</th><th>Zwemmen km</th><th>Kracht</th><th>HRV</th><th>Rust-HR</th>
-        </tr></thead>
-        <tbody id="teamQuarterBody"><tr><td colspan="9" class="empty">Nog geen teamdata dit kwartaal.</td></tr></tbody>
-      </table>
-      </div>
-    </div>
-  </section>
-
-  <!-- PRESTATIES -->
-  <section id="tab-prestaties" style="display:none;">
-    <div class="card">
-      <div class="card-head has-select" style="margin:0;">
-        <h3 style="margin:0;">Periode</h3>
-        <select id="prestatiesPeriodSelect">
-          <option value="today">Vandaag</option>
-          <option value="week" selected>Deze week</option>
-          <option value="lastWeek">Vorige week</option>
-          <option value="month">Deze maand</option>
-          <option value="lastMonth">Vorige maand</option>
-          <option value="quarter">Dit kwartaal</option>
-        </select>
-      </div>
-    </div>
-
-    <div class="grid-3" id="prestatiesGrid" style="margin-top:var(--gap);">
-      <div class="card">
-        <h3>Prestaties</h3>
-        <div id="achievementsCurrent"><div class="empty">Nog geen teamdata.</div></div>
-      </div>
-      <div class="card" id="recordsCardWrap">
-        <h3 id="recordsCardTitle">Records &mdash; aller tijden</h3>
-        <div id="recordsCurrent"><div class="empty">Nog geen teamdata.</div></div>
-      </div>
-      <div class="card">
-        <h3>Teamscore</h3>
-        <div id="teamTotalCurrent"><div class="empty">Nog geen teamdata.</div></div>
-      </div>
     </div>
   </section>
 
@@ -2007,11 +1940,24 @@
     </div>
   </section>
 
+  <!-- SPELER: blijft staan op elke pagina -->
+  <div class="speler" id="speler" role="region" aria-label="Podcastspeler" hidden>
+    <div class="speler-wat"><span id="spelerHoes"></span><span class="lst-regel"><b id="spelerTitel"></b><span id="spelerShow"></span><span id="spelerStatus" role="status"></span></span></div>
+    <div class="speler-knoppen">
+      <button type="button" data-speler="snel" id="spelerSnel" aria-label="Snelheid">1x</button>
+      <button type="button" data-speler="terug" aria-label="15 seconden terug">-15</button>
+      <button type="button" data-speler="speel" id="spelerKnop" class="lst-speel" aria-label="Speel"></button>
+      <button type="button" data-speler="verder" aria-label="15 seconden verder">+15</button>
+      <button type="button" data-speler="dicht" aria-label="Speler sluiten">&times;</button>
+    </div>
+    <div class="speler-balk"><span id="spelerNu">0:00</span><input type="range" id="spelerBalk" min="0" max="1" value="0" aria-label="Plek in de aflevering"><span id="spelerDuur"></span></div>
+  </div>
+
   <!-- LUISTEREN -->
   <section id="tab-luisteren" style="display:none;">
     <div class="lst-pagina">
       <div class="card lst-bieb">
-        <h3>Podcasts</h3>
+        <h3>Bibliotheek</h3>
         <div class="lst-shows" id="lstShows" role="group" aria-label="Filter op podcast"></div>
         <details class="lst-yt"><summary>YouTube-video toevoegen</summary>
           <form id="lstForm">
@@ -2756,6 +2702,11 @@ function tempoHartRegel(rij, kms){
   }
   const l = [...delen.values()];
   return l.map(d=>`<span class="day-doel">${l.length>1 ? `${d.naam} ` : ''}${d.tekst}</span>`).join('');
+}
+// Verwachte duur; bij meer blokken ook het gemiddelde tempo (bij een blok staat dat er al).
+function agendaTijd(rij){
+  const w = rij.workout || [], km = Number(rij.estimated_distance_km), sec = w.length && km ? geplandeTijd(w, []).sec : 0;
+  return sec ? `<span class="day-doel">Ongeveer ${duurTekst(sec)}${w.flatMap(l=>l.blokken).length>1 ? `, gemiddeld ${planTempo(Math.round(sec/km))}/km` : ''}</span>` : '';
 }
 // Geplande training van vandaag: afstand, tempo, duur, hartslaggrens en bij meer blokken elk blok apart.
 function geplandBlok(plan, kcal){
@@ -4494,11 +4445,6 @@ function stuurPlanNaarGarmin(){
     .then(r => !(r && (r.error || (r.data && r.data.ok===false))), () => false);
 }
 // Alleen de dagen die het script verstuurt: vandaag t/m 7 dagen vooruit.
-// Dagen die al voorbij zijn staan ingeklapt, zodat vandaag bovenaan begint.
-function dagenBlok(rijen, vandaag, teken){
-  const voorbij = rijen.filter(r=>r.training_date<vandaag), rest = rijen.filter(r=>r.training_date>=vandaag);
-  return (voorbij.length && rest.length ? `<details class="eerder"><summary>Eerder deze week tonen</summary>${voorbij.map(teken).join('')}</details>` : voorbij.map(teken).join('')) + rest.map(teken).join('');
-}
 function garminRegel(rij, vandaag){
   if(!rij.workout || rij.training_date<vandaag || rij.training_date>addDaysToDateStr(vandaag, 7)) return '';
   const g = rij.garmin || {};
@@ -4674,7 +4620,7 @@ async function renderTrainingAgenda(owner){
         .order('week_start', { ascending: true }),
       supabaseClient
         .from('training')
-        .select('training_date, km, activity_name')
+        .select('training_date, km, duration_minutes, activity_type, activity_name')
         .eq('owner', owner)
         .gte('training_date', startStr)
         .lte('training_date', endStr),
@@ -4695,7 +4641,12 @@ async function renderTrainingAgenda(owner){
         existing.km += Number(r.km);
         existing.namen.push(r.activity_name);
       } else {
-        actualByDate[r.training_date] = { km: Number(r.km), namen: [r.activity_name] };
+        actualByDate[r.training_date] = { km: Number(r.km), namen: [r.activity_name], loopKm: 0, sec: 0 };
+      }
+      // Tijd en tempo alleen over het lopen, en alleen als de duur bekend is.
+      if(r.activity_type==='hardlopen' && r.duration_minutes){
+        actualByDate[r.training_date].loopKm += Number(r.km);
+        actualByDate[r.training_date].sec += Number(r.duration_minutes)*60;
       }
     });
     // Weekblokken bepalen: liefst uit training_plan_weeks (klopt met de
@@ -4743,7 +4694,7 @@ async function renderTrainingAgenda(owner){
       <details class="week" data-week="${block.start}" ${(eerder ? openWeken.has(block.start) : isCurrentWeek) ? 'open' : ''}>
         <summary class="more-summary"><span><span class="week-name">${isCurrentWeek ? 'Deze week' : 'Week ' + weekLabel}</span><span class="meal-meta" style="display:block;">${block.start>todayStr ? `${String(fmtKm(plannedTotal)).replace('.',',')} km gepland` : `${String(fmtKm(actualTotal)).replace('.',',')} van ${String(fmtKm(weekTotal)).replace('.',',')} km gedaan`}</span></span></summary>
         ${doel ? `<div class="week-goal">${escapeHtml(doel)}</div>` : ''}
-        ${dagenBlok(rows, todayStr, row=>{
+        ${rows.map(row=>{
           const d = new Date(row.training_date + 'T00:00:00');
           const actual = actualByDate[row.training_date];
           const km = Number(row.estimated_distance_km);
@@ -4751,15 +4702,15 @@ async function renderTrainingAgenda(owner){
         <div class="day${row.training_date === todayStr ? ' today' : ''}" data-dag="${row.training_date}">
           <span class="day-name">${dagNamen[d.getDay()]} ${d.getDate()}</span>
           <span class="day-body">${escapeHtml(row.description)}${km > 0 && !(row.workout && row.workout.length===1) ? ` <span class="soft">${String(km).replace('.',',')} km</span>` : ''}
-            ${actual ? `<span class="day-done">${String(fmtKm(actual.km)).replace('.',',')} km gedaan${actual.namen.length>1 ? ` in ${actual.namen.length} keer` : ''}</span>` : ''}
+            ${actual ? `<span class="day-done">${String(fmtKm(actual.km)).replace('.',',')} km gedaan${actual.namen.length>1 ? ` in ${actual.namen.length} keer` : ''}${actual.sec ? `, ${duurTekst(actual.sec)}, ${planTempo(Math.round(actual.sec/actual.loopKm))}/km` : ''}</span>` : ''}
             ${(row.workout||[]).map(planStappen).filter(Boolean).map(t=>`<span class="day-stappen">${escapeHtml(t)}</span>`).join('')}
-            ${row.training_date>=todayStr && !actual ? tempoHartRegel(row, tempoKms) : ''}
+            ${row.training_date>=todayStr && !actual ? agendaTijd(row)+tempoHartRegel(row, tempoKms) : ''}
             ${herstelRegel(row, todayStr)}
             ${garminRegel(row, todayStr)}
           </span>
           ${row.training_date >= todayStr ? `<button type="button" class="row-x day-knop" data-plan="${row.training_date}" onclick="planOpen('${row.training_date}')" aria-label="Aanpassen, ${dagNamen[d.getDay()]} ${d.getDate()}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg></button>` : ''}
         </div>`;
-        })}
+        }).join('')}
       </details>`;
     }).join('') + `<button type="button" class="plan-plus" onclick="_plan.heel=!_plan.heel;renderTrainingAgenda('Nando')">${_plan.heel ? 'Toon alleen de komende 2 weken' : 'Toon het hele schema'}</button>`;
     card.style.display = '';
@@ -5417,29 +5368,6 @@ async function renderDashboard(){
     + macroLine('Vet', totals.fat, targetFat);
 }
 
-async function syncDateToTeamBoard(dateStr, preloadedTraining, preloadedVitals){
-  const meals = await loadMeals(dateStr);
-  const totals = macroKcal(meals);
-  const training = preloadedTraining !== undefined ? preloadedTraining : await loadTraining(dateStr);
-  const byType = trainingDistanceByType(training);
-  const byTypeMin = trainingDurationByType(training);
-  const vitals = preloadedVitals !== undefined ? preloadedVitals : await loadVitalsWithGarminFallback(currentOwner(), dateStr);
-  const {score: dagscoreVal} = computeDagscore(totals.kcal, training, vitals);
-
-  await syncTeamEntry(dateStr, {
-    dagscore: dagscoreVal,
-    kmHardlopen: byType.hardlopen,
-    kmFietsen: byType.fietsen,
-    kmZwemmen: byType.zwemmen,
-    minHardlopen: byTypeMin.hardlopen,
-    minFietsen: byTypeMin.fietsen,
-    minZwemmen: byTypeMin.zwemmen,
-    minSportschool: byTypeMin.sportschool,
-    hrv: vitals ? vitals.hrv : null,
-    hrRest: vitals ? vitals.hrRest : null,
-    sleepMinutes: vitals ? vitals.sleepMinutes : null
-  });
-}
 
 function escapeHtml(str){
   const d = document.createElement('div');
@@ -5460,7 +5388,7 @@ function lstHttps(u){ return /^https:\/\//.test(u || '') ? encodeURI(decodeURI(u
 // Rechts: beluisterd, of de samenvatting is genoeg. Links: nog samen te vatten of te beluisteren.
 function lstKlaar(r){ return !!r.done_at || (!!r.summary && r.advice === 'overslaan'); }
 function lstKaart(r){
-  const meta = [r.show, r.published_at && new Date(r.published_at).toLocaleDateString('nl-NL', { day:'numeric', month:'short' }), lstDuur(r.duration_seconds)].filter(Boolean).join(' · ');
+  const meta = [r.published_at && new Date(r.published_at).toLocaleDateString('nl-NL', { day:'numeric', month:'short' }), lstDuur(r.duration_seconds)].filter(Boolean).join(' \u2022 ');
   let href = '';
   try{ href = lstHttps(r.url || r.audio_url); }catch(e){}
   const parts = (r.parts || []).map(p => {
@@ -5472,20 +5400,83 @@ function lstKaart(r){
   const punten = (r.takeaways || []).map(t => '<li>' + escapeHtml(t) + '</li>').join('');
   // Dicht: advies, titel en podcast. De rest staat in de uitklap.
   const soort = r.done_at ? 'Beluisterd' : r.advice === 'overslaan' ? 'Samenvatting is genoeg' : LST_ADVIES[r.advice] || (r.transcript_source ? 'Nog geen samenvatting' : 'Tekst wordt opgehaald');
-  return '<details class="lst-item" data-lst="' + r.id + '"' + (_lstOpen.has(r.id) ? ' open' : '') + '><summary><span class="lst-regel">'
-    + (LST_ADVIES[r.advice] && r.advice !== 'overslaan' && !r.done_at ? '<span class="lst-advies ' + r.advice + '">' + soort + '</span>' : '')
-    + '<b>' + escapeHtml(r.title) + '</b><span class="lst-meta">' + escapeHtml(meta) + '</span></span></summary><div class="lst-meer">'
-    + (r.reason ? '<p>' + escapeHtml(r.reason) + '</p>' : r.summary ? '' : '<p>' + soort + '.</p>')
+  const tekst = r.reason || r.summary || (r.description || '').replace(/\s+/g, ' ').slice(0, 300);
+  const show = _lstShows.find(x => x.name===r.show), video = ((r.url || '').match(/[?&]v=([\w-]{11})/) || [])[1];
+  const advies = LST_ADVIES[r.advice] && r.advice !== 'overslaan' && !r.done_at ? '<span class="lst-advies ' + r.advice + '">' + soort + '</span>' : '';
+  const icoon = (naam, attr, pad, extra) => '<button type="button" class="lst-icoon' + (extra || '') + '" ' + attr + ' aria-label="' + naam + '" title="' + naam + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + pad + '</svg></button>';
+  return '<article class="lst-item"><details class="lst-vouw" data-lst="' + r.id + '"' + (_lstOpen.has(r.id) ? ' open' : '') + '><summary>'
+    + lstHoes(r.show || r.title, video ? 'https://i.ytimg.com/vi/' + video + '/mqdefault.jpg' : show && show.image_url)
+    + '<span class="lst-regel"><b>' + escapeHtml(r.title) + '</b><span class="lst-show">' + escapeHtml(r.show || '') + '</span>'
+    + (tekst ? '<span class="lst-tekst">' + escapeHtml(tekst) + '</span>' : '')
+    + '<span class="lst-wanneer">' + [advies, escapeHtml(meta)].filter(Boolean).join(' \u2022 ') + '</span></span></summary><div class="lst-meer">'
+    + (r.summary ? '' : '<p>' + soort + '.</p>')
     + (voorJou ? '<h5>Toepassen</h5><ul>' + voorJou + '</ul>' : '')
     + (r.summary ? '<h5>Samenvatting</h5><p>' + escapeHtml(r.summary) + '</p>' + (punten ? '<h5>Belangrijkste uitkomsten</h5><ul>' + punten + '</ul>' : '') + (parts ? '<h5>De moeite waard om te luisteren</h5><ul>' + parts + '</ul>' : '') : '')
-    + '<div class="lst-acties">'
-    + (r.summary || !r.transcript_source ? '' : '<button type="button" class="btn-primary" data-lst-vat="' + r.id + '">Vat samen</button>')
-    + (href ? '<a class="btn-secondary" href="' + href + '" target="_blank" rel="noopener">' + (r.url ? 'Bekijk' : 'Luister') + '</a>' : '')
-    + (lstKlaar(r) && !r.done_at ? '' : '<button type="button" class="btn-secondary" data-lst-klaar="' + r.id + '" data-aan="' + (r.done_at ? '' : '1') + '">' + (r.done_at ? 'Zet terug' : 'Beluisterd') + '</button>')
-    + '<button type="button" class="lst-weg" data-lst-weg="' + r.id + '">Verwijder</button>'
-    + '</div></div></details>';
+    + '</div></details><div class="lst-bal">'
+    + (r.done_at ? icoon('Zet terug bij te luisteren', 'data-lst-klaar="' + r.id + '" data-aan=""', '<circle cx="12" cy="12" r="10"/><path d="M7.5 12.5l3 3 6-6.5"/>', ' aan')
+      : icoon('Markeer als beluisterd', 'data-lst-klaar="' + r.id + '" data-aan="1"', '<circle cx="12" cy="12" r="10"/><path d="M7.5 12.5l3 3 6-6.5"/>'))
+    + icoon('Verwijder', 'data-lst-weg="' + r.id + '"', '<path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/>')
+    + (r.summary || !r.transcript_source ? '' : '<button type="button" class="btn-secondary" data-lst-vat="' + r.id + '">Vat samen</button>')
+    + (r.audio_url && !r.url && href ? '<button type="button" class="lst-speel" data-lst-speel="' + r.id + '" aria-label="' + (_lstSpeelt===r.id && !lstAudio.paused ? 'Pauzeer' : 'Luister') + '">' + lstSpeelIcoon(_lstSpeelt===r.id && !lstAudio.paused) + '</button>' : href ? '<a class="lst-speel" href="' + href + '" target="_blank" rel="noopener" aria-label="' + (r.url ? 'Bekijk' : 'Luister') + '" title="' + (r.url ? 'Bekijk' : 'Luister') + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></a>' : '')
+    + '</div></article>';
 }
 const _lstOpen = new Set();
+// ---- Speler onderaan: podcasts spelen in de app, ook als je naar een andere pagina gaat ----
+const lstAudio = new Audio(), LST_SNEL = [1, 1.2, 1.35, 1.5, 1.75];
+let _lstSpeelt = null, _lstSnel = Number(localStorage.getItem('lst-snelheid')) || 1;
+lstAudio.preload = 'none';
+const lstSpeelIcoon = speelt => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + (speelt ? 'M7 5h4v14H7zM13 5h4v14h-4z' : 'M8 5v14l11-7z') + '"/></svg>';
+const lstKlok = t => { t = Math.max(0, Math.floor(t || 0)); const u = Math.floor(t/3600), m = Math.floor(t%3600/60); return (u ? u + ':' + String(m).padStart(2, '0') : m) + ':' + String(t%60).padStart(2, '0'); };
+function lstSpeel(id){
+  const r = _lstRijen.find(x => x.id===id);
+  if(_lstSpeelt===id){ if(lstAudio.paused) lstAudio.play().catch(lstSpeelFout); else lstAudio.pause(); return; }
+  if(!r) return;
+  _lstSpeelt = id;
+  document.getElementById('spelerStatus').textContent = '';
+  const show = _lstShows.find(x => x.name===r.show) || {};
+  document.getElementById('spelerHoes').innerHTML = lstHoes(r.show || r.title, show.image_url);
+  document.getElementById('spelerTitel').textContent = r.title;
+  document.getElementById('spelerShow').textContent = r.show || '';
+  document.getElementById('speler').hidden = false;
+  document.documentElement.classList.add('speelt');
+  lstAudio.src = lstHttps(r.audio_url.replace(/^http:/, 'https:'));
+  // Verder waar je gebleven was.
+  const plek = Number(localStorage.getItem('lst-plek-' + id)) || 0;
+  if(plek) lstAudio.addEventListener('loadedmetadata', () => { if(_lstSpeelt===id) lstAudio.currentTime = plek; }, { once:true });
+  lstAudio.play().catch(lstSpeelFout);
+  if('mediaSession' in navigator){
+    navigator.mediaSession.metadata = new MediaMetadata({ title:r.title, artist:r.show || '', artwork:show.image_url ? [{ src:show.image_url }] : [] });
+    [['seekbackward', -15], ['seekforward', 15]].forEach(([wat, n]) => navigator.mediaSession.setActionHandler(wat, () => { lstAudio.currentTime += n; }));
+  }
+}
+function lstSpeelFout(e){ if(e.name!=='AbortError') document.getElementById('spelerStatus').textContent = 'Afspelen lukt niet'; }
+function lstSpelerTeken(){
+  const speelt = !lstAudio.paused, duur = lstAudio.duration || 0, balk = document.getElementById('spelerBalk');
+  const knop = document.getElementById('spelerKnop');
+  knop.innerHTML = lstSpeelIcoon(speelt); knop.setAttribute('aria-label', speelt ? 'Pauzeer' : 'Speel');
+  if(document.activeElement!==balk || speelt){ balk.max = Math.floor(duur) || 1; balk.value = Math.floor(lstAudio.currentTime); }
+  balk.setAttribute('aria-valuetext', lstKlok(lstAudio.currentTime));
+  document.getElementById('spelerNu').textContent = lstKlok(lstAudio.currentTime);
+  document.getElementById('spelerDuur').textContent = duur ? lstKlok(duur) : '';
+  document.getElementById('spelerSnel').textContent = String(_lstSnel).replace('.', ',') + 'x';
+}
+function lstSpelerKnoppen(){
+  document.querySelectorAll('[data-lst-speel]').forEach(k => { const aan = Number(k.dataset.lstSpeel)===_lstSpeelt && !lstAudio.paused; k.innerHTML = lstSpeelIcoon(aan); k.setAttribute('aria-label', aan ? 'Pauzeer' : 'Luister'); });
+}
+['play','pause'].forEach(w => lstAudio.addEventListener(w, () => { lstAudio.playbackRate = _lstSnel; lstSpelerTeken(); lstSpelerKnoppen(); }));
+['timeupdate','loadedmetadata'].forEach(w => lstAudio.addEventListener(w, () => {
+  lstSpelerTeken();
+  if(w==='timeupdate' && _lstSpeelt && lstAudio.currentTime>5) localStorage.setItem('lst-plek-' + _lstSpeelt, Math.floor(lstAudio.currentTime));
+}));
+lstAudio.addEventListener('ended', () => localStorage.removeItem('lst-plek-' + _lstSpeelt));
+document.getElementById('spelerBalk').addEventListener('input', e => { lstAudio.currentTime = Number(e.target.value); });
+document.getElementById('speler').addEventListener('click', e => {
+  const wat = (e.target.closest('[data-speler]') || { dataset:{} }).dataset.speler;
+  if(wat==='speel') lstSpeel(_lstSpeelt);
+  else if(wat==='terug' || wat==='verder') lstAudio.currentTime = Math.max(0, lstAudio.currentTime + (wat==='terug' ? -15 : 15));
+  else if(wat==='snel'){ _lstSnel = LST_SNEL[(LST_SNEL.indexOf(_lstSnel)+1) % LST_SNEL.length]; localStorage.setItem('lst-snelheid', _lstSnel); lstAudio.playbackRate = _lstSnel; lstSpelerTeken(); }
+  else if(wat==='dicht'){ lstAudio.pause(); lstAudio.removeAttribute('src'); _lstSpeelt = null; document.getElementById('speler').hidden = true; document.documentElement.classList.remove('speelt'); lstSpelerKnoppen(); }
+});
 // Bibliotheek: links (telefoon: bovenaan) de podcasts, daarnaast een lijst per soort. Beide filteren.
 const LST_SOORTEN = [['luisteren','Te luisteren'],['toepassen','Toepassen'],['onderzoeken','Onderzoeken'],['samenvattingen','Samenvattingen'],['beluisterd','Beluisterd']];
 let _lstRijen = [], _lstShows = [], _lstOverzicht = null, _lstSoort = 'luisteren', _lstShow = null;
@@ -5502,12 +5493,12 @@ function lstHoes(naam, url){
 }
 // Alle gevolgde podcasts, ook zonder nieuwe aflevering, plus kanalen van losse video's.
 function lstTekenShows(){
-  const shows = new Map(_lstShows.map(x => [x.name, { naam:x.name, hoes:x.image_url, n:0 }]));
+  const shows = new Map(_lstShows.map(x => [x.name, { naam:x.name, maker:x.maker, hoes:x.image_url, n:0 }]));
   _lstRijen.forEach(r => { if(!r.show) return; if(!shows.has(r.show)) shows.set(r.show, { naam:r.show, n:0 }); if(!lstKlaar(r)) shows.get(r.show).n++; });
   if(_lstShow && !shows.has(_lstShow)) _lstShow = null;
-  const knop = (naam, tekst, hoes, n) => '<button type="button" data-lst-show="' + escapeHtml(naam) + '" aria-pressed="' + ((_lstShow || '')===naam) + '">' + hoes + '<span class="lst-regel"><b>' + escapeHtml(tekst) + '</b><span class="lst-meta">' + (n ? n + ' te luisteren' : 'Niets nieuws') + '</span></span></button>';
+  const knop = (naam, tekst, hoes, n, maker) => '<button type="button" data-lst-show="' + escapeHtml(naam) + '" aria-pressed="' + ((_lstShow || '')===naam) + '">' + hoes + '<span class="lst-regel"><b>' + escapeHtml(tekst) + '</b><span class="lst-meta">' + (maker ? '<span class="lst-maker">' + escapeHtml(maker) + (n ? ' \u2022 ' : '') + '</span>' : '') + (n ? n + ' nieuw' : '') + '</span></span></button>';
   document.getElementById('lstShows').innerHTML = knop('', 'Alles', '<span class="lst-hoes lst-hoes-alles" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M4 5v14M9 5v14M14 5l6 14"/></svg></span>', _lstRijen.filter(r => !lstKlaar(r)).length)
-    + [...shows.values()].sort((a, b) => b.n-a.n || a.naam.localeCompare(b.naam)).map(x => knop(x.naam, x.naam, lstHoes(x.naam, x.hoes), x.n)).join('');
+    + [...shows.values()].sort((a, b) => b.n-a.n || a.naam.localeCompare(b.naam)).map(x => knop(x.naam, x.naam, lstHoes(x.naam, x.hoes), x.n, x.maker)).join('');
 }
 // Wat meerdere afleveringen hetzelfde zeggen, met wat je ermee kunt. Gemaakt door /api/luister-advies.
 function lstThemas(){
@@ -5515,7 +5506,7 @@ function lstThemas(){
   return ((_lstOverzicht && _lstOverzicht.themas) || []).map(t => ({ ...t, van:(t.bronnen || []).map(b => per.get(b)).filter(Boolean) }))
     .filter(t => t.van.length >= 2 && (!_lstShow || t.van.some(r => r.show===_lstShow))).map(t => {
       const shows = new Set(t.van.map(r => r.show)).size, sleutel = 't:' + t.titel;
-      return '<details class="lst-item" data-lst="' + escapeHtml(sleutel) + '"' + (_lstOpen.has(sleutel) ? ' open' : '') + '><summary><span class="lst-regel"><b>' + escapeHtml(t.titel) + '</b><span class="lst-meta">' + t.van.length + ' afleveringen' + (shows > 1 ? ' van ' + shows + ' podcasts' : '') + (t.eens ? ' zijn het eens' : ', deels verdeeld') + '</span></span></summary><div class="lst-meer">'
+      return '<details class="lst-item lst-vouw" data-lst="' + escapeHtml(sleutel) + '"' + (_lstOpen.has(sleutel) ? ' open' : '') + '><summary><span class="lst-regel"><b>' + escapeHtml(t.titel) + '</b><span class="lst-meta">' + t.van.length + ' afleveringen' + (shows > 1 ? ' van ' + shows + ' podcasts' : '') + (t.eens ? ' zijn het eens' : ', deels verdeeld') + '</span></span></summary><div class="lst-meer">'
         + '<p class="lst-doe">' + escapeHtml(t.toepassen) + '</p><p>' + escapeHtml(t.uitleg) + '</p><p class="lst-meta">' + (t.onderzoek ? 'Hier wordt ook onderzoek bij genoemd.' : 'Dit is ervaring of mening, geen onderzoek.') + '</p>'
         + '<ul>' + t.van.map(r => '<li><b>' + escapeHtml(r.show) + '</b>: ' + escapeHtml(r.title) + '</li>').join('') + '</ul></div></details>';
     }).join('');
@@ -5548,19 +5539,20 @@ function lstTeken(){
     const nieuw = rijen.filter(r => !r.summary);
     uit = rijen.filter(r => r.summary).map(lstKaart).join('') + (nieuw.length ? '<h4 class="lst-kop">Nog te analyseren (' + nieuw.length + ')</h4>' + met(nieuw) : '');
   } else uit = met(rijen);
-  el.innerHTML = uit || lstLeeg();
+  // Zoals bij Spotify: het gekozen filter met een kruisje om het weg te halen.
+  el.innerHTML = '<h3 class="lst-titel">' + ({ luisteren:'Nieuwste afleveringen', toepassen:'Wat je kunt toepassen', onderzoeken:'Genoemde onderzoeken', samenvattingen:'Samenvattingen', beluisterd:'Beluisterd' })[_lstSoort] + '</h3>' + (_lstShow ? '<button type="button" class="lst-gekozen" data-lst-show=""><span aria-hidden="true">\u00d7</span><b>' + escapeHtml(_lstShow) + '</b><span class="sr-only">filter weghalen</span></button>' : '') + (uit || lstLeeg());
 }
 async function laadOverzicht(){
   const [o, w] = await Promise.all([
     supabaseClient.from('podcast_overzicht').select('themas,bronnen').maybeSingle(),
-    supabaseClient.from('podcast_shows').select('name,image_url').eq('active', true)
+    supabaseClient.from('podcast_shows').select('name,maker,image_url').eq('active', true)
   ]);
   if(o.error) console.warn('Laden overzicht', o.error); else _lstOverzicht = o.data;
   if(w.error) console.warn('Laden podcasts', w.error); else _lstShows = w.data || [];
 }
 async function renderLuisteren(){
   const { data, error } = await supabaseClient.from('podcast_episodes')
-    .select('id,show,title,published_at,duration_seconds,url,audio_url,summary,advice,reason,takeaways,personal,parts,done_at,created_at,transcript_source,onderzoeken')
+    .select('id,show,title,published_at,duration_seconds,url,audio_url,summary,advice,reason,takeaways,personal,parts,done_at,created_at,transcript_source,onderzoeken,description')
     .is('verwijderd_at', null).order('published_at', { ascending:false, nullsFirst:true }).limit(200);
   if(error){ document.getElementById('lstLijst').innerHTML = '<div class="empty">Laden lukte niet. Ververs de app en probeer het opnieuw.</div>'; return; }
   _lstRijen = data || [];
@@ -5631,6 +5623,8 @@ document.getElementById('tab-luisteren').addEventListener('toggle', e => {
   if(id) _lstOpen[e.target.open ? 'add' : 'delete'](id);
 }, true);
 document.getElementById('tab-luisteren').addEventListener('click', async e => {
+  const speel = e.target.closest('[data-lst-speel]');
+  if(speel) return lstSpeel(Number(speel.dataset.lstSpeel));
   const show = e.target.closest('[data-lst-show]'), soort = e.target.closest('[data-lst-soort]');
   if(show || soort){
     const lijst = document.getElementById('lstShows'), links = lijst.scrollLeft, chips = document.getElementById('lstChips').scrollLeft;
@@ -5963,530 +5957,9 @@ async function syncTeamEntry(dateStr, payload){
   }
 }
 
-async function loadAllTeamEntries(){
-  const { data, error } = await supabaseClient.from('team_entries').select('*');
-  if(error || !data) return [];
-  return data.map(row => ({
-    name: row.name,
-    date: row.entry_date,
-    dagscore: row.dagscore,
-    kmHardlopen: row.km_hardlopen,
-    kmFietsen: row.km_fietsen,
-    kmZwemmen: row.km_zwemmen,
-    minHardlopen: row.min_hardlopen,
-    minFietsen: row.min_fietsen,
-    minZwemmen: row.min_zwemmen,
-    minSportschool: row.min_sportschool,
-    hrv: row.hrv,
-    hrRest: row.hr_rest,
-    sleepMinutes: row.sleep_minutes
-  }));
-}
-
-// ---- Prestaties (top 3 per onderdeel, gamification) ----
-// Werkt met genormaliseerde rijen {name, dagscore, kmTotaal, hrv, hrRest, sleepMinutes}
-// zodat zowel de "vandaag"-data (losse velden) als de week/maand-samenvattingen
-// (gemiddeldes/totalen) door dezelfde weergavefunctie kunnen.
-function medalEmoji(rank){
-  return rank===0 ? '\u{1F947}' : rank===1 ? '\u{1F948}' : rank===2 ? '\u{1F949}' : `${rank+1}.`;
-}
-function topRanking(rows, field, direction){
-  return rows
-    .filter(r => r[field]!=null)
-    .sort((a,b) => direction==='asc' ? a[field]-b[field] : b[field]-a[field])
-    .slice(0,3);
-}
-function renderAchievements(elId, rows, emptyLabel, isAverage){
-  const container = document.getElementById(elId);
-  if(!container) return;
-  if(!rows || rows.length===0){
-    container.innerHTML = `<div class="empty">${emptyLabel}</div>`;
-    return;
-  }
-  const suffix = isAverage ? ' (gem.)' : '';
-  const categories = [
-    { label: 'Hoogste dagscore'+suffix, field: 'dagscore', dir: 'desc', fmt: v => v.toFixed(1) },
-    { label: 'Hoogste HRV'+suffix, field: 'hrv', dir: 'desc', fmt: v => Math.round(v)+' ms' },
-    { label: 'Laagste rusthartslag'+suffix, field: 'hrRest', dir: 'asc', fmt: v => Math.round(v)+' bpm' },
-  ];
-  const cells = categories.map(cat=>{
-    const winner = topRanking(rows, cat.field, cat.dir)[0];
-    return `<div class="vital">
-      <span class="stat-label">${cat.label}</span>
-      <span class="stat-val">${winner ? medalEmoji(0)+' '+escapeHtml(winner.name) : '\u2014'}</span>
-      <span class="meal-meta">${winner ? cat.fmt(winner[cat.field]) : '\u2014'}</span>
-    </div>`;
-  }).join('');
-  container.innerHTML = `<div class="vitals-grid">${cells}</div>`;
-}
-
-// Somt/middelt de hele ploeg samen tot één teamscore per periode — anders
-// dan Prestaties (wie is de beste per onderdeel), gaat dit om het totaal-
-// plaatje van iedereen bij elkaar.
-function renderTeamTotals(elId, rows, emptyLabel, isAverage){
-  const container = document.getElementById(elId);
-  if(!container) return;
-  if(!rows || rows.length===0){
-    container.innerHTML = `<div class="empty">${emptyLabel}</div>`;
-    return;
-  }
-  const avgOf = arr => { const v = arr.filter(x=>x!=null); return v.length ? v.reduce((a,b)=>a+b,0)/v.length : null; };
-  const sumOf = f => rows.reduce((a,r)=>a+(Number(f(r))||0),0);
-  const dagscoreAvg = avgOf(rows.map(r=>r.dagscore));
-  const kmHardlopen = sumOf(r=>r.kmHardlopen);
-  const kmFietsen = sumOf(r=>r.kmFietsen);
-  const kmZwemmen = sumOf(r=>r.kmZwemmen);
-  const minHardlopen = sumOf(r=>r.minHardlopen);
-  const minFietsen = sumOf(r=>r.minFietsen);
-  const minZwemmen = sumOf(r=>r.minZwemmen);
-  const minSportschool = sumOf(r=>r.minSportschool);
-  const suffix = isAverage ? ' (gem.)' : '';
-  const pace = formatPace(kmHardlopen, minHardlopen);
-  const speed = formatSpeed(kmFietsen, minFietsen);
-  const swimDur = formatMinutes(minZwemmen);
-  const gymDur = formatMinutes(minSportschool);
-  const cells = [
-    `<div class="vital">
-      <span class="stat-label">Teamscore${suffix}</span>
-      <span class="stat-val">${dagscoreAvg!=null ? dagscoreAvg.toFixed(1) : '\u2014'}</span>
-      <span class="meal-meta">${rows.length} personen</span>
-    </div>`,
-    `<div class="vital">
-      <span class="stat-label">Hardlopen</span>
-      <span class="stat-val">${kmHardlopen ? kmHardlopen.toFixed(1)+' km' : '\u2014'}</span>
-      <span class="meal-meta">${pace ? pace : '\u2014'}</span>
-    </div>`,
-    `<div class="vital">
-      <span class="stat-label">Fietsen</span>
-      <span class="stat-val">${kmFietsen ? kmFietsen.toFixed(1)+' km' : '\u2014'}</span>
-      <span class="meal-meta">${speed ? speed : '\u2014'}</span>
-    </div>`,
-    `<div class="vital">
-      <span class="stat-label">Zwemmen</span>
-      <span class="stat-val">${kmZwemmen ? kmZwemmen.toFixed(1)+' km' : '\u2014'}</span>
-      <span class="meal-meta">${swimDur ? swimDur : '\u2014'}</span>
-    </div>`,
-    `<div class="vital">
-      <span class="stat-label">Sportschool</span>
-      <span class="stat-val">${gymDur ? gymDur : '\u2014'}</span>
-    </div>`,
-  ].join('');
-  container.innerHTML = `<div class="vitals-grid">${cells}</div>`;
-}
-
-async function renderTeam(allEntries){
-  const nameEl = document.getElementById('teamNameInput');
-  const currentName = await loadTeamName();
-  if(currentName) nameEl.value = currentName;
-
-  const todayStr = fmtDate(new Date());
-  const bodyEl = document.getElementById('teamBoardBody');
-  try{
-    const entries = allEntries || await loadAllTeamEntries();
-    const rows = entries.filter(e=>e.date===todayStr);
-    if(rows.length===0){
-      bodyEl.innerHTML = '<tr><td colspan="8" class="empty">Nog geen teamdata voor vandaag.</td></tr>';
-      return;
-    }
-    rows.sort((a,b)=>(b.dagscore||0)-(a.dagscore||0));
-    const n = rows.length;
-    const sum = f => rows.reduce((a,r)=>a+(Number(f(r))||0),0);
-    const avgOf = f => { const vals = rows.map(f).filter(v=>v!=null); return vals.length ? vals.reduce((a,b)=>a+b,0)/vals.length : null; };
-    const totalRow = n>1 ? `
-      <tr style="font-weight:700;border-top:2px solid var(--line);">
-        <td>Totaal (${n})</td>
-        <td>${(()=>{const v=avgOf(r=>r.dagscore); return v!=null?v.toFixed(1)+' gem.':'\u2014';})()}</td>
-        <td>${sum(r=>r.kmHardlopen).toFixed(1)}${(()=>{const p=formatPace(sum(r=>r.kmHardlopen),sum(r=>r.minHardlopen)); return p?' <span style="color:var(--ink-soft);font-size:11px;">('+p+')</span>':'';})()}</td>
-        <td>${sum(r=>r.kmFietsen).toFixed(1)}${(()=>{const s=formatSpeed(sum(r=>r.kmFietsen),sum(r=>r.minFietsen)); return s?' <span style="color:var(--ink-soft);font-size:11px;">('+s+')</span>':'';})()}</td>
-        <td>${sum(r=>r.kmZwemmen).toFixed(1)}${(()=>{const d=formatMinutes(sum(r=>r.minZwemmen)); return d?' <span style="color:var(--ink-soft);font-size:11px;">('+d+')</span>':'';})()}</td>
-        <td>${formatMinutes(sum(r=>r.minSportschool)) || '\u2014'}</td>
-        <td>${(()=>{const v=avgOf(r=>r.hrv); return v!=null?Math.round(v)+' ms gem.':'\u2014';})()}</td>
-        <td>${(()=>{const v=avgOf(r=>r.hrRest); return v!=null?Math.round(v)+' bpm gem.':'\u2014';})()}</td>
-      </tr>` : '';
-    bodyEl.innerHTML = rows.map(r=>`
-      <tr>
-        <td>${escapeHtml(r.name||'\u2014')}</td>
-        <td>${r.dagscore!=null ? r.dagscore.toFixed(1) : '\u2014'}</td>
-        <td>${r.kmHardlopen ? r.kmHardlopen.toFixed(1)+(formatPace(r.kmHardlopen,r.minHardlopen)?' <span style="color:var(--ink-soft);font-size:11px;">('+formatPace(r.kmHardlopen,r.minHardlopen)+')</span>':'') : '\u2014'}</td>
-        <td>${r.kmFietsen ? r.kmFietsen.toFixed(1)+(formatSpeed(r.kmFietsen,r.minFietsen)?' <span style="color:var(--ink-soft);font-size:11px;">('+formatSpeed(r.kmFietsen,r.minFietsen)+')</span>':'') : '\u2014'}</td>
-        <td>${r.kmZwemmen ? r.kmZwemmen.toFixed(1)+(formatMinutes(r.minZwemmen)?' <span style="color:var(--ink-soft);font-size:11px;">('+formatMinutes(r.minZwemmen)+')</span>':'') : '\u2014'}</td>
-        <td>${formatMinutes(r.minSportschool) || '\u2014'}</td>
-        <td>${r.hrv!=null ? r.hrv+' ms' : '\u2014'}</td>
-        <td>${r.hrRest!=null ? r.hrRest+' bpm' : '\u2014'}</td>
-      </tr>`).join('') + totalRow;
-  }catch(e){
-    console.error(e);
-    bodyEl.innerHTML = '<tr><td colspan="8" class="empty">Teambord kon niet geladen worden.</td></tr>';
-  }
-}
-
-function computePeriodTotals(days, allEntries){
-  const dateStrs = new Set(days.map(d=>fmtDate(d)));
-  const relevant = allEntries.filter(e=>dateStrs.has(e.date));
-  const dagscores=[], kcalIns=[], balansArr=[];
-  let burnedTotal=0, kmHardlopenTotal=0, kmFietsenTotal=0, kmZwemmenTotal=0;
-  for(const entry of relevant){
-    if(entry.dagscore!=null) dagscores.push(entry.dagscore);
-    if(entry.consumedKcal!=null) kcalIns.push(entry.consumedKcal);
-    if(entry.balans!=null) balansArr.push(entry.balans);
-    burnedTotal += entry.burnedKcal||0;
-    kmHardlopenTotal += entry.kmHardlopen||0;
-    kmFietsenTotal += entry.kmFietsen||0;
-    kmZwemmenTotal += entry.kmZwemmen||0;
-  }
-  const avg = arr => arr.length ? arr.reduce((a,b)=>a+b,0)/arr.length : null;
-  return {
-    dagscoreAvg: avg(dagscores), kcalInAvg: avg(kcalIns), balansAvg: avg(balansArr),
-    burnedTotal, kmHardlopenTotal, kmFietsenTotal, kmZwemmenTotal
-  };
-}
 function pctDelta(current, previous){
   if(current==null || previous==null || previous===0) return null;
   return Math.round(((current-previous)/Math.abs(previous))*100);
-}
-function deltaBadge(pct){
-  if(pct==null) return '';
-  const sign = pct>0 ? '+' : '';
-  const color = pct>0 ? 'var(--pine)' : (pct<0 ? 'var(--clay)' : 'var(--ink-soft)');
-  return ` <span style="color:${color};font-weight:600;">(${sign}${pct}%)</span>`;
-}
-function deltaBadgeInverted(pct){
-  if(pct==null) return '';
-  const sign = pct>0 ? '+' : '';
-  const color = pct>0 ? 'var(--clay)' : (pct<0 ? 'var(--pine)' : 'var(--ink-soft)');
-  return ` <span style="color:${color};font-weight:600;">(${sign}${pct}%)</span>`;
-}
-function computePeriodRows(days, allEntries){
-  const dateStrs = new Set(days.map(d=>fmtDate(d)));
-  const relevant = allEntries.filter(e=>dateStrs.has(e.date));
-  const byName = {};
-  for(const entry of relevant){
-    const name = entry.name || '\u2014';
-    if(!byName[name]) byName[name] = { days:0, dagscores:[], kcalIns:[], burnedTotal:0, kmHardlopenTotal:0, kmFietsenTotal:0, kmZwemmenTotal:0, minHardlopenTotal:0, minFietsenTotal:0, minZwemmenTotal:0, minSportschoolTotal:0, balansArr:[], hrvs:[], hrRests:[], sleepMins:[] };
-    const agg = byName[name];
-    agg.days++;
-    if(entry.dagscore!=null) agg.dagscores.push(entry.dagscore);
-    if(entry.consumedKcal!=null) agg.kcalIns.push(entry.consumedKcal);
-    if(entry.burnedKcal!=null) agg.burnedTotal += entry.burnedKcal;
-    agg.kmHardlopenTotal += entry.kmHardlopen||0;
-    agg.kmFietsenTotal += entry.kmFietsen||0;
-    agg.kmZwemmenTotal += entry.kmZwemmen||0;
-    agg.minHardlopenTotal += entry.minHardlopen||0;
-    agg.minFietsenTotal += entry.minFietsen||0;
-    agg.minZwemmenTotal += entry.minZwemmen||0;
-    agg.minSportschoolTotal += entry.minSportschool||0;
-    if(entry.balans!=null) agg.balansArr.push(entry.balans);
-    if(entry.hrv!=null) agg.hrvs.push(entry.hrv);
-    if(entry.hrRest!=null) agg.hrRests.push(entry.hrRest);
-    if(entry.sleepMinutes) agg.sleepMins.push(entry.sleepMinutes);
-  }
-  const avg = arr => arr.length ? Math.round(arr.reduce((a,b)=>a+b,0)/arr.length) : null;
-  const byNameRows = {};
-  for(const [name, agg] of Object.entries(byName)){
-    byNameRows[name] = {
-      name,
-      days: agg.days,
-      dagscoreAvg: agg.dagscores.length ? Math.round((agg.dagscores.reduce((a,b)=>a+b,0)/agg.dagscores.length)*10)/10 : null,
-      kcalInAvg: avg(agg.kcalIns),
-      burnedTotal: agg.burnedTotal,
-      kmHardlopenTotal: agg.kmHardlopenTotal,
-      kmFietsenTotal: agg.kmFietsenTotal,
-      kmZwemmenTotal: agg.kmZwemmenTotal,
-      minHardlopenTotal: agg.minHardlopenTotal,
-      minFietsenTotal: agg.minFietsenTotal,
-      minZwemmenTotal: agg.minZwemmenTotal,
-      minSportschoolTotal: agg.minSportschoolTotal,
-      balansAvg: avg(agg.balansArr),
-      hrvAvg: avg(agg.hrvs),
-      hrRestAvg: avg(agg.hrRests),
-      sleepAvg: avg(agg.sleepMins)
-    };
-  }
-  return byNameRows;
-}
-
-function renderTeamPeriod(days, bodyElId, emptyLabel, errorLabel, previousDays, allEntries, achievementsElId, teamTotalElId){
-  const bodyEl = document.getElementById(bodyElId);
-  try{
-    const byNameRows = computePeriodRows(days, allEntries);
-    let rows = Object.values(byNameRows);
-    if(achievementsElId){
-      const normRows = rows.map(r=>({
-        name: r.name, dagscore: r.dagscoreAvg, hrv: r.hrvAvg, hrRest: r.hrRestAvg, sleepMinutes: r.sleepAvg,
-        kmHardlopen: r.kmHardlopenTotal, kmFietsen: r.kmFietsenTotal, kmZwemmen: r.kmZwemmenTotal,
-        minHardlopen: r.minHardlopenTotal, minFietsen: r.minFietsenTotal, minZwemmen: r.minZwemmenTotal, minSportschool: r.minSportschoolTotal
-      }));
-      renderAchievements(achievementsElId, normRows, emptyLabel, true);
-      if(teamTotalElId) renderTeamTotals(teamTotalElId, normRows, emptyLabel, true);
-    }
-    if(rows.length===0){
-      bodyEl.innerHTML = `<tr><td colspan="9" class="empty">${emptyLabel}</td></tr>`;
-      return;
-    }
-    let prevByNameRows = null;
-    if(previousDays){
-      try{ prevByNameRows = computePeriodRows(previousDays, allEntries); }catch(e){ prevByNameRows = null; }
-    }
-    if(prevByNameRows){
-      rows = rows.map(r=>{
-        const p = prevByNameRows[r.name];
-        if(!p) return r;
-        return {
-          ...r,
-          dDagscore: pctDelta(r.dagscoreAvg, p.dagscoreAvg),
-          dHardlopen: pctDelta(r.kmHardlopenTotal, p.kmHardlopenTotal),
-          dFietsen: pctDelta(r.kmFietsenTotal, p.kmFietsenTotal),
-          dZwemmen: pctDelta(r.kmZwemmenTotal, p.kmZwemmenTotal)
-        };
-      });
-    }
-    rows.sort((a,b)=>(b.dagscoreAvg||0)-(a.dagscoreAvg||0));
-    const n = rows.length;
-    const sum = f => rows.reduce((a,r)=>a+(Number(f(r))||0),0);
-    const avgOf = f => { const vals = rows.map(f).filter(v=>v!=null); return vals.length ? vals.reduce((a,b)=>a+b,0)/vals.length : null; };
-    let totalDDagscore=null, totalDHardlopen=null, totalDFietsen=null, totalDZwemmen=null;
-    if(previousDays){
-      const curTotals = computePeriodTotals(days, allEntries);
-      const prevTotals = computePeriodTotals(previousDays, allEntries);
-      totalDDagscore = pctDelta(curTotals.dagscoreAvg, prevTotals.dagscoreAvg);
-      totalDHardlopen = pctDelta(curTotals.kmHardlopenTotal, prevTotals.kmHardlopenTotal);
-      totalDFietsen = pctDelta(curTotals.kmFietsenTotal, prevTotals.kmFietsenTotal);
-      totalDZwemmen = pctDelta(curTotals.kmZwemmenTotal, prevTotals.kmZwemmenTotal);
-    }
-    const totalRow = n>=1 ? `
-      <tr style="font-weight:700;border-top:2px solid var(--line);">
-        <td>Totaal (${n})</td>
-        <td>\u2014</td>
-        <td>${(()=>{const v=avgOf(r=>r.dagscoreAvg); return v!=null?v.toFixed(1)+' gem.':'\u2014';})()}</td>
-        <td>${sum(r=>r.kmHardlopenTotal).toFixed(1)}${(()=>{const p=formatPace(sum(r=>r.kmHardlopenTotal),sum(r=>r.minHardlopenTotal)); return p?' <span style="color:var(--ink-soft);font-size:11px;">('+p+')</span>':'';})()}</td>
-        <td>${sum(r=>r.kmFietsenTotal).toFixed(1)}${(()=>{const s=formatSpeed(sum(r=>r.kmFietsenTotal),sum(r=>r.minFietsenTotal)); return s?' <span style="color:var(--ink-soft);font-size:11px;">('+s+')</span>':'';})()}</td>
-        <td>${sum(r=>r.kmZwemmenTotal).toFixed(1)}${(()=>{const d=formatMinutes(sum(r=>r.minZwemmenTotal)); return d?' <span style="color:var(--ink-soft);font-size:11px;">('+d+')</span>':'';})()}</td>
-        <td>${formatMinutes(sum(r=>r.minSportschoolTotal)) || '\u2014'}</td>
-        <td>${(()=>{const v=avgOf(r=>r.hrvAvg); return v!=null?Math.round(v)+' ms gem.':'\u2014';})()}</td>
-        <td>${(()=>{const v=avgOf(r=>r.hrRestAvg); return v!=null?Math.round(v)+' bpm gem.':'\u2014';})()}</td>
-      </tr>` : '';
-    bodyEl.innerHTML = rows.map(r=>`
-      <tr>
-        <td>${escapeHtml(r.name)}</td>
-        <td>${r.days}</td>
-        <td>${r.dagscoreAvg!=null ? r.dagscoreAvg.toFixed(1) : '\u2014'}</td>
-        <td>${r.kmHardlopenTotal ? r.kmHardlopenTotal.toFixed(1)+(formatPace(r.kmHardlopenTotal,r.minHardlopenTotal)?' <span style="color:var(--ink-soft);font-size:11px;">('+formatPace(r.kmHardlopenTotal,r.minHardlopenTotal)+')</span>':'') : '\u2014'}</td>
-        <td>${r.kmFietsenTotal ? r.kmFietsenTotal.toFixed(1)+(formatSpeed(r.kmFietsenTotal,r.minFietsenTotal)?' <span style="color:var(--ink-soft);font-size:11px;">('+formatSpeed(r.kmFietsenTotal,r.minFietsenTotal)+')</span>':'') : '\u2014'}</td>
-        <td>${r.kmZwemmenTotal ? r.kmZwemmenTotal.toFixed(1)+(formatMinutes(r.minZwemmenTotal)?' <span style="color:var(--ink-soft);font-size:11px;">('+formatMinutes(r.minZwemmenTotal)+')</span>':'') : '\u2014'}</td>
-        <td>${formatMinutes(r.minSportschoolTotal) || '\u2014'}</td>
-        <td>${r.hrvAvg!=null ? r.hrvAvg+' ms' : '\u2014'}</td>
-        <td>${r.hrRestAvg!=null ? r.hrRestAvg+' bpm' : '\u2014'}</td>
-      </tr>`).join('') + totalRow;
-  }catch(e){
-    console.error(e);
-    bodyEl.innerHTML = `<tr><td colspan="9" class="empty">${errorLabel}</td></tr>`;
-  }
-}
-// ---- Records aller tijden ----
-// In tegenstelling tot de Prestaties-kaarten hierboven (die alleen de
-// lópende week/maand/kwartaal bekijken), kijkt dit over de VOLLEDIGE
-// geschiedenis: wie had ooit, op dag/week/maand/kwartaal-niveau, de beste
-// waarde per onderdeel (dagscore/hardlopen/zwemmen/hrv/rusthartslag/slaap).
-function getMondayOf(dateStr){
-  const d = new Date(dateStr+'T00:00:00');
-  const day = d.getDay();
-  d.setDate(d.getDate() + (day===0 ? -6 : 1-day));
-  return fmtDate(d);
-}
-function quarterKeyOf(dateStr){
-  const [y,m] = dateStr.split('-').map(Number);
-  return `${y}-Q${Math.floor((m-1)/3)+1}`;
-}
-function addDaysToKey(dateStr, days){
-  const d = new Date(dateStr+'T00:00:00');
-  d.setDate(d.getDate()+days);
-  return fmtDate(d);
-}
-function prevMonthKeyOf(key){
-  const [y,m] = key.split('-').map(Number);
-  const d = new Date(y, m-2, 1);
-  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
-}
-function prevQuarterKeyOf(key){
-  const [yStr, qStr] = key.split('-Q');
-  let y = Number(yStr), q = Number(qStr)-1;
-  if(q<1){ q=4; y-=1; }
-  return `${y}-Q${q}`;
-}
-// Groepeert team_entries-records per persoon+periode en telt/middelt alle
-// onderdelen op — niet alleen dagscore, ook km hardlopen en tijd zwemmen
-// (zwemafstand is vaak onbetrouwbaar, duur juist niet).
-function groupEntriesByPeriod(entries, keyFn, labelFn){
-  const groups = {};
-  for(const e of entries){
-    const periodKey = keyFn(e.date);
-    const groupKey = e.name+'|'+periodKey;
-    if(!groups[groupKey]) groups[groupKey] = { name: e.name, periodKey, dagscores:[], kmHardlopen:0, kmFietsen:0, minZwemmen:0, minSportschool:0, hrvs:[], hrRests:[], sleeps:[] };
-    const g = groups[groupKey];
-    if(e.dagscore!=null) g.dagscores.push(e.dagscore);
-    g.kmHardlopen += e.kmHardlopen||0;
-    g.kmFietsen += e.kmFietsen||0;
-    g.minZwemmen += e.minZwemmen||0;
-    g.minSportschool += e.minSportschool||0;
-    if(e.hrv!=null) g.hrvs.push(e.hrv);
-    if(e.hrRest!=null) g.hrRests.push(e.hrRest);
-    if(e.sleepMinutes) g.sleeps.push(e.sleepMinutes);
-  }
-  const avg = arr => arr.length ? arr.reduce((a,b)=>a+b,0)/arr.length : null;
-  return Object.values(groups).map(g=>({
-    name: g.name,
-    periodKey: g.periodKey,
-    label: labelFn(g.periodKey),
-    dagscore: avg(g.dagscores),
-    kmHardlopen: g.kmHardlopen,
-    kmFietsen: g.kmFietsen,
-    minZwemmen: g.minZwemmen,
-    minSportschool: g.minSportschool,
-    hrv: avg(g.hrvs),
-    hrRest: avg(g.hrRests),
-    sleepMinutes: avg(g.sleeps)
-  }));
-}
-// Vindt, over alle personen en periodes van dit niveau, wie de grootste
-// %-stijging in dagscore had t.o.v. hun eigen score in de exact
-// voorafgaande periode (bijv. deze week vs de week ervoor voor diezelfde
-// persoon) — niet zomaar de vorige periode met data, maar echt de
-// kalender-aangrenzende periode.
-function computeBiggestImprovement(rows, prevKeyFn){
-  const byNameAndKey = {};
-  for(const r of rows) byNameAndKey[r.name+'|'+r.periodKey] = r;
-  let best = null;
-  for(const r of rows){
-    if(r.dagscore==null) continue;
-    const prev = byNameAndKey[r.name+'|'+prevKeyFn(r.periodKey)];
-    if(!prev || prev.dagscore==null) continue;
-    const delta = pctDelta(r.dagscore, prev.dagscore);
-    if(delta==null || delta<=0) continue;
-    if(!best || delta>best.delta) best = { name:r.name, label:r.label, delta, dagscore:r.dagscore };
-  }
-  return best;
-}
-const RECORD_METRICS = [
-  { key:'dagscore', label:'Dagscore', dir:'desc', fmt:v=>v.toFixed(1) },
-  { key:'kmHardlopen', label:'Meeste km hardlopen', dir:'desc', fmt:v=>v.toFixed(1)+' km' },
-  { key:'kmFietsen', label:'Meeste km fietsen', dir:'desc', fmt:v=>v.toFixed(1)+' km' },
-  { key:'minZwemmen', label:'Meeste tijd zwemmen', dir:'desc', fmt:v=>formatMinutes(v) },
-  { key:'minSportschool', label:'Meeste tijd sportschool', dir:'desc', fmt:v=>formatMinutes(v) },
-  { key:'hrv', label:'Hoogste HRV', dir:'desc', fmt:v=>Math.round(v)+' ms' },
-  { key:'hrRest', label:'Laagste rusthartslag', dir:'asc', fmt:v=>Math.round(v)+' bpm' },
-];
-// Rendert één records-blokje (dag/week/maand/kwartaal) met alle 6 onderdelen
-// naast elkaar, plus (optioneel) de grootste stijging t.o.v. de vorige
-// periode als extra tegel in dezelfde rij.
-function renderRecordsBlock(elId, rows){
-  const container = document.getElementById(elId);
-  if(!container) return;
-  if(!rows || rows.length===0){
-    container.innerHTML = '<div class="empty">Nog geen teamdata.</div>';
-    return;
-  }
-  let cells = RECORD_METRICS.map(m=>{
-    const winner = topRanking(rows, m.key, m.dir)[0];
-    const hasValue = winner && winner[m.key];
-    return `<div class="vital">
-      <span class="stat-label">${m.label}</span>
-      <span class="stat-val">${hasValue ? medalEmoji(0)+' '+escapeHtml(winner.name) : '\u2014'}</span>
-      <span class="meal-meta">${hasValue ? m.fmt(winner[m.key])+' &middot; '+escapeHtml(winner.label) : '\u2014'}</span>
-    </div>`;
-  }).join('');
-  container.innerHTML = `<div class="vitals-grid">${cells}</div>`;
-}
-let _prestatiesRecordsCache = null;
-function computeAllTimeRecordsCache(allEntries){
-  if(!allEntries || allEntries.length===0){
-    _prestatiesRecordsCache = { today: [], week: [], month: [], quarter: [] };
-    return;
-  }
-  const monthLabel = key => { const [y,m] = key.split('-'); return new Date(Number(y),Number(m)-1,1).toLocaleDateString('nl-NL',{month:'long',year:'numeric'}); };
-  const dayRows = allEntries.map(e=>({
-    name: e.name, periodKey: e.date, label: new Date(e.date+'T00:00:00').toLocaleDateString('nl-NL',{day:'numeric',month:'short',year:'numeric'}),
-    dagscore: e.dagscore, kmHardlopen: e.kmHardlopen, kmFietsen: e.kmFietsen, minZwemmen: e.minZwemmen, minSportschool: e.minSportschool, hrv: e.hrv, hrRest: e.hrRest, sleepMinutes: e.sleepMinutes
-  }));
-  const weekRows = groupEntriesByPeriod(allEntries, e=>getMondayOf(e), key=>'week van '+new Date(key+'T00:00:00').toLocaleDateString('nl-NL',{day:'numeric',month:'short'}));
-  const monthRows = groupEntriesByPeriod(allEntries, e=>e.slice(0,7), monthLabel);
-  const quarterRows = groupEntriesByPeriod(allEntries, e=>quarterKeyOf(e), key=>key);
-
-  _prestatiesRecordsCache = { today: dayRows, week: weekRows, month: monthRows, quarter: quarterRows };
-}
-
-// ---- Prestaties-tabblad: één set kaarten die wisselt met de gekozen periode ----
-// i.p.v. alle 6 periodes tegelijk onder elkaar (was onoverzichtelijk/lang).
-let _prestatiesAllEntries = [];
-function renderPrestatiesForPeriod(period){
-  const allEntries = _prestatiesAllEntries;
-  const todayStr = fmtDate(new Date());
-
-  const periodConfig = {
-    today: { days: null, label: 'Nog geen teamdata voor vandaag.' },
-    week: { days: weekDates(new Date()), label: 'Nog geen teamdata deze week.' },
-    lastWeek: { days: lastWeekDates(new Date()), label: 'Nog geen teamdata voor vorige week.' },
-    month: { days: monthDates(new Date()), label: 'Nog geen teamdata deze maand.' },
-    lastMonth: { days: lastMonthDates(new Date()), label: 'Nog geen teamdata voor vorige maand.' },
-    quarter: { days: quarterDates(new Date()), label: 'Nog geen teamdata dit kwartaal.' },
-  };
-  const cfg = periodConfig[period] || periodConfig.week;
-
-  let normRows, isAverage;
-  if(period==='today'){
-    const rows = allEntries.filter(e=>e.date===todayStr);
-    normRows = rows.map(r=>({
-      name: r.name, dagscore: r.dagscore, hrv: r.hrv, hrRest: r.hrRest, sleepMinutes: r.sleepMinutes,
-      kmHardlopen: r.kmHardlopen, kmFietsen: r.kmFietsen, kmZwemmen: r.kmZwemmen,
-      minHardlopen: r.minHardlopen, minFietsen: r.minFietsen, minZwemmen: r.minZwemmen, minSportschool: r.minSportschool
-    }));
-    isAverage = false;
-  } else {
-    const byNameRows = computePeriodRows(cfg.days, allEntries);
-    const rows = Object.values(byNameRows);
-    normRows = rows.map(r=>({
-      name: r.name, dagscore: r.dagscoreAvg, hrv: r.hrvAvg, hrRest: r.hrRestAvg, sleepMinutes: r.sleepAvg,
-      kmHardlopen: r.kmHardlopenTotal, kmFietsen: r.kmFietsenTotal, kmZwemmen: r.kmZwemmenTotal,
-      minHardlopen: r.minHardlopenTotal, minFietsen: r.minFietsenTotal, minZwemmen: r.minZwemmenTotal, minSportschool: r.minSportschoolTotal
-    }));
-    isAverage = true;
-  }
-
-  renderAchievements('achievementsCurrent', normRows, cfg.label, isAverage);
-  renderTeamTotals('teamTotalCurrent', normRows, cfg.label, isAverage);
-
-  // Records (aller tijden) bestaat alleen op dag/week/maand/kwartaal-niveau,
-  // niet apart voor "vorige week/maand" — dan verbergen we die kaart.
-  const recordsCardWrap = document.getElementById('recordsCardWrap');
-  const recordsTitle = document.getElementById('recordsCardTitle');
-  const recordsLevelMap = { today: ['today','beste dag ooit'], week: ['week','beste week ooit'], month: ['month','beste maand ooit'], quarter: ['quarter','beste kwartaal ooit'] };
-  if(recordsLevelMap[period]){
-    const [cacheKey, titleSuffix] = recordsLevelMap[period];
-    if(recordsCardWrap) recordsCardWrap.style.display = '';
-    if(recordsTitle) recordsTitle.textContent = 'Records \u2014 ' + titleSuffix;
-    const rowsForRecords = _prestatiesRecordsCache ? _prestatiesRecordsCache[cacheKey] : [];
-    renderRecordsBlock('recordsCurrent', rowsForRecords);
-  } else {
-    if(recordsCardWrap) recordsCardWrap.style.display = 'none';
-  }
-}
-
-async function renderAllTeamViews(){
-  let allEntries = [];
-  try{
-    allEntries = await loadAllTeamEntries();
-  }catch(e){
-    console.error('Ophalen teamdata', e);
-  }
-  _prestatiesAllEntries = allEntries;
-  computeAllTimeRecordsCache(allEntries);
-  const periodSel = document.getElementById('prestatiesPeriodSelect');
-  renderPrestatiesForPeriod(periodSel ? periodSel.value : 'week');
-  await renderTeam(allEntries);
-  renderTeamPeriod(weekDates(new Date()), 'teamWeekBody', 'Nog geen teamdata deze week.', 'Teamweekoverzicht kon niet geladen worden.', lastWeekDates(new Date()), allEntries);
-  renderTeamPeriod(lastWeekDates(new Date()), 'teamLastWeekBody', 'Nog geen teamdata voor vorige week.', 'Teamoverzicht vorige week kon niet geladen worden.', undefined, allEntries);
-  renderTeamPeriod(monthDates(new Date()), 'teamMonthBody', 'Nog geen teamdata deze maand.', 'Teammaandoverzicht kon niet geladen worden.', lastMonthDates(new Date()), allEntries);
-  renderTeamPeriod(lastMonthDates(new Date()), 'teamLastMonthBody', 'Nog geen teamdata voor vorige maand.', 'Teamoverzicht vorige maand kon niet geladen worden.', undefined, allEntries);
-  renderTeamPeriod(quarterDates(new Date()), 'teamQuarterBody', 'Nog geen teamdata dit kwartaal.', 'Teamkwartaaloverzicht kon niet geladen worden.', undefined, allEntries);
 }
 
 // ---- Profiel (eenmalig: geboortedatum + lengte, nodig voor kcal-berekening) ----
@@ -6542,7 +6015,6 @@ document.getElementById('teamNameSaveBtn').addEventListener('click', async ()=>{
   renderHiddenDefaults();
   checkTredictSyncStatus();
   renderDashboard();
-  renderAllTeamViews();
   renderCustomQuickAdds();
   renderTrendChart(true);
 });
@@ -6573,42 +6045,6 @@ document.getElementById('profileSaveBtn').addEventListener('click', async ()=>{
   statusEl.classList.remove('status-err');
   document.getElementById('profileOnboarding').style.display = 'none';
   renderDashboard();
-});
-
-let _resyncInProgress = false;
-document.getElementById('teamResyncBtn').addEventListener('click', async ()=>{
-  const btn = document.getElementById('teamResyncBtn');
-  const statusEl = document.getElementById('teamResyncStatus');
-  if(_resyncInProgress) return;
-  const name = await loadTeamName();
-  if(!name){
-    statusEl.innerHTML = '<span class="status-err">Vul en sla eerst je teamnaam op.</span>';
-    return;
-  }
-  _resyncInProgress = true;
-  btn.disabled = true;
-  const days = [...lastMonthDates(new Date()), ...monthDates(new Date())].filter(d=>d<=new Date());
-  let synced = 0, skippedEmpty = 0, skippedRateLimit = 0;
-  for(const d of days){
-    const dateStr = fmtDate(d);
-    statusEl.textContent = `Bezig: ${dateStr} (${synced+skippedEmpty+skippedRateLimit+1}/${days.length})...`;
-    const [meals, training, vitals] = await Promise.all([loadMeals(dateStr), loadTraining(dateStr), loadVitalsWithGarminFallback(currentOwner(), dateStr)]);
-    const hasData = (meals && meals.length>0) || training || (vitals && (vitals.hrRest!=null||vitals.hrv!=null||vitals.sleepMinutes));
-    if(!hasData){ skippedEmpty++; continue; }
-    try{
-      await syncDateToTeamBoard(dateStr, training||null, vitals||null);
-      synced++;
-    }catch(e){
-      console.error('Resync per dag', e);
-      skippedRateLimit++;
-    }
-    await sleep(300);
-  }
-  btn.disabled = false;
-  _resyncInProgress = false;
-  let msg = `Klaar: ${synced} dag(en) gesynchroniseerd.`;
-  statusEl.textContent = msg;
-  renderAllTeamViews();
 });
 
 async function renderPersonalPeriod(days, labelElId, bodyElId, label){
@@ -6801,8 +6237,7 @@ const TABS = {
   maand:        { titel:'Voortgang',  groep:'trend', open:()=>renderMaand() },
   geschiedenis: { titel:'Voortgang',  groep:'trend', open:()=>renderHistory() },
   meer:         { titel:'Meer',       groep:'meer' },
-  team:         { titel:'Team',       groep:'meer', terug:true, open:()=>renderAllTeamViews() },
-  prestaties:   { titel:'Team', groep:'meer', terug:true, open:()=>renderAllTeamViews() },
+  team:         { titel:'Welkom', groep:'meer' },
   recepten:     { titel:'Recepten',   groep:'meer', terug:true, open:()=>renderRecepten() },
   luisteren:    { titel:'Luisteren',  groep:'meer', terug:true, open:()=>openLuisteren() },
   fantasy:      { titel:'Fantasy ESPN', groep:'meer', open:()=>{ const k = document.getElementById('fantasyKader'); if(!k.getAttribute('src')) k.src = '/overig?app=1'; } }
@@ -6814,15 +6249,15 @@ function showTab(tab, fromHistory){
   if(!def) return;
   const changed = state.tab !== tab;
   state.tab = tab;
+  document.documentElement.classList.toggle('spot', tab==='luisteren');
   Object.keys(TABS).forEach(k=>{ document.getElementById('tab-'+k).style.display = (k===tab) ? 'block' : 'none'; });
   document.querySelectorAll('.mainnav button').forEach(b=>{
-    const on = b.dataset.tab === def.groep || (b.classList.contains('desk') && (b.dataset.tab === tab || (tab==='team' && b.dataset.tab==='prestaties')));
+    const on = b.dataset.tab === def.groep || (b.classList.contains('desk') && (b.dataset.tab === tab));
     b.classList.toggle('active', on);
     if(on) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current');
   });
   document.querySelectorAll('.segmented button').forEach(b=>b.classList.toggle('active', b.dataset.tab===tab));
   document.getElementById('voortgangTabs').hidden = def.groep !== 'trend';
-  document.getElementById('teamTabs').hidden = tab!=='team' && tab!=='prestaties';
   document.getElementById('dateNav').hidden = !def.datum;
   document.getElementById('backToMeer').hidden = !def.terug;
   document.getElementById('viewTitle').textContent = def.titel;
@@ -8946,7 +8381,7 @@ document.getElementById('darkModeToggle').addEventListener('click', ()=>{
 applyDarkMode(loadDarkMode());
 
 // Zonder ingevulde naam kan niemand per ongeluk andermans data zien of
-// bewerken: spring dan direct naar Team en vraag om de naam eerst in te vullen.
+// bewerken: vraag dan eerst om de naam.
 if(!currentOwner()){
   showTab('team', true);
   const teamNameStatusEl = document.getElementById('teamNameStatus');
@@ -8959,7 +8394,6 @@ if(!currentOwner()){
 }
 document.getElementById('trendMetricSelect').addEventListener('change', ()=>renderTrendChart());
 document.getElementById('trendPeriodSelect').addEventListener('change', ()=>renderTrendChart());
-document.getElementById('prestatiesPeriodSelect')?.addEventListener('change', (e)=>renderPrestatiesForPeriod(e.target.value));
 document.getElementById('trendRefreshBtn').addEventListener('click', ()=>renderTrendChart(true));
 
 document.getElementById('trainingGoalSaveBtn')?.addEventListener('click', async (e)=>{
