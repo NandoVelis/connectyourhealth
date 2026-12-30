@@ -1965,7 +1965,7 @@
   <section id="tab-luisteren" style="display:none;">
     <div class="lst-pagina">
       <div class="card lst-bieb">
-        <div class="lst-groep" role="group" aria-label="Soort podcast"><button type="button" data-lst-groep="hardlopen">Hardlopen</button><button type="button" data-lst-groep="overig">Overig</button></div>
+        <div class="lst-groep" role="group" aria-label="Soort podcast"><button type="button" data-lst-groep="hardlopen">Hardlopen</button><button type="button" data-lst-groep="overig">Sport</button></div>
         <h3>Bibliotheek</h3>
         <div class="lst-chips lst-rubrieken" id="lstRubrieken" role="group" aria-label="Rubriek" hidden></div>
         <div class="lst-shows" id="lstShows" role="group" aria-label="Filter op podcast"></div>
@@ -5490,9 +5490,9 @@ document.getElementById('speler').addEventListener('click', e => {
 // Bibliotheek: links (telefoon: bovenaan) de podcasts, daarnaast een lijst per soort. Beide filteren.
 const LST_SOORTEN = [['overzicht','Overzicht'],['luisteren','Te luisteren'],['klaar','Klaar']];
 let _lstRijen = [], _lstShows = [], _lstOverzicht = null, _lstSoort = 'overzicht', _lstShow = null, _lstGroep = 'hardlopen', _lstRubriek = '';
-// Overig: podcasts die niet over hardlopen gaan. Daarvan is alleen de beschrijving uit de feed bekend.
+// Overig (heet Sport op de pagina): podcasts die niet over hardlopen gaan. Daarvan is alleen de beschrijving uit de feed bekend.
 const lstOverig = naam => _lstShows.some(x => x.name===naam && x.soort==='overig');
-// Rubriek is een pad van breed naar smal, bv. Sport/Voetbal/FC Groningen. Kiezen filtert op alles daaronder.
+// Rubriek is een pad van breed naar smal, bv. Voetbal/FC Groningen. Kiezen filtert op alles daaronder.
 const lstInRubriek = naam => { const x = _lstShows.find(y => y.name===naam); return !_lstRubriek || (((x && x.rubriek) || '') + '/').startsWith(_lstRubriek + '/'); };
 const lstVanGroep = () => _lstRijen.filter(r => lstOverig(r.show)===(_lstGroep==='overig'));
 function lstLeeg(){
