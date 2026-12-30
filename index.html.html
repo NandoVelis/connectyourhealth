@@ -1681,6 +1681,19 @@
             </div>
           </div>
         </div>
+        <div class="qa-row" data-default-key="gelsloop">
+          <div class="qa-info">
+            <div class="meal-desc">⚡ Gels tijdens het lopen, 45 g elke 30 min</div>
+            <div class="meal-meta"><span class="qa-sum"></span><span id="gelsLoopTekst"></span></div>
+          </div>
+          <button class="qa-add" id="quickAddGelsLoop" type="button" aria-label="Gels tijdens het lopen toevoegen">+</button>
+          <div class="qa-ctrl">
+            <span class="qa-pair"><input type="number" id="gelsLoopMin" value="120" min="0" step="5" aria-label="Duur van je training in minuten"><span>min lopen</span></span>
+            <div class="qa-opts">
+              <button class="btn-secondary defaultQuickAddRemove" type="button" data-key="gelsloop">Verwijderen</button>
+            </div>
+          </div>
+        </div>
         <div class="qa-row" data-default-key="gel45">
           <div class="qa-info">
             <div class="meal-desc">⚡ Gel 45 g, Nduranz banaan-karamel</div>
@@ -2204,7 +2217,7 @@ function trainingKey(dateStr){ return 'training-'+dateStr; }
 
 function sleep(ms){ return new Promise(r=>setTimeout(r, ms)); }
 
-// Dezelfde naam die je bij Team instelt, dient nu ook als jouw identiteit
+// Dezelfde naam die je bij de start invult, dient nu ook als jouw identiteit
 // voor je hele persoonlijke dashboard (meals/training/vitals/weight).
 function currentOwner(){
   try{
@@ -3290,7 +3303,7 @@ async function loadTrainingGoal(){
 }
 async function saveTrainingGoal(text){
   const owner = currentOwner();
-  if(!owner) return { ok:false, error:'Vul eerst je naam in bij Meer > Team.' };
+  if(!owner) return { ok:false, error:'Vul eerst je naam in.' };
   const parsed = parseTrainingGoal(text);
   if(!parsed) return { ok:false, error:'Kon geen tijd + afstand herkennen. Gebruik bijv. "24:00 op de 4 mijl" of "45:00 op de 10km".' };
   try{
@@ -4725,13 +4738,14 @@ async function renderDashboard(){
   document.getElementById('dateLabel').textContent = fmtDateLabel(state.currentDate);
 
   const owner = currentOwner();
+  vulGelsLoop().catch(e => console.warn('Gels bij training', e));
   if(!owner){
     document.getElementById('trainingDetail').innerHTML = '<div class="empty">Vul eerst je naam in bij het tabblad Team om je persoonlijke dashboard te gebruiken.</div>';
-    document.getElementById('mealList').innerHTML = '<div class="empty">Vul eerst je naam in bij Meer > Team.</div>';
+    document.getElementById('mealList').innerHTML = '<div class="empty">Vul eerst je naam in.</div>';
     document.getElementById('macroBars').innerHTML = '';
     document.getElementById('dagscoreBreakdown').innerHTML = '';
     const tipElEarly = document.getElementById('nutritionTip');
-    if(tipElEarly) tipElEarly.textContent = 'Vul eerst je naam in bij Meer > Team.';
+    if(tipElEarly) tipElEarly.textContent = 'Vul eerst je naam in.';
     return;
   }
 
@@ -6362,7 +6376,7 @@ document.getElementById('saveMeal').addEventListener('click', async ()=>{
     return;
   }
   if(!currentOwner()){
-    document.getElementById('saveStatus').innerHTML = '<span class="status-err">Vul eerst je naam in bij Meer > Team.</span>';
+    document.getElementById('saveStatus').innerHTML = '<span class="status-err">Vul eerst je naam in.</span>';
     return;
   }
   const portions = Math.max(1, Number(fPortionsEl.value)||1);
@@ -6424,7 +6438,7 @@ document.getElementById('saveMeal').addEventListener('click', async ()=>{
 // ---- Snel toevoegen: vaste opties ----
 async function quickAdd(meal, statusEl, btn){
   if(!currentOwner()){
-    statusEl.innerHTML = '<span class="status-err">Vul eerst je naam in bij Meer > Team.</span>';
+    statusEl.innerHTML = '<span class="status-err">Vul eerst je naam in.</span>';
     return;
   }
   btn.disabled = true;
@@ -6709,7 +6723,7 @@ scanEl('scanForm').addEventListener('submit', (e)=>{ e.preventDefault(); scanSto
 scanEl('scanProduct').addEventListener('input', (e)=>{ if(e.target.id==='scanAantal') scanKnop(); });
 scanEl('scanProduct').addEventListener('click', async (e)=>{
   if(e.target.id!=='scanAdd' || !_scanGevonden) return;
-  if(!currentOwner()){ scanEl('quickAddStatus').innerHTML = '<span class="status-err">Vul eerst je naam in bij Meer > Team.</span>'; return; }
+  if(!currentOwner()){ scanEl('quickAddStatus').innerHTML = '<span class="status-err">Vul eerst je naam in.</span>'; return; }
   const { n, ...item } = scanItem(), bewaar = scanEl('scanBewaar').checked;
   if(!n) return;
   e.target.disabled = true;
@@ -6738,7 +6752,7 @@ document.getElementById('broodLijst').addEventListener('click', (e)=>{
 });
 document.getElementById('broodAdd').addEventListener('click', async (e)=>{
   if(!currentOwner()){
-    document.getElementById('quickAddStatus').innerHTML = '<span class="status-err">Vul eerst je naam in bij Meer > Team.</span>';
+    document.getElementById('quickAddStatus').innerHTML = '<span class="status-err">Vul eerst je naam in.</span>';
     return;
   }
   const moment = broodMoment();
@@ -6784,12 +6798,14 @@ document.getElementById('etenVoorstel').addEventListener('click', async e=>{
 // ---- Koolhydraten rond een lange of zware training ----
 // Richtlijn: 7 g per kg op de dag voor een lange duurloop, 6 g voor een zware of
 // dubbele dag, 1,5 g per kg bij het ontbijt. Een gel per 30 minuten vanaf 75 minuten.
+const gelAantal = min => Math.max(0, Math.floor((min-10)/30)); // de laatste 10 minuten heeft een gel geen zin meer
+const planMinuten = t => t.workout && t.workout.length ? geplandeTijd(t.workout, []).sec/60 : (Number(t.estimated_distance_km)||0)*4.85;
 function trainingZwaarte(t){
   const km = Number(t && t.estimated_distance_km)||0, tekst = ((t && t.description)||'').toLowerCase();
   if(!km) return null;
   const dubbel = /dubbele/.test(tekst);
   const hard = /drempel|interval|marathontempo|tempoblok|wedstrijd|progressief|op (3:\d\d|4:[0-2]\d)/.test(tekst.replace(/zonder tempoblok\w*/g, ''));
-  if(!dubbel && km>=18) return { naam:'een lange duurloop', gram:7, km, gels:Math.max(0, Math.floor((km*4.85-10)/30)) };
+  if(!dubbel && km>=18) return { naam:'een lange duurloop', gram:7, km, gels:gelAantal(planMinuten(t)) };
   if(hard) return { naam:'een zware training', gram:6, km, gels:0 };
   if(dubbel && km>=18) return { naam:'een dubbele trainingsdag', gram:6, km, gels:0 };
   return null;
@@ -6931,7 +6947,7 @@ async function renderKoolhydratenPlan(owner, dateStr, totals, kg, training, dagD
   const vandaag = trainingZwaarte(nu), morgen = trainingZwaarte(straks);
   const gelopen = ((training && training.activities)||[]).reduce((s,a)=>s+(a.type==='hardlopen' ? Number(a.km)||0 : 0),0);
   const delen = [];
-  const gelRegel = z => z.gels ? `<li>Neem ${z.gels} ${z.gels===1?'gel':'gels'} mee, 1 per 30 minuten. Mik op 60 tot 90 g koolhydraten per uur.</li>` : '';
+  const gelRegel = z => z.gels ? `<li>Neem ${z.gels} ${z.gels===1?'gel':'gels'} van 45 g mee, 1 per 30 minuten. Dat is 90 g koolhydraten per uur.</li>` : '';
   const kmTekst = z => `${fmtMacro(z.km,1)} km`;
   // Vandaag en nog niet gelopen: dan staat dit in het blok "Eten rond je training".
   if(vandaag && gelopen < vandaag.km*0.6 && !(vooruitKan(dateStr) && !gelopen)){
@@ -7986,12 +8002,36 @@ document.getElementById('quickAddGel').addEventListener('click', (e)=>{
 });
 
 // Gels voor tijdens het lopen: 45 g is de Nduranz Nrgy Gel 45 (180 kcal volgens de fabrikant).
-[['Gel45','gel45Qty','Gel 45 g (Nduranz banaan-karamel)',45,180],['Gel30','gel30Qty','Gel 30 g',30,120]].forEach(([knop, veld, naam, koolh, kcal])=>{
+[['Gel45','gel45Qty','Gel 45 g (Nduranz banaan-karamel)',45,180],['Gel30','gel30Qty','Gel 30 g',30,120],['GelsLoop','gelsLoopMin','Gel 45 g (Nduranz banaan-karamel)',45,180]].forEach(([knop, veld, naam, koolh, kcal])=>{
   document.getElementById('quickAdd'+knop).addEventListener('click', (e)=>{
-    const n = numOrDefault(veld, 1, 0);
+    const n = knop==='GelsLoop' ? gelAantal(numOrDefault(veld, 0, 0)) : numOrDefault(veld, 1, 0);
+    if(!n) return;
     quickAdd({ desc: `${n}x ${naam}`, mealType:'Sportvoeding', kcal: Math.round(kcal*n), protein:0, carbs: Math.round(koolh*n*10)/10, fat:0, time:'' }, document.getElementById('quickAddStatus'), e.target);
   });
 });
+
+// Rekent uit hoeveel gels bij de duur horen; de duur komt uit je langste run van die dag, anders uit de planning.
+let _gelsZelf = null;
+function tekenGelsLoop(){
+  const n = gelAantal(Number(document.getElementById('gelsLoopMin').value)||0);
+  document.getElementById('gelsLoopTekst').textContent = n ? `${n} ${n===1 ? 'gel' : 'gels'}, ~${n*180} kcal, ${n*45}g koolhydraten` : 'geen gel nodig';
+  document.getElementById('quickAddGelsLoop').disabled = !n;
+}
+async function vulGelsLoop(){
+  const dag = fmtDate(state.currentDate), owner = currentOwner();
+  if(_gelsZelf===dag || !owner) return tekenGelsLoop();
+  const { data } = await supabaseClient.from('training').select('duration_minutes').eq('owner', owner).eq('training_date', dag).eq('activity_type', 'hardlopen');
+  let min = Math.max(0, ...(data||[]).map(x=>Number(x.duration_minutes)||0));
+  if(!min){
+    const plan = await loadPlannedTrainingForDate(owner, dag);
+    if(plan) min = planMinuten(plan);
+  }
+  if(dag!==fmtDate(state.currentDate) || _gelsZelf===dag) return;
+  document.getElementById('gelsLoopMin').value = Math.round(min);
+  tekenGelsLoop();
+  updateQaSummary(document.querySelector('[data-default-key=gelsloop]'));
+}
+document.getElementById('gelsLoopMin').addEventListener('input', ()=>{ _gelsZelf = fmtDate(state.currentDate); tekenGelsLoop(); });
 
 document.getElementById('quickAddLeffe').addEventListener('click', (e)=>{
   const ml = numOrDefault('leffeMl', 330, 0);
@@ -8218,7 +8258,7 @@ document.getElementById('mealComposer').addEventListener('submit', async (e)=>{
   // veld opnieuw nadat het geleegd is.
   const rec = _speech; _speech = null; if(rec){ try{ rec.abort(); }catch(err){} }
   const statusEl = document.getElementById('photoStatus');
-  if(!currentOwner()){ statusEl.innerHTML = '<div class="status-msg status-err">Vul eerst je naam in bij Meer > Team.</div>'; return; }
+  if(!currentOwner()){ statusEl.innerHTML = '<div class="status-msg status-err">Vul eerst je naam in.</div>'; return; }
   const dag = new Date(state.currentDate), dateStr = fmtDate(dag);
   _mealBusy = true; updateComposer();
   document.getElementById('photoAmountRow').style.display = 'none';
@@ -8303,7 +8343,7 @@ async function renderHistory(){
   const body = document.getElementById('historyBody');
   const owner = currentOwner();
   if(!owner){
-    body.innerHTML = '<tr><td colspan="5" class="desc-cell">Vul eerst je naam in bij Meer > Team.</td></tr>';
+    body.innerHTML = '<tr><td colspan="5" class="desc-cell">Vul eerst je naam in.</td></tr>';
     return;
   }
   body.innerHTML = '<tr><td colspan="5">Laden...</td></tr>';
