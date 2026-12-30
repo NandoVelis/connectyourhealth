@@ -2593,6 +2593,8 @@ function hartslagGrens(b, kms, loopband=false){
   const op = d => hs[Math.round((hs.length-1)*d)];
   return { max:Math.min(zone, Math.round(op(.9))), normaal:Math.round(op(.5)), n:hs.length };
 }
+// De grens als zone, zoals Nando hem kent: tot 124 Z1, 141 Z2, 161 Z3, 177 Z4.
+const zoneTekst = max => max<=124 ? 'Z1' : max<=141 ? 'Z1/2' : max<=161 ? 'Z3' : max<=177 ? 'Z4' : 'Z5';
 // Zoveel slagen scheelt 1 seconde per km. Berekend op 318 eigen km's tussen 3:45 en 5:00
 // (half jaar tot 29 dec 2026): 0,35 tot 0,5, afhankelijk van de manier van rekenen.
 const HART_PER_SEC = 0.42;
@@ -2688,7 +2690,7 @@ function tempoHartRegel(rij, kms){
     const g = hartslagGrens(b, kms, isLoopband(rij.description)), tempo = blokTempo(b);
     if(!g && !tempo) continue;
     const naam = b.soort==='eigen' ? 'Tempo' : b.hs ? 'Z1' : PLAN_SOORT[b.soort].naam;
-    delen.set(`${naam}${tempo}${g ? g.max : ''}`, { naam, tekst:`${tempo ? `${tempo}/km` : ''}${g ? ` ${HART}${g.max}` : ''}` });
+    delen.set(`${naam}${tempo}${g ? g.max : ''}`, { naam, tekst:`${tempo ? `${tempo}/km` : ''}${g ? ` ${HART}${zoneTekst(g.max)}` : ''}` });
   }
   const l = [...delen.values()];
   return l.map(d=>`<span class="day-doel">${l.length>1 ? `${d.naam} ` : ''}${d.tekst}</span>`).join('');
@@ -2718,12 +2720,12 @@ function geplandBlok(plan, kcal){
           <span><b>${escapeHtml(plan.description)}</b><span class="meal-meta">Gepland, ~${kcal} kcal</span></span>
         </div>
         <div class="gepland-doel">
-          ${kern && blokTempo(kern.b) ? `<div><b>${blokTempo(kern.b)}</b><span>per km</span></div>` : ''}
-          <div><b>${KLOK}${Math.floor(min/60)}:${String(min%60).padStart(2,'0')}</b><span>uur, ongeveer</span></div>
-          ${g ? `<div><b>${HART}${g.max}</b><span>maximaal</span></div>` : ''}
+          ${kern && blokTempo(kern.b) ? `<div role="group" aria-label="Tempo per km"><b>${blokTempo(kern.b)}</b></div>` : ''}
+          <div role="group" aria-label="Duur, ongeveer"><b>${KLOK}${Math.floor(min/60)}:${String(min%60).padStart(2,'0')}</b></div>
+          ${g ? `<div role="group" aria-label="Hartslagzone"><b>${HART}${zoneTekst(g.max)}</b></div>` : ''}
         </div>
-        ${blokken.length>1 ? `<ul class="gepland-blokken">${metGrens.map(x=>`<li><span>${escapeHtml(blokTekst(x.b))}</span><span>${x.b.soort==='rustig' ? RUSTIG_TEMPO+' ' : ''}${x.g ? HART+x.g.max : ''}</span></li>`).join('')}</ul>` : ''}
-        ${g ? `<p>${g.normaal ? `Op ${planTempo(kern.b.tempo)} zat je de laatste 8 weken meestal rond ${g.normaal}. ` : ''}Kom je ${blokken.length>1 ? 'in een blok boven je grens' : `boven ${g.max}`}, ${isLoopband(plan.description) ? 'zet de band dan iets langzamer' : 'loop dan 5 tot 10 seconden per km rustiger'}.</p>` : ''}
+        ${blokken.length>1 ? `<ul class="gepland-blokken">${metGrens.map(x=>`<li><span>${escapeHtml(blokTekst(x.b))}</span><span>${x.b.soort==='rustig' ? RUSTIG_TEMPO+' ' : ''}${x.g ? HART+zoneTekst(x.g.max) : ''}</span></li>`).join('')}</ul>` : ''}
+        ${g ? `<p>${g.normaal ? `Op ${planTempo(kern.b.tempo)} zat je de laatste 8 weken meestal rond ${g.normaal}. ` : ''}Kom je ${blokken.length>1 ? (kern.b.soort==='rustig' ? 'boven Z2' : `in het tempoblok boven ${g.max}`) : `boven ${kern.b.soort==='rustig' ? (g.max<=124 ? 'Z1' : 'Z2') : g.max}`}, ${isLoopband(plan.description) ? 'zet de band dan iets langzamer' : 'loop dan 5 tot 10 seconden per km rustiger'}.</p>` : ''}
         ${bandTip(plan, kern && kern.b.tempo)}
         ${weg}
       </div>`;
