@@ -2,11 +2,13 @@
 's ochtends klaarstaat. Het werk zelf doet /api/luister-advies (daar staat ook de
 Gemini-sleutel); dit script bepaalt alleen wat er nog moet gebeuren.
 
-De gratis versie van Gemini heeft een limiet per minuut en per dag. Bij een volle
+De gratis versie van Gemini staat 20 vragen per dag toe (nieuw om 09:00, 's zomers
+ook) en heeft een limiet per minuut. Een samenvatting kost er 1 of 2; de
+foto-herkenning bij Eten gebruikt dezelfde 20, vandaar het lage maximum. Bij een volle
 limiet wacht het script een keer; blijft hij vol, dan gaat de rest de volgende
 nacht verder. De repo is openbaar: geen titels of namen in de logs.
 
-Env: SUPABASE_SERVICE_ROLE_KEY, MAXIMUM (hoeveel samenvattingen hooguit, standaard 20).
+Env: SUPABASE_SERVICE_ROLE_KEY, MAXIMUM (hoeveel samenvattingen hooguit, standaard 8).
 """
 import os
 import sys
@@ -62,7 +64,7 @@ def vraag(body):
 
 def main():
     begin = time.monotonic()
-    maximum = int(os.environ.get("MAXIMUM") or 20)
+    maximum = int(os.environ.get("MAXIMUM") or 8)
     shows = lees("podcast_shows?select=name,soort,active")
     niet = {s["name"] for s in shows if s["soort"] != "hardlopen" or not s["active"]}
     anders = {s["name"] for s in shows if s["soort"] != "hardlopen" and s["active"]}
