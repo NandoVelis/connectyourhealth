@@ -1,6 +1,7 @@
 // Vat een YouTube-video of een opgehaalde podcastaflevering samen en geeft een
 // luisteradvies. Slaat het resultaat op in podcast_episodes met de inlog van de
 // gebruiker zelf, dus de RLS-policy (alleen Nando) blijft de echte beveiliging.
+// De nachtelijke workflow (scripts/podcast_samenvatten.py) gebruikt de servicesleutel.
 const SUPABASE_URL = 'https://mhvduufxeqyxgkkvwimx.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_Oy2NNm-yMP358eH3NPHl1A_d24-72WS'; // publieke sleutel, staat ook in de app
 const ALLOWED = ['nandovelis@gmail.com', 'nandovelis@connectyou.nl'];
@@ -207,11 +208,28 @@ class Fout extends Error {
   }
 }
 
+// Alleen een inlogtoken van een gebruiker heeft de rol authenticated; de servicesleutel niet.
+export function isGebruiker(token) {
+  try {
+    return JSON.parse(Buffer.from(token.split('.')[1], 'base64url')).role === 'authenticated';
+  } catch {
+    return false;
+  }
+}
+
+// Supabase beslist of het token klopt: een inlog van Nando, of de servicesleutel (alleen die mag bij /admin).
+export async function magDit(token) {
+  if (!token) return false;
+  if (!isGebruiker(token)) return (await fetch(`${SUPABASE_URL}/auth/v1/admin/users?per_page=1`, { headers: { apikey: token, Authorization: `Bearer ${token}` } })).ok;
+  const wie = await fetch(`${SUPABASE_URL}/auth/v1/user`, { headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${token}` } });
+  return wie.ok && ALLOWED.includes(String((await wie.json()).email || '').toLowerCase());
+}
+
 function db(token, pad, opties = {}, tabel = 'podcast_episodes') {
   return fetch(`${SUPABASE_URL}/rest/v1/${tabel}${pad}`, {
     ...opties,
     headers: {
-      apikey: SUPABASE_KEY,
+      apikey: isGebruiker(token) ? SUPABASE_KEY : token,
       Authorization: `Bearer ${token}`,
       'Content-Type': 'application/json',
       ...opties.headers,
@@ -317,9 +335,7 @@ export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
   try {
     const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
-    const wie = token && (await fetch(`${SUPABASE_URL}/auth/v1/user`, { headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${token}` } }));
-    const email = wie && wie.ok ? String((await wie.json()).email || '').toLowerCase() : '';
-    if (!ALLOWED.includes(email)) throw new Fout(401, 'Je inlog is verlopen. Ververs de app en log opnieuw in.');
+    if (!(await magDit(token))) throw new Fout(401, 'Je inlog is verlopen. Ververs de app en log opnieuw in.');
 
     const { link, id, overzicht, onderzoek, overlap } = req.body || {};
     if (overlap) return res.status(200).json({ groepen: await maakOverlap(token) });

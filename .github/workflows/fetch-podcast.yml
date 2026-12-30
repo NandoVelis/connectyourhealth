@@ -1,7 +1,8 @@
 name: Podcasts ophalen
 
 # Haalt elke nacht nieuwe afleveringen op van de podcasts in podcast_shows en
-# zet de tekst klaar voor de tab Luisteren. Zie scripts/fetch_podcast.py.
+# zet de tekst klaar voor de tab Luisteren. Zie scripts/fetch_podcast.py. Daarna
+# worden ze samengevat en vergeleken: scripts/podcast_samenvatten.py.
 on:
   schedule:
     - cron: '23 2 * * *'
@@ -70,3 +71,20 @@ jobs:
         env:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: python3 scripts/fetch_podcast.py tekst ${{ matrix.id }}
+
+  samenvatten:
+    needs: [zoek, tekst]
+    # Ook als er niets uit te schrijven was, of als een losse aflevering mislukte.
+    if: ${{ !cancelled() && needs.zoek.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install requests
+      - name: Samenvatten en vergelijken
+        env:
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: python3 scripts/podcast_samenvatten.py
