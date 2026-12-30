@@ -40,5 +40,5 @@ Alles over de lampen staat in `supabase/functions/govee-lights/index.ts` (de kop
 - De pagina heeft de kleuren van Spotify (klasse `spot` op `html`, gezet door `showTab`) en een speler die op elke pagina blijft staan; luisterplek en snelheid staan in localStorage.
 - Onderzoeken staan in `podcast_episodes.onderzoeken` (null = nog niet bekeken). De AI noemt ze, de link komt altijd uit Crossref; nooit een link van de AI zelf tonen. Met de hand gevonden bronnen zonder doi mogen als `link`. Een thema in Toepassen verwijst ernaar met `onderzoeken` (doi of link).
 - "Toepassen" (tabel `podcast_overzicht`, één rij) toont wat minstens 2 afleveringen gemeen hebben; de app laat het opnieuw maken zodra er een samenvatting bij komt.
-- Verwijderen zet `podcast_episodes.verwijderd_at`; nooit echt wissen, anders haalt de nachtelijke ronde de aflevering opnieuw op.
+- Een podcast verwijderen in de app zet `podcast_shows.active` op false en verbergt de afleveringen. Een aflevering verwijderen zet `podcast_episodes.verwijderd_at`; nooit echt wissen, anders haalt de nachtelijke ronde de aflevering opnieuw op.
 - De repo is openbaar: geen podcastnamen, titels of transcripties in de logs of code.

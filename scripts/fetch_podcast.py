@@ -173,7 +173,7 @@ def zoek():
     open_ = db("GET", "podcast_episodes?transcript_source=is.null&summary=is.null&done_at=is.null&verwijderd_at=is.null&feed_url=neq.youtube"
                       f"&published_at=gte.{week}&select=id,show&order=published_at.desc&limit=300")
     # Sport en talkshows worden alleen op beschrijving vergeleken: die audio uitschrijven kost te veel rekentijd.
-    overig = {s["name"] for s in db("GET", "podcast_shows?soort=neq.hardlopen&select=name")}
+    overig = {s["name"] for s in db("GET", "podcast_shows?or=(soort.neq.hardlopen,active.is.false)&select=name")}
     ids = [r["id"] for r in open_ if r["show"] not in overig][:maximum]
     print(f"{len(shows)} podcasts bekeken, {len(ids)} afleveringen te doen, zonder feed of mislukt: {mislukt}")
     if os.environ.get("GITHUB_OUTPUT"):

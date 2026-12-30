@@ -170,11 +170,11 @@ async function maakOverlap(token) {
   const shows = await (await db(token, '?soort=neq.hardlopen&active=is.true&select=name,soort', {}, 'podcast_shows')).json();
   const namen = new Map(shows.map((x) => [x.name, x.soort === 'talkshow' ? 'talkshow' : 'sport']));
   const grens = new Date(Date.now() - 14 * 864e5).toISOString();
-  const lees = await db(token, `?verwijderd_at=is.null&done_at=is.null&published_at=gte.${grens}&select=id,show,title,description,published_at&order=published_at.desc&limit=300`);
+  const lees = await db(token, `?verwijderd_at=is.null&done_at=is.null&published_at=gte.${grens}&select=id,show,title,description,published_at&order=published_at.desc&limit=500`);
   if (!lees.ok) throw new Fout(502, 'De afleveringen laden lukte niet. Probeer het opnieuw.');
-  const rijen = (await lees.json()).filter((r) => namen.has(r.show)).slice(0, 80);
+  const rijen = (await lees.json()).filter((r) => namen.has(r.show)).slice(0, 150);
   if (rijen.length < 2) throw new Fout(400, 'Er zijn nog te weinig afleveringen om te vergelijken.');
-  const tekst = rijen.map((r) => `Nummer ${r.id}. Soort: ${namen.get(r.show)}. Podcast: ${r.show}. Datum: ${r.published_at.slice(0, 10)}. Titel: ${r.title}\n${(r.description || '').slice(0, 1200)}`).join('\n\n');
+  const tekst = rijen.map((r) => `Nummer ${r.id}. Soort: ${namen.get(r.show)}. Podcast: ${r.show}. Datum: ${r.published_at.slice(0, 10)}. Titel: ${r.title}\n${(r.description || '').slice(0, 800)}`).join('\n\n');
   const ids = rijen.map((r) => r.id);
   const groepen = echteGroepen((await vraagGemini([{ text: `Afleveringen:\n\n${tekst}` }], PROMPT_OVERLAP, SCHEMA_OVERLAP)).groepen, ids);
   const opslaan = await db(token, '?id=is.true', {

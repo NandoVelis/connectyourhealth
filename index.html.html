@@ -520,6 +520,8 @@
   .lst-groep button{flex:1;min-height:44px;border:0;border-radius:999px;background:none;color:var(--ink);font:inherit;font-size:var(--t-sm);font-weight:700;cursor:pointer;}
   .lst-groep [aria-pressed=true]{background:var(--ink);color:var(--paper);}
   .lst-uitleg{margin:0 0 8px;font-size:var(--t-sm);color:var(--ink-soft);}
+  .lst-zelfde .lst-regel{flex:1;} .lst-zelfde .lst-icoon{flex:none;} .lst-zelfde .lst-verwijderd{flex:1;min-width:0;}
+  .lst-weg-show{margin:8px 0 8px 14px;}
   .lst-zelfde{list-style:none;padding:0!important;} .lst-zelfde li{display:flex;align-items:center;gap:12px;} .lst-zelfde .lst-speel{flex:none;}
   .lst-blok > .lst-kop{border-top:0;margin-top:14px;font-size:var(--t-lg);} .lst-blok > .lst-kop + *{border-top:0;}
   .lst-chips[hidden]{display:none;} .lst-bieb .lst-rubrieken{margin-bottom:10px;}
@@ -5425,7 +5427,7 @@ function lstKaart(r){
     + '</div></details><div class="lst-bal">'
     + (r.done_at ? icoon('Zet terug bij te luisteren', 'data-lst-klaar="' + r.id + '" data-aan=""', '<circle cx="12" cy="12" r="10"/><path d="M7.5 12.5l3 3 6-6.5"/>', ' aan')
       : icoon('Markeer als beluisterd', 'data-lst-klaar="' + r.id + '" data-aan="1"', '<circle cx="12" cy="12" r="10"/><path d="M7.5 12.5l3 3 6-6.5"/>'))
-    + icoon('Verwijder', 'data-lst-weg="' + r.id + '"', '<path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/>')
+    + lstWegKnop(r)
     + (r.summary || !r.transcript_source ? '' : '<button type="button" class="btn-secondary" data-lst-vat="' + r.id + '">Vat samen</button>')
     + (r.audio_url && !r.url && href ? '<button type="button" class="lst-speel" data-lst-speel="' + r.id + '" aria-label="' + (_lstSpeelt===r.id && !lstAudio.paused ? 'Pauzeer' : 'Luister') + '">' + lstSpeelIcoon(_lstSpeelt===r.id && !lstAudio.paused) + '</button>' : href ? '<a class="lst-speel" href="' + href + '" target="_blank" rel="noopener" aria-label="' + (r.url ? 'Bekijk' : 'Luister') + '" title="' + (r.url ? 'Bekijk' : 'Luister') + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></a>' : '')
     + '</div></article>';
@@ -5489,7 +5491,7 @@ document.getElementById('speler').addEventListener('click', e => {
 });
 // Bibliotheek: links (telefoon: bovenaan) de podcasts, daarnaast een lijst per soort. Beide filteren.
 const LST_SOORTEN = [['overzicht','Overzicht'],['luisteren','Te luisteren'],['klaar','Klaar']];
-let _lstRijen = [], _lstShows = [], _lstOverzicht = null, _lstSoort = 'overzicht', _lstShow = null, _lstGroep = 'hardlopen', _lstRubriek = '';
+let _lstRijen = [], _lstShows = [], _lstOverzicht = null, _lstSoort = 'overzicht', _lstShow = null, _lstGroep = 'hardlopen', _lstRubriek = '', _lstUit = new Set(), _lstNetWeg = null;
 // Groep van een podcast: hardlopen, overig (heet Sport op de pagina) of talkshow. Buiten hardlopen is alleen de beschrijving uit de feed bekend.
 const lstGroepVan = naam => { const x = _lstShows.find(y => y.name===naam); return (x && x.soort) || 'hardlopen'; };
 const lstOverig = naam => lstGroepVan(naam)!=='hardlopen';
@@ -5583,7 +5585,8 @@ function lstTeken(){
     uit = blok('Beluisterd', met(alle.filter(r => r.done_at))) + blok('Samenvatting is genoeg', alle.filter(r => lstKlaar(r) && !r.done_at).map(lstKaart).join(''));
   }
   // Zoals bij Spotify: het gekozen filter met een kruisje om het weg te halen.
-  el.innerHTML = (_lstSoort==='luisteren' ? '<h3 class="lst-titel">Nieuwste afleveringen</h3>' : '') + (_lstShow ? '<button type="button" class="lst-gekozen" data-lst-show=""><span aria-hidden="true">\u00d7</span><b>' + escapeHtml(_lstShow) + '</b><span class="sr-only">filter weghalen</span></button>' : '') + (uit || lstLeeg());
+  el.innerHTML = (_lstNetWeg ? '<div class="lst-verwijderd"><span>Verwijderd: ' + escapeHtml(_lstNetWeg) + '</span><button type="button" class="lst-weg" data-lst-podcast="' + escapeHtml(_lstNetWeg) + '" data-terug="1">Ongedaan maken</button></div>' : '')
+    + (_lstSoort==='luisteren' ? '<h3 class="lst-titel">Nieuwste afleveringen</h3>' : '') + (_lstShow ? '<button type="button" class="lst-gekozen" data-lst-show=""><span aria-hidden="true">\u00d7</span><b>' + escapeHtml(_lstShow) + '</b><span class="sr-only">filter weghalen</span></button>' + (_lstShows.some(x => x.name===_lstShow) ? '<button type="button" class="lst-weg lst-weg-show" data-lst-podcast="' + escapeHtml(_lstShow) + '">Podcast verwijderen</button>' : '') : '') + (uit || lstLeeg());
 }
 // Afleveringen over hetzelfde onderwerp, met de ene die het meest vertelt. Gemaakt door /api/luister-advies.
 function lstZelfde(open){
@@ -5593,13 +5596,16 @@ function lstZelfde(open){
     if(van.length < 2 || !tip || !van.some(r => zicht.has(r.id))) return '';
     van.forEach(r => ids.add(r.id));
     const rest = van.filter(r => r!==tip), sleutel = 'z:' + g.onderwerp;
-    const speel = r => lstSpeelKnop(r);
+    const speel = r => lstWegKnop(r) + lstSpeelKnop(r);
     return '<details class="lst-item lst-vouw" data-lst="' + escapeHtml(sleutel) + '"' + (_lstOpen.has(sleutel) ? ' open' : '') + '><summary><span class="lst-regel"><b>' + escapeHtml(g.onderwerp) + '</b><span class="lst-meta">' + van.length + ' afleveringen, luister ' + escapeHtml(tip.show) + '</span></span></summary><div class="lst-meer"><p>' + escapeHtml(g.uitleg) + '</p>'
       + '<h5>Luister deze</h5><ul class="lst-zelfde"><li><span class="lst-regel"><b>' + escapeHtml(tip.title) + '</b><span class="lst-meta">' + escapeHtml([tip.show, lstDuur(tip.duration_seconds)].filter(Boolean).join(' \u2022 ')) + '</span></span>' + speel(tip) + '</li></ul><p>' + escapeHtml(g.waarom) + '</p>'
       + '<h5>Kun je overslaan</h5><ul class="lst-zelfde">' + rest.map(r => '<li><span class="lst-regel"><span>' + escapeHtml(r.title) + '</span><span class="lst-meta">' + escapeHtml([r.show, lstDuur(r.duration_seconds)].filter(Boolean).join(' \u2022 ')) + '</span></span>' + speel(r) + '</li>').join('') + '</ul>'
       + '<div class="lst-acties"><button type="button" class="btn-secondary" data-lst-rest="' + rest.map(r => r.id).join(',') + '">Zet deze ' + (rest.length===1 ? '' : rest.length + ' ') + 'bij Klaar</button></div></div></details>';
   }).join('');
   return { html, ids };
+}
+function lstWegKnop(r){
+  return '<button type="button" class="lst-icoon" data-lst-weg="' + r.id + '" aria-label="Verwijder" title="Verwijder"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/></svg></button>';
 }
 function lstSpeelKnop(r){
   const aan = _lstSpeelt===r.id && !lstAudio.paused;
@@ -5608,17 +5614,17 @@ function lstSpeelKnop(r){
 async function laadOverzicht(){
   const [o, w] = await Promise.all([
     supabaseClient.from('podcast_overzicht').select('themas,bronnen,overlap').maybeSingle(),
-    supabaseClient.from('podcast_shows').select('name,maker,image_url,soort,rubriek').eq('active', true)
+    supabaseClient.from('podcast_shows').select('name,maker,image_url,soort,rubriek,active')
   ]);
   if(o.error) console.warn('Laden overzicht', o.error); else _lstOverzicht = o.data;
-  if(w.error) console.warn('Laden podcasts', w.error); else _lstShows = w.data || [];
+  if(w.error) console.warn('Laden podcasts', w.error); else { _lstShows = (w.data || []).filter(x => x.active!==false); _lstUit = new Set((w.data || []).filter(x => x.active===false).map(x => x.name)); }
 }
 async function renderLuisteren(){
   const { data, error } = await supabaseClient.from('podcast_episodes')
     .select('id,show,title,published_at,duration_seconds,url,audio_url,summary,advice,reason,takeaways,personal,parts,done_at,created_at,transcript_source,onderzoeken,description')
-    .is('verwijderd_at', null).order('published_at', { ascending:false, nullsFirst:true }).limit(200);
+    .is('verwijderd_at', null).order('published_at', { ascending:false, nullsFirst:true }).limit(500);
   if(error){ document.getElementById('lstLijst').innerHTML = '<div class="empty">Laden lukte niet. Ververs de app en probeer het opnieuw.</div>'; return; }
-  _lstRijen = data || [];
+  _lstRijen = (data || []).filter(r => !_lstUit.has(r.show));
   lstTeken();
 }
 let _lstBezig = false;
@@ -5655,16 +5661,11 @@ async function openLuisteren(){
   await renderLuisteren();
   if(_lstBezig) return;
   if(_lstGroep!=='hardlopen') return lstOverlapBijwerken();
-  const { data } = await supabaseClient.from('podcast_episodes').select('id')
-    .is('summary', null).is('done_at', null).is('verwijderd_at', null).not('transcript_source', 'is', null)
-    .order('published_at', { ascending:false }).limit(5);
-  for(const r of data || []){
+  for(const r of _lstRijen.filter(r => !r.summary && !r.done_at && r.transcript_source).slice(0, 5)){
     if(state.tab !== 'luisteren' || !await lstVatSamen({ id: r.id })) return;
   }
   // Samenvattingen van voor de lijst met onderzoeken: die een voor een aanvullen.
-  const oud = await supabaseClient.from('podcast_episodes').select('id').is('onderzoeken', null).is('verwijderd_at', null)
-    .not('summary', 'is', null).not('transcript_source', 'is', null).order('published_at', { ascending:false }).limit(5);
-  for(const r of oud.data || []){
+  for(const r of _lstRijen.filter(r => !r.onderzoeken && r.summary && r.transcript_source).slice(0, 5)){
     if(state.tab !== 'luisteren' || !await lstVatSamen({ onderzoek: r.id })) break;
   }
   await lstOverzichtBijwerken(); // als laatste: dan zijn de links er al
@@ -5696,10 +5697,26 @@ document.getElementById('tab-luisteren').addEventListener('click', async e => {
   const speel = e.target.closest('[data-lst-speel]');
   if(speel) return lstSpeel(Number(speel.dataset.lstSpeel));
   const groep = e.target.closest('[data-lst-groep]'), rest = e.target.closest('[data-lst-rest]');
+  if(e.target.closest('[data-lst-show],[data-lst-soort],[data-lst-groep],[data-lst-rubriek]')) _lstNetWeg = null;
   if(groep){
     _lstGroep = groep.dataset.lstGroep; _lstShow = null; _lstRubriek = ''; _lstSoort = 'overzicht';
     lstTeken(); document.getElementById('lstShows').scrollLeft = 0;
     if(!_lstBezig && _lstGroep!=='hardlopen') await lstOverlapBijwerken();
+    return;
+  }
+  // Podcast niet meer volgen: de afleveringen blijven bewaard, zodat Ongedaan maken alles terugzet.
+  const podcast = e.target.closest('[data-lst-podcast]');
+  if(podcast){
+    const naam = podcast.dataset.lstPodcast, terug = !!podcast.dataset.terug;
+    podcast.disabled = true;
+    const { error } = await supabaseClient.from('podcast_shows').update({ active: terug }).eq('name', naam);
+    if(error){ podcast.disabled = false; document.getElementById('lstStatus').textContent = 'Opslaan lukte niet. Probeer het opnieuw.'; return; }
+    _lstNetWeg = terug ? null : naam; _lstShow = null;
+    if(!_lstBezig) document.getElementById('lstStatus').textContent = '';
+    await laadOverzicht();
+    await renderLuisteren();
+    const knop = document.querySelector('#lstLijst [data-terug]');
+    if(knop) knop.focus();
     return;
   }
   const rubriek = e.target.closest('[data-lst-rubriek]');
@@ -5734,10 +5751,11 @@ document.getElementById('tab-luisteren').addEventListener('click', async e => {
     const id = Number(weg.dataset.lstWeg), terug = !!weg.dataset.terug;
     weg.disabled = true;
     const { error } = await supabaseClient.from('podcast_episodes').update({ verwijderd_at: terug ? null : new Date().toISOString() }).eq('id', id);
-    if(error){ weg.disabled = false; weg.textContent = 'Lukte niet, probeer opnieuw'; return; }
+    if(error){ weg.disabled = false; document.getElementById('lstStatus').textContent = 'Verwijderen lukte niet. Probeer het opnieuw.'; return; }
+    if(!_lstBezig) document.getElementById('lstStatus').textContent = '';
     if(terug) return renderLuisteren();
-    const kaart = weg.closest('.lst-item');
-    const rij = document.createElement('div'); rij.className = 'lst-item'; rij.innerHTML = '<div class="lst-verwijderd"><span>Verwijderd: ' + kaart.querySelector('summary b').innerHTML + '</span><button type="button" class="lst-weg" data-lst-weg="' + id + '" data-terug="1">Ongedaan maken</button></div>';
+    const kaart = weg.closest('.lst-zelfde li') || weg.closest('.lst-item'), rij_ = _lstRijen.find(r => r.id===id);
+    const rij = document.createElement(kaart.tagName==='LI' ? 'li' : 'div'); if(kaart.tagName!=='LI') rij.className = 'lst-item'; rij.innerHTML = '<div class="lst-verwijderd"><span>Verwijderd: ' + escapeHtml(rij_ ? rij_.title : '') + '</span><button type="button" class="lst-weg" data-lst-weg="' + id + '" data-terug="1">Ongedaan maken</button></div>';
     kaart.replaceWith(rij); rij.querySelector('button').focus({ preventScroll:true });
   }
   if(klaar){
