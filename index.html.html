@@ -517,26 +517,48 @@
   .rcp-body{padding:0 14px 14px;border-top:1px solid var(--line);}
   .rcp-body h4{margin:16px 0 6px;font-size:var(--t-sm);font-weight:700;color:var(--accent-ink);}
   .rcp-text{white-space:pre-wrap;font-size:14px;line-height:1.55;}
-  .lst-kolommen h3{margin-bottom:14px;}
+  .lst-bieb h3{margin-bottom:12px;}
+  .lst-shows{display:flex;gap:12px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:4px 16px;}
+  .lst-shows::-webkit-scrollbar,.lst-chips::-webkit-scrollbar{display:none;}
+  .lst-shows button{flex:none;width:88px;display:flex;flex-direction:column;gap:8px;padding:0;border:0;background:none;color:inherit;font:inherit;font-size:var(--t-xs);text-align:left;cursor:pointer;}
+  .lst-shows b{font-weight:600;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+  .lst-hoes{position:relative;flex:none;width:88px;height:88px;border-radius:8px;overflow:hidden;display:grid;place-items:center;background:var(--pine-soft);color:var(--ink);font-size:var(--t-lg);font-weight:700;}
+  .lst-hoes img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}
+  .lst-shows [aria-pressed=true] .lst-hoes{outline:3px solid var(--accent);outline-offset:1px;}
+  .lst-shows [aria-pressed=true] b{color:var(--accent-ink);}
+  .lst-chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -16px 4px;padding:4px 16px;}
+  .lst-chips button{flex:none;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--ink);font:inherit;font-size:var(--t-sm);font-weight:600;cursor:pointer;}
+  .lst-chips [aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--paper);}
+  .lst-yt{margin-top:12px;} .lst-yt summary{min-height:44px;display:flex;align-items:center;font-size:var(--t-sm);font-weight:600;color:var(--accent-ink);cursor:pointer;}
+  .lst-ond{display:flex;flex-direction:column;gap:2px;padding:14px 0;} .lst-ond p{margin-top:6px;}
   .lst-kop{margin:0;padding:18px 0 12px;border-top:1px solid var(--line);font-size:var(--t-md);}
-  .lst-kop + .lst-item{border-top:0;padding-top:0;}
-  #lstInzichten > .lst-item:first-child{border-top:0;padding-top:0;}
+  .lst-kop + .lst-item,#lstLijst > :first-child{border-top:0;}
   .lst-row{display:flex;gap:8px;margin-top:6px;}
   .lst-row input{flex:1;min-width:0;}
   .lst-row .btn-primary{width:auto;flex:none;margin:0;padding-left:16px;padding-right:16px;}
-  .lst-status{font-size:var(--t-sm);color:var(--ink-soft);margin:8px 0 16px;}
-  .lst-item{border-top:1px solid var(--line);padding:18px 0;}
+  .lst-status{font-size:var(--t-sm);color:var(--ink-soft);margin:8px 0;}
+  .lst-status:empty{display:none;}
+  .lst-item{border-top:1px solid var(--line);}
+  .lst-item > summary{display:flex;align-items:center;gap:12px;min-height:56px;padding:10px 0;cursor:pointer;list-style:none;}
+  .lst-item > summary::-webkit-details-marker{display:none;}
+  .lst-item > summary::after{content:'';flex:none;width:8px;height:8px;margin:-4px 4px 0 auto;border-right:2px solid var(--ink-soft);border-bottom:2px solid var(--ink-soft);transform:rotate(45deg);}
+  .lst-item[open] > summary::after{margin-top:4px;transform:rotate(-135deg);}
+  .lst-regel{display:flex;flex-direction:column;gap:2px;min-width:0;}
+  .lst-regel b{line-height:1.35;overflow-wrap:anywhere;}
+  .lst-item:not([open]) > summary b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+  .lst-meer{padding-bottom:18px;}
+  .lst-meer > p:first-child{margin-top:0;}
+  .lst-doe{font-weight:600;}
   .lst-advies{font-size:var(--t-sm);font-weight:700;color:var(--ink-soft);}
   .lst-advies.luisteren{color:var(--lst-ja);}
   .lst-advies.deels{color:var(--lst-deels);}
-  .lst-item h4{margin:4px 0;font-size:var(--t-md);line-height:1.35;overflow-wrap:anywhere;}
   .lst-meta{font-size:var(--t-xs);color:var(--ink-soft);}
   .lst-item p{margin:10px 0 0;line-height:1.55;}
   .lst-item ul{margin:10px 0 0;padding-left:18px;line-height:1.5;}
   .lst-item li{margin-bottom:6px;}
   .lst-item li a{color:var(--accent-ink);}
   .lst-item h5{margin:18px 0 0;font-size:var(--t-sm);font-weight:700;}
-  .lst-item details summary,.lst-klaar > summary{min-height:44px;display:flex;align-items:center;font-size:var(--t-sm);font-weight:600;color:var(--accent-ink);}
+  .lst-klaar > summary{min-height:44px;display:flex;align-items:center;font-size:var(--t-sm);font-weight:600;color:var(--accent-ink);}
   .lst-acties{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;}
   .lst-acties > *{width:auto;margin:0;padding-left:16px;padding-right:16px;text-decoration:none;}
   @media(max-width:430px){.lst-acties > *{padding-left:13px;padding-right:13px;}}
@@ -544,12 +566,7 @@
   .lst-weg{min-height:44px;border:0;background:none;font:inherit;font-size:var(--t-sm);color:var(--ink-soft);text-decoration:underline;cursor:pointer;flex:none;}
   .lst-verwijderd{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:var(--t-sm);color:var(--ink-soft);}
   .lst-verwijderd span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-  .lst-themas{list-style:none;margin:0;padding:0;}
-  .lst-themas > li{border-top:1px solid var(--line);padding:14px 0 4px;}
-  .lst-themas h4{margin:0;font-size:var(--t-md);line-height:1.35;}
-  .lst-themas p{margin:6px 0 0;line-height:1.55;}
-  .lst-themas ul{margin:10px 0 12px;padding-left:18px;line-height:1.5;font-size:var(--t-sm);color:var(--ink-soft);overflow-wrap:anywhere;}
-  .lst-themas details summary{min-height:44px;display:flex;align-items:center;font-size:var(--t-sm);font-weight:600;color:var(--accent-ink);}
+  .lst-verwijderd{min-height:56px;}
   :root{--lst-ja:#00734F;--lst-deels:#8A5200;}
   html.dark{--lst-ja:#35D6A4;--lst-deels:#FFC45C;}
   .rcp-bron{font-size:var(--t-xs);color:var(--ink-soft);margin-top:14px;}
@@ -819,9 +836,14 @@
     .trend-now .cijfer{font-size:52px;}
     .chart-box{height:240px;}
     #tab-meer{max-width:860px;margin:0;}
-    .lst-kolommen{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start;}
-    .lst-kolommen > .card + .card{margin-top:0;}
-    .lst-themas{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:32px;}
+    .lst-pagina{display:grid;grid-template-columns:300px minmax(0,1fr);gap:20px;align-items:start;}
+    .lst-pagina > .card + .card{margin-top:0;}
+    .lst-shows{flex-direction:column;gap:2px;margin:0 -8px;padding:0;overflow:visible;}
+    .lst-shows button{width:auto;flex-direction:row;align-items:center;gap:12px;padding:6px 8px;border-radius:10px;font-size:var(--t-sm);}
+    .lst-shows button:hover,.lst-shows [aria-pressed=true]{background:var(--pine-soft);}
+    .lst-shows .lst-hoes{width:48px;height:48px;border-radius:6px;font-size:var(--t-sm);}
+    .lst-shows [aria-pressed=true] .lst-hoes{outline:0;}
+    .lst-chips{margin:0 0 4px;padding:4px 0;flex-wrap:wrap;}
     .toast{left:calc(50% + 112px);}
   }
   @media(min-width:1360px){
@@ -1608,6 +1630,32 @@
             </div>
           </div>
         </div>
+        <div class="qa-row" data-default-key="gel45">
+          <div class="qa-info">
+            <div class="meal-desc">⚡ Gel 45 g, Nduranz banaan-karamel</div>
+            <div class="meal-meta"><span class="qa-sum"></span>~180 kcal, 45g koolhydraten per gel</div>
+          </div>
+          <button class="qa-add" id="quickAddGel45" type="button" aria-label="Gel 45 g, Nduranz banaan-karamel toevoegen">+</button>
+          <div class="qa-ctrl">
+            <span class="qa-pair"><input type="number" id="gel45Qty" value="1" min="1" aria-label="Aantal"><span>x</span></span>
+            <div class="qa-opts">
+              <button class="btn-secondary defaultQuickAddRemove" type="button" data-key="gel45">Verwijderen</button>
+            </div>
+          </div>
+        </div>
+        <div class="qa-row" data-default-key="gel30">
+          <div class="qa-info">
+            <div class="meal-desc">⚡ Gel 30 g</div>
+            <div class="meal-meta"><span class="qa-sum"></span>~120 kcal, 30g koolhydraten per gel</div>
+          </div>
+          <button class="qa-add" id="quickAddGel30" type="button" aria-label="Gel 30 g toevoegen">+</button>
+          <div class="qa-ctrl">
+            <span class="qa-pair"><input type="number" id="gel30Qty" value="1" min="1" aria-label="Aantal"><span>x</span></span>
+            <div class="qa-opts">
+              <button class="btn-secondary defaultQuickAddRemove" type="button" data-key="gel30">Verwijderen</button>
+            </div>
+          </div>
+        </div>
         <div class="qa-row" data-default-key="gel">
           <div class="qa-info">
             <div class="meal-desc">⚡ Energiegel</div>
@@ -1961,20 +2009,21 @@
 
   <!-- LUISTEREN -->
   <section id="tab-luisteren" style="display:none;">
-    <div class="card" id="lstToepassen" hidden></div>
-    <div class="lst-kolommen">
-      <div class="card">
-        <h3>Nog te luisteren</h3>
-        <form id="lstForm">
-          <label for="lstLink">YouTube-link</label>
-          <div class="lst-row"><input type="text" id="lstLink" inputmode="url" autocapitalize="off" autocomplete="off" placeholder="https://www.youtube.com/watch?v=…" required><button type="submit" class="btn-primary" id="lstBtn">Vat samen</button></div>
-          <div class="lst-status" id="lstStatus" role="status"></div>
-        </form>
-        <div id="lstOpen"><div class="empty">Laden…</div></div>
+    <div class="lst-pagina">
+      <div class="card lst-bieb">
+        <h3>Podcasts</h3>
+        <div class="lst-shows" id="lstShows" role="group" aria-label="Filter op podcast"></div>
+        <details class="lst-yt"><summary>YouTube-video toevoegen</summary>
+          <form id="lstForm">
+            <label for="lstLink">YouTube-link</label>
+            <div class="lst-row"><input type="text" id="lstLink" inputmode="url" autocapitalize="off" autocomplete="off" placeholder="https://www.youtube.com/watch?v=…" required><button type="submit" class="btn-primary" id="lstBtn">Vat samen</button></div>
+          </form>
+        </details>
       </div>
-      <div class="card">
-        <h3>Inzichten en beluisterd</h3>
-        <div id="lstInzichten"></div>
+      <div class="card lst-hoofd">
+        <div class="lst-chips" id="lstChips" role="group" aria-label="Filter op soort"></div>
+        <div class="lst-status" id="lstStatus" role="status"></div>
+        <div id="lstLijst"><div class="empty">Laden…</div></div>
       </div>
     </div>
   </section>
@@ -5421,58 +5470,101 @@ function lstKaart(r){
   }).join('');
   const voorJou = (r.personal || []).map(t => '<li>' + escapeHtml(t) + '</li>').join('');
   const punten = (r.takeaways || []).map(t => '<li>' + escapeHtml(t) + '</li>').join('');
-  return '<article class="lst-item">'
-    + '<div class="lst-advies ' + (LST_ADVIES[r.advice] && !r.done_at ? r.advice : '') + '">' + (r.done_at ? 'Beluisterd' : r.advice === 'overslaan' ? 'Samenvatting is genoeg' : LST_ADVIES[r.advice] || (r.transcript_source ? 'Nog geen samenvatting' : 'Tekst wordt opgehaald')) + '</div>'
-    + '<h4>' + escapeHtml(r.title) + '</h4><div class="lst-meta">' + escapeHtml(meta) + '</div>'
-    + (r.reason ? '<p>' + escapeHtml(r.reason) + '</p>' : '')
+  // Dicht: advies, titel en podcast. De rest staat in de uitklap.
+  const soort = r.done_at ? 'Beluisterd' : r.advice === 'overslaan' ? 'Samenvatting is genoeg' : LST_ADVIES[r.advice] || (r.transcript_source ? 'Nog geen samenvatting' : 'Tekst wordt opgehaald');
+  return '<details class="lst-item" data-lst="' + r.id + '"' + (_lstOpen.has(r.id) ? ' open' : '') + '><summary><span class="lst-regel">'
+    + (LST_ADVIES[r.advice] && r.advice !== 'overslaan' && !r.done_at ? '<span class="lst-advies ' + r.advice + '">' + soort + '</span>' : '')
+    + '<b>' + escapeHtml(r.title) + '</b><span class="lst-meta">' + escapeHtml(meta) + '</span></span></summary><div class="lst-meer">'
+    + (r.reason ? '<p>' + escapeHtml(r.reason) + '</p>' : r.summary ? '' : '<p>' + soort + '.</p>')
     + (voorJou ? '<h5>Toepassen</h5><ul>' + voorJou + '</ul>' : '')
-    + (r.summary ? '<details><summary class="more-summary">Samenvatting en uitkomsten</summary><p>' + escapeHtml(r.summary) + '</p>' + (punten ? '<h5>Belangrijkste uitkomsten</h5><ul>' + punten + '</ul>' : '') + (parts ? '<h5>De moeite waard om te luisteren</h5><ul>' + parts + '</ul>' : '') + '</details>' : '')
+    + (r.summary ? '<h5>Samenvatting</h5><p>' + escapeHtml(r.summary) + '</p>' + (punten ? '<h5>Belangrijkste uitkomsten</h5><ul>' + punten + '</ul>' : '') + (parts ? '<h5>De moeite waard om te luisteren</h5><ul>' + parts + '</ul>' : '') : '')
     + '<div class="lst-acties">'
     + (r.summary || !r.transcript_source ? '' : '<button type="button" class="btn-primary" data-lst-vat="' + r.id + '">Vat samen</button>')
     + (href ? '<a class="btn-secondary" href="' + href + '" target="_blank" rel="noopener">' + (r.url ? 'Bekijk' : 'Luister') + '</a>' : '')
     + (lstKlaar(r) && !r.done_at ? '' : '<button type="button" class="btn-secondary" data-lst-klaar="' + r.id + '" data-aan="' + (r.done_at ? '' : '1') + '">' + (r.done_at ? 'Zet terug' : 'Beluisterd') + '</button>')
     + '<button type="button" class="lst-weg" data-lst-weg="' + r.id + '">Verwijder</button>'
-    + '</div></article>';
+    + '</div></div></details>';
+}
+const _lstOpen = new Set();
+// Bibliotheek: links (telefoon: bovenaan) de podcasts, daarnaast een lijst per soort. Beide filteren.
+const LST_SOORTEN = [['luisteren','Te luisteren'],['toepassen','Toepassen'],['onderzoeken','Onderzoeken'],['samenvattingen','Samenvattingen'],['beluisterd','Beluisterd']];
+let _lstRijen = [], _lstShows = [], _lstOverzicht = null, _lstSoort = 'luisteren', _lstShow = null;
+function lstInSoort(r, soort){
+  return soort==='beluisterd' ? !!r.done_at : soort==='samenvattingen' ? !!r.summary : soort==='onderzoeken' ? (r.onderzoeken || []).length>0 : !lstKlaar(r);
+}
+function lstLeeg(){
+  return '<div class="empty">' + ({ luisteren:'Niets meer te beluisteren', toepassen:'Nog geen overeenkomsten tussen je podcasts', onderzoeken:'Nog geen onderzoeken gevonden', samenvattingen:'Nog geen samenvattingen', beluisterd:'Nog niets beluisterd' })[_lstSoort] + (_lstShow ? ' bij ' + escapeHtml(_lstShow) : '') + '.</div>';
+}
+function lstHoes(naam, url){
+  let bron = ''; try{ bron = lstHttps(url); }catch(e){}
+  const letters = naam.replace(/\b(the|de|podcast|with)\b/gi, '').trim().split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase();
+  return '<span class="lst-hoes" aria-hidden="true">' + escapeHtml(letters) + (bron ? '<img src="' + bron + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">' : '') + '</span>';
+}
+// Alle gevolgde podcasts, ook zonder nieuwe aflevering, plus kanalen van losse video's.
+function lstTekenShows(){
+  const shows = new Map(_lstShows.map(x => [x.name, { naam:x.name, hoes:x.image_url, n:0 }]));
+  _lstRijen.forEach(r => { if(!r.show) return; if(!shows.has(r.show)) shows.set(r.show, { naam:r.show, n:0 }); if(!lstKlaar(r)) shows.get(r.show).n++; });
+  if(_lstShow && !shows.has(_lstShow)) _lstShow = null;
+  const knop = (naam, tekst, hoes, n) => '<button type="button" data-lst-show="' + escapeHtml(naam) + '" aria-pressed="' + ((_lstShow || '')===naam) + '">' + hoes + '<span class="lst-regel"><b>' + escapeHtml(tekst) + '</b><span class="lst-meta">' + (n ? n + ' te luisteren' : 'Niets nieuws') + '</span></span></button>';
+  document.getElementById('lstShows').innerHTML = knop('', 'Alles', '<span class="lst-hoes lst-hoes-alles" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M4 5v14M9 5v14M14 5l6 14"/></svg></span>', _lstRijen.filter(r => !lstKlaar(r)).length)
+    + [...shows.values()].sort((a, b) => b.n-a.n || a.naam.localeCompare(b.naam)).map(x => knop(x.naam, x.naam, lstHoes(x.naam, x.hoes), x.n)).join('');
 }
 // Wat meerdere afleveringen hetzelfde zeggen, met wat je ermee kunt. Gemaakt door /api/luister-advies.
-let _lstOverzicht = null;
-function lstToepassen(rijen){
-  const el = document.getElementById('lstToepassen'), per = new Map(rijen.map(r => [r.id, r]));
-  const themas = ((_lstOverzicht && _lstOverzicht.themas) || []).map(t => ({ ...t, van:(t.bronnen || []).map(b => per.get(b)).filter(Boolean) })).filter(t => t.van.length >= 2);
-  el.hidden = !themas.length;
-  if(el.hidden){ el.innerHTML = ''; return; }
-  const open = new Set([...el.querySelectorAll('details[open]')].map(d => d.dataset.t)), aantal = (_lstOverzicht.bronnen || []).filter(b => per.has(b)).length;
-  el.innerHTML = '<div class="card-head"><h3>Toepassen</h3><span class="meal-meta">Uit ' + aantal + ' afleveringen</span></div><ol class="lst-themas">' + themas.map(t => {
-    const shows = new Set(t.van.map(r => r.show)).size;
-    return '<li><h4>' + escapeHtml(t.titel) + '</h4><p>' + escapeHtml(t.toepassen) + '</p>'
-      + '<details data-t="' + escapeHtml(t.titel) + '"' + (open.has(t.titel) ? ' open' : '') + '><summary class="more-summary">' + t.van.length + ' afleveringen' + (shows > 1 ? ' van ' + shows + ' podcasts' : '') + (t.eens ? ' zijn het eens' : ', deels verdeeld') + '</summary>'
-      + '<p>' + escapeHtml(t.uitleg) + '</p><p class="lst-meta">' + (t.onderzoek ? 'Hier wordt ook onderzoek bij genoemd.' : 'Dit is ervaring of mening, geen onderzoek.') + '</p>'
-      + '<ul>' + t.van.map(r => '<li><b>' + escapeHtml(r.show) + '</b>: ' + escapeHtml(r.title) + '</li>').join('') + '</ul></details></li>';
-  }).join('') + '</ol>';
+function lstThemas(){
+  const per = new Map(_lstRijen.map(r => [r.id, r]));
+  return ((_lstOverzicht && _lstOverzicht.themas) || []).map(t => ({ ...t, van:(t.bronnen || []).map(b => per.get(b)).filter(Boolean) }))
+    .filter(t => t.van.length >= 2 && (!_lstShow || t.van.some(r => r.show===_lstShow))).map(t => {
+      const shows = new Set(t.van.map(r => r.show)).size, sleutel = 't:' + t.titel;
+      return '<details class="lst-item" data-lst="' + escapeHtml(sleutel) + '"' + (_lstOpen.has(sleutel) ? ' open' : '') + '><summary><span class="lst-regel"><b>' + escapeHtml(t.titel) + '</b><span class="lst-meta">' + t.van.length + ' afleveringen' + (shows > 1 ? ' van ' + shows + ' podcasts' : '') + (t.eens ? ' zijn het eens' : ', deels verdeeld') + '</span></span></summary><div class="lst-meer">'
+        + '<p class="lst-doe">' + escapeHtml(t.toepassen) + '</p><p>' + escapeHtml(t.uitleg) + '</p><p class="lst-meta">' + (t.onderzoek ? 'Hier wordt ook onderzoek bij genoemd.' : 'Dit is ervaring of mening, geen onderzoek.') + '</p>'
+        + '<ul>' + t.van.map(r => '<li><b>' + escapeHtml(r.show) + '</b>: ' + escapeHtml(r.title) + '</li>').join('') + '</ul></div></details>';
+    }).join('');
+}
+// Genoemde onderzoeken. Zelfde onderzoek in meer afleveringen staat er een keer in.
+function lstOnderzoeken(rijen){
+  const per = new Map();
+  rijen.forEach(r => (r.onderzoeken || []).forEach(o => { const k = o.doi || r.id + o.wat; if(!per.has(k)) per.set(k, { ...o, in:[] }); per.get(k).in.push({ r, wat:o.wat }); }));
+  return [...per.values()].sort((a, b) => !!b.doi-!!a.doi || b.in.length-a.in.length).map(o => {
+    const doi = /^10\.\d{4,9}\/\S+$/.test(o.doi || '') ? 'https://doi.org/' + encodeURIComponent(o.doi).replace(/%2F/g, '/') : '';
+    const bron = [o.auteurs, o.jaar, o.tijdschrift].filter(Boolean).join(' · ');
+    return '<div class="lst-item lst-ond"><b>' + escapeHtml(doi ? o.titel : o.in[0].wat) + '</b><span class="lst-meta">' + escapeHtml(doi ? bron : 'Niet met zekerheid gevonden') + '</span>'
+      + (doi ? o.in.map(x => '<p>' + escapeHtml(x.wat) + '</p>').join('') : '')
+      + '<p class="lst-meta">Genoemd in: ' + o.in.map(x => escapeHtml(x.r.show + ', ' + x.r.title)).join('; ') + '</p>'
+      + '<div class="lst-acties"><a class="btn-secondary" target="_blank" rel="noopener" href="' + (doi ? escapeHtml(doi) : 'https://scholar.google.com/scholar?q=' + encodeURIComponent(o.zoek || o.wat)) + '">' + (doi ? 'Open onderzoek' : 'Zoek zelf verder') + '</a></div></div>';
+  }).join('');
+}
+function lstTeken(){
+  lstTekenShows();
+  document.getElementById('lstChips').innerHTML = LST_SOORTEN.map(([k, naam]) => '<button type="button" data-lst-soort="' + k + '" aria-pressed="' + (k===_lstSoort) + '">' + naam + '</button>').join('');
+  const el = document.getElementById('lstLijst'), meerOpen = !!el.querySelector('.lst-klaar[open]');
+  const moment = r => new Date((_lstSoort==='beluisterd' && r.done_at) || r.published_at || r.created_at || 0);
+  const rijen = _lstRijen.filter(r => (!_lstShow || r.show===_lstShow) && lstInSoort(r, _lstSoort)).sort((a, b) => moment(b)-moment(a));
+  const met = l => { const eerst = l.slice(0, 8), rest = l.slice(8); return eerst.map(lstKaart).join('') + (rest.length ? '<details class="lst-klaar"' + (meerOpen ? ' open' : '') + '><summary>Nog ' + rest.length + ' tonen</summary>' + rest.map(lstKaart).join('') + '</details>' : ''); };
+  let uit;
+  if(_lstSoort==='toepassen') uit = lstThemas();
+  else if(_lstSoort==='onderzoeken') uit = lstOnderzoeken(rijen);
+  else if(_lstSoort==='luisteren'){
+    // Eerst wat het luisteren waard is, daarna wat nog samengevat moet worden.
+    const nieuw = rijen.filter(r => !r.summary);
+    uit = rijen.filter(r => r.summary).map(lstKaart).join('') + (nieuw.length ? '<h4 class="lst-kop">Nog te analyseren (' + nieuw.length + ')</h4>' + met(nieuw) : '');
+  } else uit = met(rijen);
+  el.innerHTML = uit || lstLeeg();
 }
 async function laadOverzicht(){
-  const { data, error } = await supabaseClient.from('podcast_overzicht').select('themas,bronnen').maybeSingle();
-  if(error) console.warn('Laden overzicht', error); else _lstOverzicht = data;
+  const [o, w] = await Promise.all([
+    supabaseClient.from('podcast_overzicht').select('themas,bronnen').maybeSingle(),
+    supabaseClient.from('podcast_shows').select('name,image_url').eq('active', true)
+  ]);
+  if(o.error) console.warn('Laden overzicht', o.error); else _lstOverzicht = o.data;
+  if(w.error) console.warn('Laden podcasts', w.error); else _lstShows = w.data || [];
 }
 async function renderLuisteren(){
-  const el = document.getElementById('lstOpen'), rechts = document.getElementById('lstInzichten');
   const { data, error } = await supabaseClient.from('podcast_episodes')
-    .select('id,show,title,published_at,duration_seconds,url,audio_url,summary,advice,reason,takeaways,personal,parts,done_at,created_at,transcript_source')
-    .is('verwijderd_at', null).order('published_at', { ascending:false, nullsFirst:true }).limit(100);
-  if(error){ el.innerHTML = '<div class="empty">Laden lukte niet. Ververs de app en probeer het opnieuw.</div>'; return; }
-  lstToepassen(data || []);
-  const moment = r => r.done_at || r.published_at || r.created_at || '';
-  const open = (data || []).filter(r => !lstKlaar(r));
-  const klaar = (data || []).filter(lstKlaar).sort((a, b) => new Date(moment(b)) - new Date(moment(a)));
-  const wasOpen = !!rechts.querySelector('.lst-klaar[open]'), meerOpen = !!el.querySelector('.lst-klaar[open]');
-  // Eerst wat het luisteren waard is, daarna wat nog samengevat moet worden.
-  const nieuw = open.filter(r => !r.summary), meer = nieuw.slice(4);
-  el.innerHTML = open.length ? open.filter(r => r.summary).map(lstKaart).join('')
-    + (nieuw.length ? '<h4 class="lst-kop">Nog te analyseren (' + nieuw.length + ')</h4>' + nieuw.slice(0, 4).map(lstKaart).join('') : '')
-    + (meer.length ? '<details class="lst-klaar"' + (meerOpen ? ' open' : '') + '><summary class="more-summary">Nog ' + meer.length + ' tonen</summary>' + meer.map(lstKaart).join('') + '</details>' : '') : '<div class="empty">Niets meer te beluisteren. Plak hierboven een link om iets toe te voegen.</div>';
-  const eerder = klaar.slice(6);
-  rechts.innerHTML = (klaar.length ? klaar.slice(0, 6).map(lstKaart).join('') : '<div class="empty">Hier komen de inzichten uit wat je hebt beluisterd of kunt overslaan.</div>')
-    + (eerder.length ? '<details class="lst-klaar"' + (wasOpen ? ' open' : '') + '><summary class="more-summary">Eerder (' + eerder.length + ')</summary>' + eerder.map(lstKaart).join('') + '</details>' : '');
+    .select('id,show,title,published_at,duration_seconds,url,audio_url,summary,advice,reason,takeaways,personal,parts,done_at,created_at,transcript_source,onderzoeken')
+    .is('verwijderd_at', null).order('published_at', { ascending:false, nullsFirst:true }).limit(200);
+  if(error){ document.getElementById('lstLijst').innerHTML = '<div class="empty">Laden lukte niet. Ververs de app en probeer het opnieuw.</div>'; return; }
+  _lstRijen = data || [];
+  lstTeken();
 }
 let _lstBezig = false;
 async function lstVatSamen(body){
@@ -5480,7 +5572,7 @@ async function lstVatSamen(body){
   _lstBezig = true;
   const status = document.getElementById('lstStatus'), knop = document.getElementById('lstBtn');
   knop.disabled = true;
-  status.textContent = body.overzicht ? 'Overeenkomsten zoeken in je podcasts\u2026' : 'Bezig met samenvatten. Dat kan een paar minuten duren\u2026';
+  status.textContent = body.overzicht ? 'Overeenkomsten zoeken in je podcasts\u2026' : body.onderzoek ? 'Genoemde onderzoeken opzoeken\u2026' : 'Bezig met samenvatten. Dat kan een paar minuten duren\u2026';
   try{
     const { data:{ session } } = await supabaseClient.auth.getSession();
     const res = await fetchWithTimeout('/api/luister-advies', {
@@ -5514,6 +5606,12 @@ async function openLuisteren(){
     if(state.tab !== 'luisteren' || !await lstVatSamen({ id: r.id })) return;
   }
   await lstOverzichtBijwerken();
+  // Samenvattingen van voor de lijst met onderzoeken: die een voor een aanvullen.
+  const oud = await supabaseClient.from('podcast_episodes').select('id').is('onderzoeken', null).is('verwijderd_at', null)
+    .not('summary', 'is', null).not('transcript_source', 'is', null).order('published_at', { ascending:false }).limit(5);
+  for(const r of oud.data || []){
+    if(state.tab !== 'luisteren' || !await lstVatSamen({ onderzoek: r.id })) break;
+  }
 }
 // Alleen opnieuw vergelijken als er een samenvatting bij kwam.
 async function lstOverzichtBijwerken(){
@@ -5527,7 +5625,22 @@ document.getElementById('lstForm').addEventListener('submit', async e => {
   const veld = document.getElementById('lstLink');
   if(await lstVatSamen({ link: veld.value.trim() })){ veld.value = ''; await lstOverzichtBijwerken(); }
 });
-document.querySelector('#tab-luisteren .lst-kolommen').addEventListener('click', async e => {
+// Onthoud wat open staat: na een knop wordt de lijst opnieuw getekend.
+document.getElementById('tab-luisteren').addEventListener('toggle', e => {
+  const ruw = e.target.dataset && e.target.dataset.lst, id = Number(ruw) || ruw;
+  if(id) _lstOpen[e.target.open ? 'add' : 'delete'](id);
+}, true);
+document.getElementById('tab-luisteren').addEventListener('click', async e => {
+  const show = e.target.closest('[data-lst-show]'), soort = e.target.closest('[data-lst-soort]');
+  if(show || soort){
+    const lijst = document.getElementById('lstShows'), links = lijst.scrollLeft, chips = document.getElementById('lstChips').scrollLeft;
+    if(show) _lstShow = _lstShow===show.dataset.lstShow ? null : show.dataset.lstShow || null; else _lstSoort = soort.dataset.lstSoort;
+    lstTeken();
+    lijst.scrollLeft = links; document.getElementById('lstChips').scrollLeft = chips;
+    const nu = document.querySelector(show ? '#lstShows [aria-pressed=true]' : '#lstChips [aria-pressed=true]');
+    if(nu) nu.focus({ preventScroll:true });
+    return;
+  }
   const vat = e.target.closest('[data-lst-vat]'), klaar = e.target.closest('[data-lst-klaar]'), weg = e.target.closest('[data-lst-weg]');
   if(vat){ vat.disabled = true; if(!await lstVatSamen({ id: Number(vat.dataset.lstVat) })) vat.disabled = false; window.scrollTo(0, 0); }
   // Verbergen, niet wissen: anders zet de nachtelijke ophaalronde de aflevering weer terug.
@@ -5538,8 +5651,8 @@ document.querySelector('#tab-luisteren .lst-kolommen').addEventListener('click',
     if(error){ weg.disabled = false; weg.textContent = 'Lukte niet, probeer opnieuw'; return; }
     if(terug) return renderLuisteren();
     const kaart = weg.closest('.lst-item');
-    kaart.innerHTML = '<div class="lst-verwijderd"><span>Verwijderd: ' + kaart.querySelector('h4').innerHTML + '</span><button type="button" class="lst-weg" data-lst-weg="' + id + '" data-terug="1">Ongedaan maken</button></div>';
-    kaart.querySelector('button').focus({ preventScroll:true });
+    const rij = document.createElement('div'); rij.className = 'lst-item'; rij.innerHTML = '<div class="lst-verwijderd"><span>Verwijderd: ' + kaart.querySelector('summary b').innerHTML + '</span><button type="button" class="lst-weg" data-lst-weg="' + id + '" data-terug="1">Ongedaan maken</button></div>';
+    kaart.replaceWith(rij); rij.querySelector('button').focus({ preventScroll:true });
   }
   if(klaar){
     klaar.disabled = true;
@@ -8435,6 +8548,14 @@ document.getElementById('quickAddGel').addEventListener('click', (e)=>{
     desc: 'Energiegel',
     mealType: 'Sportvoeding', kcal: 100, protein: 0, carbs: 25, fat: 0, time: ''
   }, document.getElementById('quickAddStatus'), e.target);
+});
+
+// Gels voor tijdens het lopen: 45 g is de Nduranz Nrgy Gel 45 (180 kcal volgens de fabrikant).
+[['Gel45','gel45Qty','Gel 45 g (Nduranz banaan-karamel)',45,180],['Gel30','gel30Qty','Gel 30 g',30,120]].forEach(([knop, veld, naam, koolh, kcal])=>{
+  document.getElementById('quickAdd'+knop).addEventListener('click', (e)=>{
+    const n = numOrDefault(veld, 1, 0);
+    quickAdd({ desc: `${n}x ${naam}`, mealType:'Sportvoeding', kcal: Math.round(kcal*n), protein:0, carbs: Math.round(koolh*n*10)/10, fat:0, time:'' }, document.getElementById('quickAddStatus'), e.target);
+  });
 });
 
 document.getElementById('quickAddLeffe').addEventListener('click', (e)=>{

@@ -153,8 +153,12 @@ def zoek():
                     mislukt.append(show["id"])
                     continue
                 db("PATCH", f"podcast_shows?id=eq.{show['id']}", json={"feed_url": feed_url})
-            rijen = []
-            for item in ET.fromstring(haal(feed_url).content).findall("./channel/item"):
+            rijen, kanaal = [], ET.fromstring(haal(feed_url).content)
+            beeld = kanaal.find(f"./channel/{ITUNES}image")
+            hoes = (beeld.get("href") if beeld is not None else None) or kanaal.findtext("./channel/image/url")
+            if hoes and hoes.startswith("http") and hoes.replace("http://", "https://", 1) != show.get("image_url"):
+                db("PATCH", f"podcast_shows?id=eq.{show['id']}", json={"image_url": hoes.replace("http://", "https://", 1)})
+            for item in kanaal.findall("./channel/item"):
                 datum = item.findtext("pubDate")
                 if datum and parsedate_to_datetime(datum).astimezone(timezone.utc) >= grens:
                     rijen.append(rij_van(feed_url, show["name"], item))

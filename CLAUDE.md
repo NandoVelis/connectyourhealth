@@ -35,6 +35,8 @@ Alles over de lampen staat in `supabase/functions/govee-lights/index.ts` (de kop
 
 - Gevolgde podcasts staan in `podcast_shows` (`active` = ophalen), afleveringen in `podcast_episodes`. De workflow `fetch-podcast.yml` haalt elke nacht nieuwe afleveringen op via openbare RSS-feeds (niet via Spotify: dat verbiedt AI-verwerking) en schrijft de audio zo nodig uit met faster-whisper.
 - De samenvatting komt uit `api/luister-advies.js` (Gemini); de app maakt ontbrekende samenvattingen bij het openen van de tab. YouTube-links plak je in de tab zelf. Het onderdeel "Toepassen" gebruikt `podcast_profile` (gaat naar Gemini: geen naam, gewicht of blessures; bijwerken als doelen of weekopbouw veranderen).
-- Het blok "Toepassen" bovenaan (tabel `podcast_overzicht`, één rij) toont wat minstens 2 afleveringen gemeen hebben; de app laat het opnieuw maken zodra er een samenvatting bij komt.
+- De pagina is een bibliotheek: filter op podcast (`podcast_shows`, hoes in `image_url`) en op soort (Te luisteren, Toepassen, Onderzoeken, Samenvattingen, Beluisterd).
+- Onderzoeken staan in `podcast_episodes.onderzoeken` (null = nog niet bekeken). De AI noemt ze, de link komt altijd uit Crossref; nooit een link van de AI zelf tonen.
+- "Toepassen" (tabel `podcast_overzicht`, één rij) toont wat minstens 2 afleveringen gemeen hebben; de app laat het opnieuw maken zodra er een samenvatting bij komt.
 - Verwijderen zet `podcast_episodes.verwijderd_at`; nooit echt wissen, anders haalt de nachtelijke ronde de aflevering opnieuw op.
 - De repo is openbaar: geen podcastnamen, titels of transcripties in de logs of code.
