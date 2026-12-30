@@ -858,7 +858,7 @@
   .vg-ins{margin:0;padding:11px 14px;border-radius:10px;background:var(--amber-soft);font-size:14px;line-height:1.5;} .vg-ins b{color:var(--accent-ink);}
   .vg-details{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:0 28px;margin-top:6px;}
   .vg-details .stat-row,.vg-details .stat-row:first-child{padding:9px 0;}
-  .vg-mini{display:flex;align-items:flex-end;gap:2px;height:28px;} .vg-mini i{width:4px;border-radius:1.5px 1.5px 0 0;background:var(--zone-rustig);} .vg-mini i.h{background:var(--zone-3);}
+  .vg-mini{display:flex;align-items:flex-end;gap:2px;height:28px;} .vg-mini i{width:4px;border-radius:1.5px 1.5px 0 0;background:var(--zone-rustig);} .vg-mini i.h{background:var(--zone-3);} .vg-mini i.leeg{opacity:.4;}
   @media(max-width:1099px){
     .vg-kpi{flex-wrap:wrap;row-gap:18px;} .vg-kpi > div{flex:1 0 50%;} .vg-kpi > div:nth-child(odd){border-left:0;} .vg-kpi .w{font-size:28px;}
     .vg-periode{justify-self:stretch;} .vg-periode button{flex:1;}
@@ -2580,7 +2580,7 @@ async function laadTempoKms(owner, dateStr){
   const { data, error } = await supabaseClient.from('training_kilometers').select('kms, loopband')
     .eq('owner', owner).gte('training_date', addDaysToDateStr(dateStr, -56)).lt('training_date', dateStr);
   if(error){ console.warn('Laden km-tijden', error); return []; }
-  return (data||[]).flatMap(x=>kmsMetPlek(x).slice(3)).filter(k=>Number(k.s) && Number(k.hs));
+  return (data||[]).flatMap(x=>kmsMetPlek(x).slice(3)).filter(k=>Number(k.s) && Number(k.hs) && !k.geschat);
 }
 // Hartslag om onder te blijven. Rustig: de grens die ook op het horloge staat. Op tempo: waar
 // 9 van je 10 eerdere km's op dat tempo onder bleven, en nooit boven de zone van dat soort training.
@@ -2643,7 +2643,7 @@ function uitvoeringBlok(u){
 // (helling = verhouding van de spreidingen). Werkt zichzelf bij; alleen binnen gelopen tempo's.
 function omrekening(runs){
   const lijn = lb => {
-    const l = runs.filter(r=>!!r.loopband===lb).flatMap(r=>(r.kms||[]).slice(3)).map(k=>[Number(k.s), Number(k.hs)]).filter(([t,h])=>t>=215 && t<=330 && h>0), n = l.length;
+    const l = runs.filter(r=>!!r.loopband===lb).flatMap(r=>(r.kms||[]).slice(3)).filter(k=>!k.geschat).map(k=>[Number(k.s), Number(k.hs)]).filter(([t,h])=>t>=215 && t<=330 && h>0), n = l.length;
     if(n<30) return null;
     const mt = l.reduce((x,k)=>x+k[0],0)/n, mh = l.reduce((x,k)=>x+k[1],0)/n;
     const vt = l.reduce((x,k)=>x+(k[0]-mt)**2,0), vh = l.reduce((x,k)=>x+(k[1]-mh)**2,0), c = l.reduce((x,k)=>x+(k[0]-mt)*(k[1]-mh),0);
@@ -4078,7 +4078,7 @@ function vgOordeel(a, kms){
   const plan = _vg.plan.find(p=>p.training_date===a.training_date), dag = _vg.act.filter(x=>x.activity_type==='hardlopen' && x.training_date===a.training_date), lb = isLoopband(a.activity_name);
   const tempo = x => Number(x.duration_minutes)/Number(x.km)||99, snelste = dag.every(x=>tempo(x)>=tempo(a));
   if(plan){
-    const eerder = _vg.kms.filter(k=>k.training_date<a.training_date && k.training_date>=addDaysToDateStr(a.training_date, -56)).flatMap(k=>kmsMetPlek(k).slice(3)).filter(k=>Number(k.s) && Number(k.hs));
+    const eerder = _vg.kms.filter(k=>k.training_date<a.training_date && k.training_date>=addDaysToDateStr(a.training_date, -56)).flatMap(k=>kmsMetPlek(k).slice(3)).filter(k=>Number(k.s) && Number(k.hs) && !k.geschat);
     const u = uitvoering({ workout:plan.workout, kms:eerder }, kms ? [kms.map(k=>({ ...k, lb }))] : [], hs);
     if(u && u.rustig) return u.hs<=u.max ? `Rustig, zoals gepland: hartslag ${u.hs}, je grens was ${u.max}.` : `Harder dan een rustige training: hartslag ${u.hs}, je grens was ${u.max}.`;
     if(u && snelste){
@@ -4103,7 +4103,7 @@ function vgRuns(){
     const naam = !loopt ? soort.charAt(0).toUpperCase()+soort.slice(1) : (km>=20 ? 'Lange duurloop' : hard>.5 ? 'Tempo' : 'Rustig')+(isLoopband(a.activity_name) ? ', loopband' : '');
     const ins = vgInzicht(a, kms);
     return `<tr class="vg-run"><td><button type="button" data-id="${escapeHtml(id)}" aria-expanded="${open}"><span><b>${vsDagLabel(a.training_date)}</b><small>${escapeHtml(naam)}</small></span></button></td><td>${km ? km.toFixed(1).replace('.',',') : '\u2014'}</td><td>${loopt && km && min ? (formatPace(km,min)||'').replace(/\s*\/km.*/,'') : formatMinutes(min)||'\u2014'}</td><td>${a.avg_heartrate ? Math.round(a.avg_heartrate) : '\u2014'}</td>
-      <td class="vg-breed">${kms ? `<div class="vg-mini" role="img" aria-label="Hartslag per km: ${kms.map(k=>Math.round(k.hs)).join(', ')}">${kms.map(k=>`<i${Number(k.hs)>141 ? ' class="h"' : ''} style="height:${Math.min(28, Math.max(3, (Number(k.hs)-105)/65*28)).toFixed(0)}px"></i>`).join('')}</div>` : ''}</td></tr>
+      <td class="vg-breed">${kms ? `<div class="vg-mini" role="img" aria-label="Hartslag per km: ${kms.map(k=>k.hs ? Math.round(k.hs)+(k.geschat ? ' geschat' : '') : 'niet gemeten').join(', ')}">${kms.map(k=>`<i${!k.hs || k.geschat ? ' class="leeg"' : Number(k.hs)>141 ? ' class="h"' : ''} style="height:${Math.min(28, Math.max(3, (Number(k.hs)-105)/65*28)).toFixed(0)}px"></i>`).join('')}</div>` : ''}</td></tr>
       ${open ? `<tr class="vg-meer"><td colspan="5">${ins ? `<p class="vg-ins"><b>Inzicht:</b> ${ins}</p>` : ''}<div class="vg-details">${rij('Jouw cijfer voor zwaarte', a.zwaarte ? fmtMacro(a.zwaarte/10,1)+' van 10' : '')}${rij('Gevoel', a.gevoel==null ? '' : ['Heel zwak','Zwak','Normaal','Sterk','Heel sterk'][Math.round(a.gevoel/25)]||'')}${rij('Plaats', escapeHtml(a.plaats||''))}${rij('Begonnen om', escapeHtml((a.start||'').slice(11,16)))}${rij('Tijd', formatMinutes(min))}${rij('Hoogste hartslag', a.max_heartrate ? Math.round(a.max_heartrate) : '')}${a.zones.map((z,i)=>z>=30 ? rij('Tijd in Z'+(i+1), `${Math.round(z/60)} min`) : '').join('')}${rij('Hoogtemeters', a.elevation_gain_m!=null ? Math.round(a.elevation_gain_m)+' m' : '')}${rij('Passen per minuut', a.avg_cadence ? Math.round(a.avg_cadence) : '')}${rij('Trainingseffect', a.training_effect_aerobic ? fmtMacro(a.training_effect_aerobic,1)+' van 5' : '')}</div>
       ${/^\d+$/.test(a.garmin_id||'') ? `<a class="btn-secondary" style="display:block;text-align:center;margin-top:12px;text-decoration:none;" href="https://connect.garmin.com/modern/activity/${a.garmin_id}" target="_blank" rel="noopener">Open in Garmin</a>` : ''}</td></tr>` : ''}`;
   }).join('');
