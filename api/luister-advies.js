@@ -127,6 +127,8 @@ export default async function handler(req, res) {
       if (!video) throw new Fout(400, 'Dit is geen YouTube-link. Plak de link van één video.');
       const url = `https://www.youtube.com/watch?v=${video}`;
       const [al] = await (await db(token, `?feed_url=eq.youtube&guid=eq.${video}&summary=not.is.null&select=${KOLOMMEN}`)).json();
+      // Eerder verwijderd en nu opnieuw geplakt: weer tonen.
+      if (al) await db(token, `?id=eq.${al.id}`, { method: 'PATCH', body: JSON.stringify({ verwijderd_at: null }) });
       if (al) return res.status(200).json({ item: al });
       const info = await fetch(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(url)}`);
       if (!info.ok) throw new Fout(404, 'Deze video is niet openbaar of bestaat niet.');
@@ -134,7 +136,7 @@ export default async function handler(req, res) {
       // Eén beeld per 10 seconden: het gaat om wat er gezegd wordt, en zo past
       // ook een lange aflevering binnen de gratis limiet.
       parts = [{ fileData: { fileUri: url }, videoMetadata: { fps: 0.1 } }];
-      [pad, methode, basis] = ['?on_conflict=feed_url,guid', 'POST', { feed_url: 'youtube', guid: video, url, title, show: author_name }];
+      [pad, methode, basis] = ['?on_conflict=feed_url,guid', 'POST', { feed_url: 'youtube', guid: video, url, title, show: author_name, verwijderd_at: null }];
       prefer += ',resolution=merge-duplicates';
     }
 

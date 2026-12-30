@@ -166,7 +166,7 @@ def zoek():
             mislukt.append(show["id"])
     # Ook wat eerder misging krijgt zo een nieuwe kans, tot een week terug.
     week = (datetime.now(timezone.utc) - timedelta(days=max(dagen, 7))).strftime("%Y-%m-%dT%H:%M:%SZ")
-    open_ = db("GET", "podcast_episodes?transcript_source=is.null&summary=is.null&done_at=is.null&feed_url=neq.youtube"
+    open_ = db("GET", "podcast_episodes?transcript_source=is.null&summary=is.null&done_at=is.null&verwijderd_at=is.null&feed_url=neq.youtube"
                       f"&published_at=gte.{week}&select=id&order=published_at.desc&limit={maximum}")
     ids = [r["id"] for r in open_]
     print(f"{len(shows)} podcasts bekeken, {len(ids)} afleveringen te doen, zonder feed of mislukt: {mislukt}")
@@ -188,6 +188,7 @@ def zoek_een(show_id, nummer):
     db("POST", "podcast_episodes?on_conflict=feed_url,guid", json=[rij], prefer="resolution=ignore-duplicates,return=minimal")
     opgeslagen = db("GET", "podcast_episodes", params={"feed_url": f"eq.{rij['feed_url']}", "guid": f"eq.{rij['guid']}",
                                                        "select": "id,transcript_source"})[0]
+    db("PATCH", f"podcast_episodes?id=eq.{int(opgeslagen['id'])}", json={"verwijderd_at": None})  # bewust opgevraagd: weer tonen
     ids = [] if opgeslagen["transcript_source"] else [opgeslagen["id"]]
     print(f"Aflevering gevonden (id {opgeslagen['id']}), {'tekst wordt opgehaald' if ids else 'tekst was er al'}")
     if os.environ.get("GITHUB_OUTPUT"):

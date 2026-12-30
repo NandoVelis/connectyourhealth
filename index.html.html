@@ -539,6 +539,11 @@
   .lst-item details summary,.lst-klaar > summary{min-height:44px;display:flex;align-items:center;font-size:var(--t-sm);font-weight:600;color:var(--accent-ink);}
   .lst-acties{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;}
   .lst-acties > *{width:auto;margin:0;padding-left:16px;padding-right:16px;text-decoration:none;}
+  @media(max-width:430px){.lst-acties > *{padding-left:13px;padding-right:13px;}}
+  .lst-acties > .lst-weg{padding:0 2px;}
+  .lst-weg{min-height:44px;border:0;background:none;font:inherit;font-size:var(--t-sm);color:var(--ink-soft);text-decoration:underline;cursor:pointer;flex:none;}
+  .lst-verwijderd{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:var(--t-sm);color:var(--ink-soft);}
+  .lst-verwijderd span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
   :root{--lst-ja:#00734F;--lst-deels:#8A5200;}
   html.dark{--lst-ja:#35D6A4;--lst-deels:#FFC45C;}
   .rcp-bron{font-size:var(--t-xs);color:var(--ink-soft);margin-top:14px;}
@@ -5418,13 +5423,14 @@ function lstKaart(r){
     + (r.summary || !r.transcript_source ? '' : '<button type="button" class="btn-primary" data-lst-vat="' + r.id + '">Vat samen</button>')
     + (href ? '<a class="btn-secondary" href="' + href + '" target="_blank" rel="noopener">' + (r.url ? 'Bekijk' : 'Luister') + '</a>' : '')
     + (lstKlaar(r) && !r.done_at ? '' : '<button type="button" class="btn-secondary" data-lst-klaar="' + r.id + '" data-aan="' + (r.done_at ? '' : '1') + '">' + (r.done_at ? 'Zet terug' : 'Beluisterd') + '</button>')
+    + '<button type="button" class="lst-weg" data-lst-weg="' + r.id + '">Verwijder</button>'
     + '</div></article>';
 }
 async function renderLuisteren(){
   const el = document.getElementById('lstOpen'), rechts = document.getElementById('lstInzichten');
   const { data, error } = await supabaseClient.from('podcast_episodes')
     .select('id,show,title,published_at,duration_seconds,url,audio_url,summary,advice,reason,takeaways,personal,parts,done_at,created_at,transcript_source')
-    .order('published_at', { ascending:false, nullsFirst:true }).limit(100);
+    .is('verwijderd_at', null).order('published_at', { ascending:false, nullsFirst:true }).limit(100);
   if(error){ el.innerHTML = '<div class="empty">Laden lukte niet. Ververs de app en probeer het opnieuw.</div>'; return; }
   const moment = r => r.done_at || r.published_at || r.created_at || '';
   const open = (data || []).filter(r => !lstKlaar(r));
@@ -5471,7 +5477,7 @@ async function openLuisteren(){
   await renderLuisteren();
   if(_lstBezig) return;
   const { data } = await supabaseClient.from('podcast_episodes').select('id')
-    .is('summary', null).is('done_at', null).not('transcript_source', 'is', null)
+    .is('summary', null).is('done_at', null).is('verwijderd_at', null).not('transcript_source', 'is', null)
     .order('published_at', { ascending:false }).limit(5);
   for(const r of data || []){
     if(state.tab !== 'luisteren' || !await lstVatSamen({ id: r.id })) break;
@@ -5483,8 +5489,19 @@ document.getElementById('lstForm').addEventListener('submit', async e => {
   if(await lstVatSamen({ link: veld.value.trim() })) veld.value = '';
 });
 document.querySelector('#tab-luisteren .lst-kolommen').addEventListener('click', async e => {
-  const vat = e.target.closest('[data-lst-vat]'), klaar = e.target.closest('[data-lst-klaar]');
+  const vat = e.target.closest('[data-lst-vat]'), klaar = e.target.closest('[data-lst-klaar]'), weg = e.target.closest('[data-lst-weg]');
   if(vat){ vat.disabled = true; if(!await lstVatSamen({ id: Number(vat.dataset.lstVat) })) vat.disabled = false; window.scrollTo(0, 0); }
+  // Verbergen, niet wissen: anders zet de nachtelijke ophaalronde de aflevering weer terug.
+  if(weg){
+    const id = Number(weg.dataset.lstWeg), terug = !!weg.dataset.terug;
+    weg.disabled = true;
+    const { error } = await supabaseClient.from('podcast_episodes').update({ verwijderd_at: terug ? null : new Date().toISOString() }).eq('id', id);
+    if(error){ weg.disabled = false; weg.textContent = 'Lukte niet, probeer opnieuw'; return; }
+    if(terug) return renderLuisteren();
+    const kaart = weg.closest('.lst-item');
+    kaart.innerHTML = '<div class="lst-verwijderd"><span>Verwijderd: ' + kaart.querySelector('h4').innerHTML + '</span><button type="button" class="lst-weg" data-lst-weg="' + id + '" data-terug="1">Ongedaan maken</button></div>';
+    kaart.querySelector('button').focus({ preventScroll:true });
+  }
   if(klaar){
     klaar.disabled = true;
     const { error } = await supabaseClient.from('podcast_episodes').update({ done_at: klaar.dataset.aan ? new Date().toISOString() : null }).eq('id', Number(klaar.dataset.lstKlaar));
