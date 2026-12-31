@@ -250,7 +250,8 @@
   .meal-meta{font-size:var(--t-xs);color:var(--ink-soft);margin-top:2px;}
   .meal-kcal{font-weight:700;white-space:nowrap;}
   .meal-actions{display:none;flex-wrap:wrap;align-items:center;gap:8px;padding:0 0 12px;}
-  .meal-aantal{display:flex;align-items:center;gap:8px;flex:1 1 100%;font-size:var(--t-sm);}
+  .meal-aantal input{flex:1 1 100%;min-width:0;}
+  .meal-aantal{display:flex;flex-wrap:wrap;align-items:center;gap:8px;flex:1 1 100%;font-size:var(--t-sm);}
   .meal-aantal output{min-width:32px;text-align:center;font-size:20px;font-weight:700;}
   .meal-aantal .btn-primary{margin-left:auto;}
   .meal-aantal .qa-add:disabled{opacity:.35;}
@@ -341,7 +342,6 @@
   .scan-status:empty{display:none;}
   #scanForm input{flex:1;min-width:0;}
   #scanProduct .btn-primary{width:100%;margin-top:14px;}
-  .scan-naam{font-weight:700;margin:18px 0 2px;overflow-wrap:anywhere;}
   .rest-sub{font-size:var(--t-sm);color:var(--ink-soft);margin:2px 0 0;}
   .rest-cijfers{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:12px 0 4px;}
   .rest-cijfers b{display:block;font-size:22px;line-height:1.2;}
@@ -5338,7 +5338,7 @@ async function renderDashboard(){
             <span class="meal-kcal">${fmtInt(m.kcal)}</span>
           </button>
           <div class="meal-actions">
-            <div class="meal-aantal" data-id="${m.id}">Aantal
+            <div class="meal-aantal" data-id="${m.id}"><input type="text" maxlength="200" aria-label="Naam">Aantal
               <button type="button" class="qa-add" data-stap="-1" aria-label="1 minder">\u2212</button>
               <output aria-label="Aantal"></output>
               <button type="button" class="qa-add" data-stap="1" aria-label="1 meer">+</button>
@@ -5366,26 +5366,30 @@ async function renderDashboard(){
         btn.setAttribute('aria-expanded', open);
       });
     });
-    // Aantal aanpassen: pas bij Opslaan verandert de regel, en alleen die regel.
+    // Naam en aantal aanpassen: pas bij Opslaan verandert de regel, en alleen die regel.
     listEl.querySelectorAll('.meal-aantal').forEach(rij=>{
       const meal = meals.find(m=>String(m.id)===rij.dataset.id);
       if(!meal){ rij.hidden = true; return; }
       const [min, plus, opslaan] = rij.querySelectorAll('button'), was = mealAantal(meal.desc);
+      const naamEl = rij.querySelector('input'), naamWas = (meal.desc||'').replace(AANTAL_RE, '');
+      naamEl.value = naamWas;
+      const naam = ()=>naamEl.value.trim() || naamWas;
       let n = was;
       const teken = ()=>{
         rij.querySelector('output').textContent = String(n).replace('.', ',');
         min.disabled = n<=0.5;
-        opslaan.hidden = n===was;
-        opslaan.textContent = `Opslaan: ${fmtInt(Math.round((Number(meal.kcal)||0)*n/was))} kcal`;
+        opslaan.hidden = n===was && naam()===naamWas;
+        opslaan.textContent = n===was ? 'Naam opslaan' : `Opslaan: ${fmtInt(Math.round((Number(meal.kcal)||0)*n/was))} kcal`;
       };
       min.addEventListener('click', ()=>{ n = n>1 ? Math.max(1, n-1) : 0.5; teken(); });
       plus.addEventListener('click', ()=>{ n = n<1 ? 1 : n+1; teken(); });
+      naamEl.addEventListener('input', teken);
       opslaan.addEventListener('click', async ()=>{
         opslaan.disabled = true;
         const maal = (v, f) => v==null ? null : Math.round(Number(v)*n/was*f)/f;
         let res;
         try{
-          res = await supabaseClient.from('meals').update({ meal_description: metAantal(meal.desc, n), kcal: maal(meal.kcal, 1),
+          res = await supabaseClient.from('meals').update({ meal_description: n!==was || AANTAL_RE.test(meal.desc) ? n+'x '+naam() : naam(), kcal: maal(meal.kcal, 1),
             protein: maal(meal.protein, 10), carbs: maal(meal.carbs, 10), fat: maal(meal.fat, 10) }).eq('id', meal.id).eq('owner', owner).select('id');
         }catch(e){ res = { error:e }; }
         if(res.error || !(res.data||[]).length) alert('Aanpassen mislukt. Er is niets veranderd, probeer het opnieuw.');
@@ -6845,7 +6849,7 @@ async function scanZoek(code){
   _scanMoment = productMoment(naam, p.categories_tags, _scanGevonden.eenheid);
   const z = _scanGevonden, portie = Math.round(Number(p.serving_quantity))||100;
   status.textContent = '';
-  uit.innerHTML = `<div class="scan-naam">${escapeHtml(z.naam)}</div>
+  uit.innerHTML = `<div class="form-row" style="margin-top:18px;"><label for="scanNaam">Naam (pas aan zodat je hem herkent)</label><input type="text" id="scanNaam" maxlength="120" value="${escapeHtml(z.naam).replace(/"/g,'&quot;')}"></div>
     <div class="meal-meta">Per 100 ${z.eenheid}: ${fmtInt(z.kcal)} kcal, ${fmtMacro(z.eiwit,1)}g eiwit, ${fmtMacro(z.koolh,1)}g koolh., ${fmtMacro(z.vet,1)}g vet</div>
     <div class="inline-field" style="margin-top:12px;"><input type="number" id="scanAantal" min="1" value="${portie}" aria-label="Hoeveelheid in ${z.eenheid==='ml'?'milliliter':'gram'}"><span class="meal-meta">${z.eenheid}</span></div>
     <div class="check-row" style="margin-top:12px;"><input type="checkbox" id="scanBewaar"><label for="scanBewaar">Bewaren voor volgende keer</label></div>
@@ -6863,7 +6867,8 @@ function productMoment(naam, tags, eenheid){
 }
 function scanItem(){
   const z = _scanGevonden, n = Math.max(0, Math.round(Number(scanEl('scanAantal').value)||0)), f = n/100;
-  return { n, desc:`${n}${z.eenheid} ${z.naam}`, mealType:snackNu(_scanMoment || _qaGroup || defaultQaGroup()), kcal:Math.round(z.kcal*f), protein:round1(z.eiwit*f), carbs:round1(z.koolh*f), fat:round1(z.vet*f) };
+  const naam = scanEl('scanNaam').value.trim() || z.naam;
+  return { n, desc:`${n}${z.eenheid} ${naam}`, mealType:snackNu(_scanMoment || _qaGroup || defaultQaGroup()), kcal:Math.round(z.kcal*f), protein:round1(z.eiwit*f), carbs:round1(z.koolh*f), fat:round1(z.vet*f) };
 }
 function scanKnop(){
   const i = scanItem(), knop = scanEl('scanAdd');
@@ -7471,7 +7476,6 @@ function stripLeadingQuantity(desc){
 // Aantal vooraan een maaltijd: "2x Appel" is 2, zonder "x" is het 1.
 const AANTAL_RE = /^(\d+(?:\.\d+)?)\s*x\s+/i;
 function mealAantal(desc){ const t = (desc||'').match(AANTAL_RE); return t && Number(t[1])>0 ? Number(t[1]) : 1; }
-function metAantal(desc, n){ return n + 'x ' + (desc||'').replace(AANTAL_RE, ''); }
 async function addCustomQuickAdd(meal){
   const owner = currentOwner();
   if(!owner) return;
