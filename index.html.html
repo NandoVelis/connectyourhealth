@@ -780,7 +780,10 @@
   .meal-group b + span{color:var(--ink);font-size:20px;font-weight:800;white-space:nowrap;}
   .meal-group-macros{flex-basis:100%;font-size:14px;}
   .meal-dag{margin:22px 0 0;padding-top:16px;border-top:2px solid var(--ink);}
-  .meal-group-macros:empty{display:none;}
+  .meal-group-macros:empty,.meal-klap.een[aria-expanded="true"] .meal-group-macros{display:none;}
+  .meal-klap{width:100%;min-height:44px;padding:0;border:none;background:none;text-align:left;cursor:pointer;}
+  .meal-klap b::after{content:"";display:inline-block;width:8px;height:8px;margin:0 0 4px 10px;border:solid var(--ink-soft);border-width:0 2px 2px 0;transform:rotate(45deg);}
+  .meal-klap[aria-expanded="true"] b::after{margin-bottom:0;transform:rotate(-135deg);}
   .meal-group b + .meal-tip-lbl{font-size:13px;font-weight:700;color:var(--accent-ink);}
   .meal-tip{font-size:15px;line-height:1.45;padding:4px 0 12px;border-bottom:1px solid var(--line);}
   .meal-tip span{display:block;font-size:var(--t-sm);color:var(--ink-soft);}
@@ -4736,6 +4739,15 @@ async function renderTrainingAgenda(owner){
     card.style.display = 'none';
   }
 }
+// Ontbijt, lunch en diner klappen op Vandaag vanzelf in zodra dat moment voorbij is
+// (zelfde uren als defaultQaGroup); wat je zelf open- of dichttikt, gaat voor.
+const KLAP_VANAF = { Ontbijt:11, Lunch:15, Diner:21 };
+const _klapKeuze = {};
+function maaltijdDicht(dag, groep){
+  if(dag+groep in _klapKeuze) return !_klapKeuze[dag+groep];
+  const vandaag = currentAmsterdamDateStr();
+  return groep in KLAP_VANAF && (dag<vandaag || (dag===vandaag && currentAmsterdamHour()>=KLAP_VANAF[groep]));
+}
 async function renderDashboard(){
 
   const dateStr = fmtDate(state.currentDate);
@@ -5314,8 +5326,8 @@ async function renderDashboard(){
     const dagTotaal = `<div class="meal-group meal-dag"><b>Dagtotaal</b><span>${fmtInt(dag.kcal)} kcal</span><span class="meal-group-macros">${groupMacroLabel(dag)}</span></div>`;
     const tipLunch = lunchTip(restBlok, loggedMealTypes);
     listEl.innerHTML = mealOrder.filter(g=>byGroup[g] || (g==='Lunch' && tipLunch)).map(group=>!byGroup[group] ? tipLunch : `
-      <div class="meal-group"><b>${group}</b><span>${fmtInt(byGroup[group].kcal)} kcal</span>${byGroup[group].items.length>1 ? `<span class="meal-group-macros">${groupMacroLabel(byGroup[group])}</span>` : ''}</div>
-      ${byGroup[group].items.map(m=>`
+      <button type="button" class="meal-group meal-klap${byGroup[group].items.length>1 ? '' : ' een'}" data-groep="${group}" aria-expanded="${!maaltijdDicht(dateStr, group)}"><b>${group}</b><span>${fmtInt(byGroup[group].kcal)} kcal</span><span class="meal-group-macros">${groupMacroLabel(byGroup[group])}</span></button>
+      <div${maaltijdDicht(dateStr, group) ? ' hidden' : ''}>${byGroup[group].items.map(m=>`
         <div class="meal-item">
           <button type="button" class="meal-main" aria-expanded="false">
             <span>
@@ -5337,8 +5349,16 @@ async function renderDashboard(){
             <button type="button" class="btn-secondary meal-del" data-idx="${m.origIdx}">Verwijderen</button>
           </div>
         </div>
-      `).join('')}
+      `).join('')}</div>
     `).join('') + dagTotaal;
+    listEl.querySelectorAll('.meal-klap').forEach(kop=>{
+      kop.addEventListener('click', ()=>{
+        const open = kop.getAttribute('aria-expanded')!=='true';
+        _klapKeuze[dateStr+kop.dataset.groep] = open;
+        kop.setAttribute('aria-expanded', open);
+        kop.nextElementSibling.hidden = !open;
+      });
+    });
     listEl.querySelectorAll('.meal-main').forEach(btn=>{
       btn.addEventListener('click', ()=>{
         const open = btn.parentElement.classList.toggle('open');
