@@ -4740,8 +4740,8 @@ async function renderTrainingAgenda(owner){
   }
 }
 // Ontbijt, lunch en diner klappen op Vandaag vanzelf in zodra dat moment voorbij is
-// (zelfde uren als defaultQaGroup); wat je zelf open- of dichttikt, gaat voor.
-const KLAP_VANAF = { Ontbijt:11, Lunch:15, Diner:21 };
+// (ontbijt pas om 12 uur: dat wordt vaak rond 11 uur gelogd); wat je zelf open- of dichttikt, gaat voor.
+const KLAP_VANAF = { Ontbijt:12, Lunch:15, Diner:21 };
 const _klapKeuze = {};
 function maaltijdDicht(dag, groep){
   if(dag+groep in _klapKeuze) return !_klapKeuze[dag+groep];
