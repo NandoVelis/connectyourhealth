@@ -249,7 +249,11 @@
   .meal-desc{font-size:var(--t-md);font-weight:500;overflow-wrap:anywhere;}
   .meal-meta{font-size:var(--t-xs);color:var(--ink-soft);margin-top:2px;}
   .meal-kcal{font-weight:700;white-space:nowrap;}
-  .meal-actions{display:none;align-items:center;gap:8px;padding:0 0 12px;}
+  .meal-actions{display:none;flex-wrap:wrap;align-items:center;gap:8px;padding:0 0 12px;}
+  .meal-aantal{display:flex;align-items:center;gap:8px;flex:1 1 100%;font-size:var(--t-sm);}
+  .meal-aantal output{min-width:32px;text-align:center;font-size:20px;font-weight:700;}
+  .meal-aantal .btn-primary{margin-left:auto;}
+  .meal-aantal .qa-add:disabled{opacity:.35;}
   .meal-item.open .meal-actions{display:flex;}
   .meal-actions select{flex:1;}
   .meal-del{color:var(--clay);}
@@ -2395,6 +2399,7 @@ if(strict) throw new Error('Maaltijden ophalen mislukt, probeer het opnieuw.');
 return [];
 }
 return data.map(item => ({
+id: item.id,
 desc: item.meal_description,
 mealType: item.meal_type,
 kcal: item.kcal,
@@ -5320,6 +5325,12 @@ async function renderDashboard(){
             <span class="meal-kcal">${fmtInt(m.kcal)}</span>
           </button>
           <div class="meal-actions">
+            <div class="meal-aantal" data-id="${m.id}">Aantal
+              <button type="button" class="qa-add" data-stap="-1" aria-label="1 minder">\u2212</button>
+              <output aria-label="Aantal"></output>
+              <button type="button" class="qa-add" data-stap="1" aria-label="1 meer">+</button>
+              <button type="button" class="btn-primary" hidden>Opslaan</button>
+            </div>
             <select class="mealTypeSelect" data-idx="${m.origIdx}" aria-label="Moment">
               ${mealOrder.map(opt=>`<option value="${opt}" ${m.mealType===opt?'selected':''}>${opt}</option>`).join('')}
             </select>
@@ -5333,6 +5344,33 @@ async function renderDashboard(){
         const open = btn.parentElement.classList.toggle('open');
         btn.setAttribute('aria-expanded', open);
       });
+    });
+    // Aantal aanpassen: pas bij Opslaan verandert de regel, en alleen die regel.
+    listEl.querySelectorAll('.meal-aantal').forEach(rij=>{
+      const meal = meals.find(m=>String(m.id)===rij.dataset.id);
+      if(!meal){ rij.hidden = true; return; }
+      const [min, plus, opslaan] = rij.querySelectorAll('button'), was = mealAantal(meal.desc);
+      let n = was;
+      const teken = ()=>{
+        rij.querySelector('output').textContent = String(n).replace('.', ',');
+        min.disabled = n<=0.5;
+        opslaan.hidden = n===was;
+        opslaan.textContent = `Opslaan: ${fmtInt(Math.round((Number(meal.kcal)||0)*n/was))} kcal`;
+      };
+      min.addEventListener('click', ()=>{ n = n>1 ? Math.max(1, n-1) : 0.5; teken(); });
+      plus.addEventListener('click', ()=>{ n = n<1 ? 1 : n+1; teken(); });
+      opslaan.addEventListener('click', async ()=>{
+        opslaan.disabled = true;
+        const maal = (v, f) => v==null ? null : Math.round(Number(v)*n/was*f)/f;
+        let res;
+        try{
+          res = await supabaseClient.from('meals').update({ meal_description: metAantal(meal.desc, n), kcal: maal(meal.kcal, 1),
+            protein: maal(meal.protein, 10), carbs: maal(meal.carbs, 10), fat: maal(meal.fat, 10) }).eq('id', meal.id).eq('owner', owner).select('id');
+        }catch(e){ res = { error:e }; }
+        if(res.error || !(res.data||[]).length) alert('Aanpassen mislukt. Er is niets veranderd, probeer het opnieuw.');
+        renderDashboard();
+      });
+      teken();
     });
     listEl.querySelectorAll('.mealTypeSelect').forEach(sel=>{
       sel.addEventListener('change', async (e)=>{
@@ -7399,6 +7437,10 @@ async function loadCustomQuickAdds(){
 function stripLeadingQuantity(desc){
   return (desc||'').replace(/^\d+(\.\d+)?\s*(g|ml|x)\b\s*/i, '');
 }
+// Aantal vooraan een maaltijd: "2x Appel" is 2, zonder "x" is het 1.
+const AANTAL_RE = /^(\d+(?:\.\d+)?)\s*x\s+/i;
+function mealAantal(desc){ const t = (desc||'').match(AANTAL_RE); return t && Number(t[1])>0 ? Number(t[1]) : 1; }
+function metAantal(desc, n){ return n + 'x ' + (desc||'').replace(AANTAL_RE, ''); }
 async function addCustomQuickAdd(meal){
   const owner = currentOwner();
   if(!owner) return;
