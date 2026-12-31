@@ -1217,6 +1217,7 @@
             <option>Lunch</option>
             <option>Diner</option>
             <option>Snack</option>
+            <option>Avondsnack</option>
             <option>Drinken</option>
             <option>Sportvoeding</option>
           </select>
@@ -4739,9 +4740,9 @@ async function renderTrainingAgenda(owner){
     card.style.display = 'none';
   }
 }
-// Ontbijt, lunch en diner klappen op Vandaag vanzelf in zodra dat moment voorbij is
-// (ontbijt pas om 12 uur: dat wordt vaak rond 11 uur gelogd); wat je zelf open- of dichttikt, gaat voor.
-const KLAP_VANAF = { Ontbijt:12, Lunch:15, Diner:20 };
+// Ontbijt, lunch, snack en diner klappen op Vandaag vanzelf in zodra dat moment voorbij is
+// (zelfde uren als defaultQaGroup); wat je zelf open- of dichttikt, gaat voor.
+const KLAP_VANAF = { Ontbijt:12, Lunch:15, Snack:20, Diner:20 };
 const _klapKeuze = {};
 function maaltijdDicht(dag, groep){
   if(dag+groep in _klapKeuze) return !_klapKeuze[dag+groep];
@@ -5230,7 +5231,7 @@ async function renderDashboard(){
   // resterende tekort kan combineren over die openstaande momenten samen
   // (bijv. "voor Lunch + Diner + Snack heb je samen nog ~70g eiwit nodig")
   // i.p.v. te doen alsof één los quick-add-item de hele kloof dicht.
-  const loggedMealTypes = new Set(meals.map(m=>m.mealType));
+  const loggedMealTypes = new Set(meals.map(m=>m.mealType==='Avondsnack' ? 'Snack' : m.mealType));
   const openMealMoments = ['Ontbijt','Lunch','Snack','Diner'].filter(t=>!loggedMealTypes.has(t));
   // Gewicht voor de "km hardlopen"-tip bij een kcal-overschot: gebruikt het
   // gewicht van vandaag, anders het meest recent bekende gewicht. Het eigen
@@ -5303,12 +5304,12 @@ async function renderDashboard(){
     const eerste = {Ontbijt:'ontbijt', Lunch:'lunch', Snack:'eerste snack', Diner:'avondeten'}[defaultQaGroup()] || 'eerste maaltijd';
     listEl.innerHTML = `<div class="empty-cta">Nog niets gelogd voor deze dag.<button type="button" class="btn-primary" data-goto="invoer">Log je ${eerste}</button></div>` + lunchTip(restBlok, loggedMealTypes);
   } else {
-    const mealOrder = ['Ontbijt','Lunch','Diner','Snack','Drinken','Sportvoeding'];
+    const mealOrder = ['Ontbijt','Lunch','Snack','Diner','Avondsnack','Drinken','Sportvoeding'];
     const byGroup = {};
     meals.forEach((m,i)=>{
-      const group = mealOrder.includes(m.mealType) ? m.mealType : 'Snack';
+      const group = mealOrder.find(o=>o.toLowerCase()===(m.mealType||'').toLowerCase()) || 'Snack';
       if(!byGroup[group]) byGroup[group] = { items: [], kcal:0, protein:0, carbs:0, fat:0 };
-      byGroup[group].items.push({...m, origIdx:i});
+      byGroup[group].items.push({...m, mealType:group, origIdx:i});
       byGroup[group].kcal += Number(m.kcal)||0;
       byGroup[group].protein += Number(m.protein)||0;
       byGroup[group].carbs += Number(m.carbs)||0;
@@ -6599,7 +6600,7 @@ async function quickAdd(meal, statusEl, btn){
   const dateStr = fmtDate(state.currentDate);
   try{
     const meals = await loadMeals(dateStr, true);
-    meals.push(meal);
+    meals.push({ ...meal, mealType:snackNu(meal.mealType) });
     const ok = await saveMeals(dateStr, meals);
     if(ok){
       statusEl.innerHTML = meal.desc + ' toegevoegd bij ' + fmtDateLabel(state.currentDate) + '.';
@@ -6732,7 +6733,7 @@ const BROOD = {
   ]
 };
 const _broodAantal = {};
-function broodMoment(){ const g = _qaGroup || defaultQaGroup(); return g==='Drinken' ? 'Lunch' : g; }
+function broodMoment(){ const g = _qaGroup || defaultQaGroup(); return g==='Drinken' ? 'Lunch' : snackNu(g); }
 function tekenBrood(){
   const alles = Object.values(BROOD).flat();
   document.getElementById('broodLijst').innerHTML = Object.entries(BROOD).map(([kop,lijst])=>`<h4>${kop}</h4>` + lijst.map(([naam,kcal])=>{
@@ -6926,9 +6927,9 @@ document.getElementById('etenVoorstel').addEventListener('click', async e=>{
   const moment = _qaGroup || defaultQaGroup();
   if(b.dataset.vs!==undefined){
     const x = _vsLijst[Number(b.dataset.vs)], desc = (x.aantal>1 ? x.aantal+'x ' : '') + x.naam;
-    return vsVoegToe([{ ...x, desc, mealType:moment }], `${desc} toegevoegd.`);
+    return vsVoegToe([{ ...x, desc, mealType:snackNu(moment) }], `${desc} toegevoegd.`);
   }
-  if(b.dataset.vsVorige!==undefined) return vsVoegToe(_vsVorige.map(m=>({ ...m, mealType:moment })), `${moment} overgenomen.`);
+  if(b.dataset.vsVorige!==undefined) return vsVoegToe(_vsVorige.map(m=>({ ...m, mealType:snackNu(moment) })), `${snackNu(moment)} overgenomen.`);
   if(b.dataset.vsDag!==undefined){
     const d = document.getElementById('vsDagKeuze').value, items = _vsHist.filter(m=>m.date===d);
     return vsVoegToe(items, `${items.length} regels van ${vsDagLabel(d)} overgenomen.`);
@@ -7478,7 +7479,7 @@ async function addCustomQuickAdd(meal){
     await supabaseClient.from('quick_adds').insert([{
       owner,
       description: meal.desc,
-      meal_type: meal.mealType,
+      meal_type: meal.mealType==='Avondsnack' ? 'Snack' : meal.mealType,
       kcal: meal.kcal,
       protein: meal.protein,
       carbs: meal.carbs,
@@ -7783,11 +7784,15 @@ function currentAmsterdamHour(){
 const QA_GROUPS = ['Ontbijt','Lunch','Snack','Diner','Drinken'];
 function defaultQaGroup(){
   const hour = currentAmsterdamHour();
-  if(hour < 11) return 'Ontbijt';
+  if(hour < 12) return 'Ontbijt';
   if(hour < 15) return 'Lunch';
   if(hour < 17) return 'Snack';
-  if(hour < 21) return 'Diner';
+  if(hour < 20) return 'Diner';
   return 'Snack';
+}
+// Wat je vandaag vanaf 20 uur als snack logt, komt bij Avondsnack te staan.
+function snackNu(moment){
+  return moment==='Snack' && fmtDate(state.currentDate)===currentAmsterdamDateStr() && currentAmsterdamHour()>=20 ? 'Avondsnack' : moment;
 }
 let _qaGroup = null; // null = volgt het tijdstip
 const QA_UNIT_SEP = ' · ';
@@ -7906,6 +7911,7 @@ applyQaView();
 // Zelf invoeren staat dicht tot je het nodig hebt.
 function toggleManual(open){
   const card = document.getElementById('cardManual'), show = open || card.hidden;
+  if(show && card.hidden) document.getElementById('fMeal').value = snackNu(_qaGroup || defaultQaGroup());
   card.hidden = !show;
   document.getElementById('openManual').setAttribute('aria-expanded', show);
 }
@@ -8414,7 +8420,7 @@ document.getElementById('mealComposer').addEventListener('submit', async (e)=>{
     const momenten = ['Ontbijt','Lunch','Diner','Snack','Drinken'];
     const meal = {
       desc: String(parsed.desc),
-      mealType: momenten.includes(parsed.moment) ? parsed.moment : defaultQaGroup(),
+      mealType: snackNu(momenten.includes(parsed.moment) ? parsed.moment : defaultQaGroup()),
       kcal: Math.round(Number(parsed.kcal)||0),
       protein: Number(parsed.protein)||0,
       carbs: Number(parsed.carbs)||0,
