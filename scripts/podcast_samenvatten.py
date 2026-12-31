@@ -6,7 +6,8 @@ De gratis versie van Gemini staat 20 vragen per dag toe (nieuw om 09:00, 's zome
 ook) en heeft een limiet per minuut. Een samenvatting kost er 1 of 2; de
 foto-herkenning bij Eten gebruikt dezelfde 20, vandaar het lage maximum. Bij een volle
 limiet wacht het script een keer; blijft hij vol, dan gaat de rest de volgende
-nacht verder. De repo is openbaar: geen titels of namen in de logs.
+nacht verder. Is de dienst overbelast (503), dan probeert het script het na 5 minuten
+opnieuw, hooguit 3 keer per nacht. De repo is openbaar: geen titels of namen in de logs.
 
 Env: SUPABASE_SERVICE_ROLE_KEY, MAXIMUM (hoeveel samenvattingen hooguit, standaard 8).
 """
@@ -20,7 +21,11 @@ import requests
 SUPABASE_URL = "https://mhvduufxeqyxgkkvwimx.supabase.co"
 API = "https://connectyourhealth.vercel.app/api/luister-advies"
 WACHT = 65           # seconden: daarna is de limiet per minuut weer vrij
+WACHT_DRUK = 5 * 60  # seconden: pauze als de AI-dienst overbelast is
 TIJD = 45 * 60       # na 45 minuten geen nieuwe samenvatting meer beginnen
+
+
+_drukte = [3]        # zoveel pauzes om drukte zijn er deze nacht nog
 
 
 class LimietVol(Exception):
@@ -41,7 +46,8 @@ def lees(pad):
 
 def vraag(body):
     """True als het lukte. Een volle limiet krijgt na een minuut nog een kans."""
-    for poging in (1, 2):
+    poging = 1
+    while True:
         try:
             # Geen doorverwijzing volgen: de sleutel gaat alleen naar de eigen app.
             status = requests.post(API, json=body, timeout=320, allow_redirects=False,
@@ -54,10 +60,15 @@ def vraag(body):
         if status == 401:
             sys.exit("De app accepteert de sleutel niet")
         if status == 429 and poging == 1:
+            poging = 2
             time.sleep(WACHT)
             continue
         if status == 429:
             raise LimietVol
+        if status == 503 and _drukte[0]:
+            _drukte[0] -= 1
+            time.sleep(WACHT_DRUK)
+            continue
         print(f"{list(body)[0]}: status {status}")
         return False
 
