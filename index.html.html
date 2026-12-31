@@ -7879,6 +7879,7 @@ function applyQaView(){
   const recentKop = document.getElementById('qaRecentKop');
   if(recentKop) recentKop.hidden = !recentAantal;
   if(!document.getElementById('cardBrood').hidden) tekenBrood();
+  if(_scanGevonden) scanKnop();
   document.getElementById('qaChips').innerHTML = QA_GROUPS.map(g=>
     `<button type="button" class="chip${!q && g===active ? ' active' : ''}" data-group="${g}" aria-pressed="${!q && g===active}">${g}</button>`).join('');
 }
