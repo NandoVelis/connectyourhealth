@@ -18,6 +18,13 @@ const GITHUB_REPO = "connectyourhealth";
 const WORKFLOW_FILE = "auto-sync-garmin.yml";
 // Body {"workflow":"plan"}: aangepaste trainingen naar de Garmin-kalender.
 const PLAN_WORKFLOW_FILE = "plan-naar-garmin.yml";
+// Body {"workflow":"podcast"}: nieuwe afleveringen ophalen en samenvatten. Alleen
+// 's nachts, want deze functie is openbaar en elke ronde kost vragen van de
+// gratis AI-limiet.
+const PODCAST_WORKFLOW_FILE = "fetch-podcast.yml";
+
+const uurInNederland = () =>
+  Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Amsterdam", hour: "2-digit", hourCycle: "h23" }).format(new Date()));
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -36,7 +43,16 @@ Deno.serve(async (req: Request) => {
   }
 
   const body = await req.json().catch(() => null);
-  const workflow = body?.workflow === "plan" ? PLAN_WORKFLOW_FILE : WORKFLOW_FILE;
+  if (body?.workflow === "podcast" && uurInNederland() !== 3) {
+    return new Response(JSON.stringify({ ok: false, skipped: true, reason: "podcasts alleen tussen 03:00 en 04:00" }), {
+      headers: { ...CORS, "Content-Type": "application/json" },
+    });
+  }
+  const workflow = body?.workflow === "plan"
+    ? PLAN_WORKFLOW_FILE
+    : body?.workflow === "podcast"
+    ? PODCAST_WORKFLOW_FILE
+    : WORKFLOW_FILE;
 
   try {
     const res = await fetch(

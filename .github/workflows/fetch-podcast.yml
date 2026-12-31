@@ -3,9 +3,9 @@ name: Podcasts ophalen
 # Haalt elke nacht nieuwe afleveringen op van de podcasts in podcast_shows en
 # zet de tekst klaar voor de tab Luisteren. Zie scripts/fetch_podcast.py. Daarna
 # worden ze samengevat en vergeleken: scripts/podcast_samenvatten.py.
+# Start om 03:23 via pg_cron (supabase/podcast_setup.sql): de planner van GitHub
+# liep tot 7 uur achter.
 on:
-  schedule:
-    - cron: '23 2 * * *'
   workflow_dispatch:
     inputs:
       dagen:
