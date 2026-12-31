@@ -6825,7 +6825,7 @@ async function scanZoek(code){
   const beurt = ++_scanBeurt;
   let data;
   try{
-    const res = await fetchWithTimeout(`https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=product_name,product_name_nl,brands,nutriments,serving_quantity,product_quantity_unit`, { credentials:'omit', referrerPolicy:'no-referrer' }, 12000);
+    const res = await fetchWithTimeout(`https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=product_name,product_name_nl,brands,nutriments,serving_quantity,product_quantity_unit,categories_tags`, { credentials:'omit', referrerPolicy:'no-referrer' }, 12000);
     if(!res.ok && res.status!==404) throw new Error(res.status);
     data = await res.json();
   }catch(e){ if(beurt===_scanBeurt) status.textContent = 'Zoeken lukte niet. Probeer het zo nog eens.'; return; }
@@ -6842,6 +6842,7 @@ async function scanZoek(code){
   const merk = (p.brands||'').split(',')[0].trim();
   _scanGevonden = { naam:(merk && !naam.toLowerCase().includes(merk.toLowerCase()) ? `${naam} (${merk})` : naam).slice(0,120),
     eenheid:p.product_quantity_unit==='ml' ? 'ml' : 'g', kcal, eiwit:getal('proteins_100g')||0, koolh:getal('carbohydrates_100g')||0, vet:getal('fat_100g')||0 };
+  _scanMoment = productMoment(naam, p.categories_tags, _scanGevonden.eenheid);
   const z = _scanGevonden, portie = Math.round(Number(p.serving_quantity))||100;
   status.textContent = '';
   uit.innerHTML = `<div class="scan-naam">${escapeHtml(z.naam)}</div>
@@ -6851,9 +6852,18 @@ async function scanZoek(code){
     <button type="button" class="btn-primary" id="scanAdd"></button>`;
   scanKnop();
 }
+// Chips en ander snoepgoed horen bij Snack en drank bij Drinken, hoe laat het ook is.
+// Tik je na het scannen zelf een ander moment aan, dan gaat dat voor.
+let _scanMoment = null;
+const SNACK_RE = /\b(\w*chips|popcorn|borrelno\w*|nootjes|zoutjes|winegums?|snoep\w*)\b/i;
+function productMoment(naam, tags, eenheid){
+  const t = Array.isArray(tags) ? tags : [];
+  if(t.includes('en:beverages') || (!t.length && eenheid==='ml')) return 'Drinken';
+  return t.includes('en:snacks') || SNACK_RE.test(naam) ? 'Snack' : null;
+}
 function scanItem(){
   const z = _scanGevonden, n = Math.max(0, Math.round(Number(scanEl('scanAantal').value)||0)), f = n/100;
-  return { n, desc:`${n}${z.eenheid} ${z.naam}`, mealType:broodMoment(), kcal:Math.round(z.kcal*f), protein:round1(z.eiwit*f), carbs:round1(z.koolh*f), fat:round1(z.vet*f) };
+  return { n, desc:`${n}${z.eenheid} ${z.naam}`, mealType:snackNu(_scanMoment || _qaGroup || defaultQaGroup()), kcal:Math.round(z.kcal*f), protein:round1(z.eiwit*f), carbs:round1(z.koolh*f), fat:round1(z.vet*f) };
 }
 function scanKnop(){
   const i = scanItem(), knop = scanEl('scanAdd');
@@ -7887,6 +7897,7 @@ document.getElementById('qaChips').addEventListener('click', (e)=>{
   const chip = e.target.closest('.chip');
   if(!chip) return;
   _qaGroup = chip.dataset.group;
+  _scanMoment = null;
   _qaAlles = false;
   document.getElementById('qaSearch').value = '';
   applyQaView();
@@ -8421,7 +8432,7 @@ document.getElementById('mealComposer').addEventListener('submit', async (e)=>{
     const momenten = ['Ontbijt','Lunch','Diner','Snack','Drinken'];
     const meal = {
       desc: String(parsed.desc),
-      mealType: snackNu(momenten.includes(parsed.moment) ? parsed.moment : defaultQaGroup()),
+      mealType: snackNu(SNACK_RE.test(parsed.desc) ? 'Snack' : momenten.includes(parsed.moment) ? parsed.moment : defaultQaGroup()),
       kcal: Math.round(Number(parsed.kcal)||0),
       protein: Number(parsed.protein)||0,
       carbs: Number(parsed.carbs)||0,
